@@ -14,6 +14,12 @@
                       to Android's own package installer. Android still asks the
                       user to grant "install unknown apps" and to confirm every
                       install; the app never installs silently.
+         READ_CONTACTS
+                    - lib/services/voice_payment/contacts_bridge.dart and
+                      ContactsChannel.kt: looks up the one recipient the user
+                      names ("send 500 to Rahul"), by display name, only after
+                      the user starts a lookup. Never bulk-read, synced, logged
+                      or sent to any remote service.
 
          RECEIVE_SMS, SCHEDULE_EXACT_ALARM and USE_EXACT_ALARM were previously
          declared but have no reference anywhere in lib/: there is no SMS
@@ -26,6 +32,17 @@
     <uses-permission android:name="android.permission.READ_SMS"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
+
+    <!-- Package visibility (Android 11+): needed to list and open installed UPI
+         apps. Nothing is queried beyond the `upi` scheme, so this is narrower
+         than QUERY_ALL_PACKAGES. No permission is involved. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="upi" android:host="pay"/>
+        </intent>
+    </queries>
 
     <!-- Financial data must not leak through device/cloud backups. -->
     <application

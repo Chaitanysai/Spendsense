@@ -116,6 +116,9 @@ dependencies {
     // system installer. Declared explicitly rather than relying on it arriving
     // transitively from a Flutter plugin.
     implementation("androidx.core:core-ktx:1.13.1")
+
+    // Test-only: JVM unit tests for the C4 UPI intent builder and launcher.
+    testImplementation("junit:junit:4.13.2")
 }
 
 flutter {

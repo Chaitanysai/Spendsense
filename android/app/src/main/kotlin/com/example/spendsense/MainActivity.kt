@@ -24,9 +24,14 @@ import java.security.MessageDigest
  */
 class MainActivity : FlutterActivity() {
     private val channelName = "spendsense/update"
+    private lateinit var upiChannel: UpiChannel
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Voice-payment recipient lookup; see ContactsChannel for its limits.
+        ContactsChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        // Voice-payment launch; holds this Activity because it needs a result.
+        upiChannel = UpiChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -65,6 +70,19 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (::upiChannel.isInitialized) {
+            upiChannel.handleActivityResult(requestCode, resultCode, data)
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onDestroy() {
+        if (::upiChannel.isInitialized) upiChannel.onDestroy()
+        super.onDestroy()
     }
 
     private fun readApkInfo(path: String): Map<String, Any?>? {

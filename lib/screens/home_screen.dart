@@ -29,11 +29,13 @@ import '../widgets/quick_action_tile.dart';
 import '../widgets/section_header.dart';
 import '../widgets/sms_import_prompt.dart';
 import '../widgets/spending_week_card.dart';
+import '../widgets/app_button.dart';
 import '../widgets/theme_toggle.dart';
 import '../widgets/transaction_tile.dart';
 import 'activity_screen.dart';
 import 'add_transaction_screen.dart';
 import 'budgets_screen.dart';
+import 'voice_payment_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -910,6 +912,25 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _dock(context),
+        const SizedBox(height: AppSpacing.sm),
+        AppGhostButton(
+          label: 'Prepare a payment',
+          icon: Icons.record_voice_over_outlined,
+          onPressed: () => AppPageRoute.pushOnce(
+            context,
+            name: VoicePaymentScreen.routeName,
+            builder: (_) => const VoicePaymentScreen(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _dock(BuildContext context) {
     return HomeActionDock(
       actions: [
         QuickAction(
