@@ -9,11 +9,11 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
 import '../widgets/animated_progress_bar.dart';
+import '../widgets/app_badge.dart';
 import '../widgets/app_states.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/page_entry.dart';
-import '../widgets/pressable.dart';
 import '../widgets/section_header.dart';
 
 /// Payment-instrument roll-ups.
@@ -366,14 +366,17 @@ class _InstrumentRow extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 40,
-          height: 40,
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            border: Border.all(color: color.withValues(alpha: 0.35)),
+            color: AppColors.wash(context, color),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
-          child: Icon(icon, size: 19, color: color),
+          child: Icon(
+            icon,
+            size: 20,
+            color: AppColors.inkOnWash(context, color),
+          ),
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
@@ -414,14 +417,10 @@ class _InstrumentRow extends StatelessWidget {
               Formatters.currency.format(stat.spent),
               style: AppText.amount(context, size: 14),
             ),
-            const SizedBox(height: 3),
-            Text(
-              '${(share * 100).toStringAsFixed(1)}%',
-              style: AppText.weight(AppText.label(context), FontWeight.w700)
-                  .copyWith(
-                fontSize: 11,
-                color: color,
-              ),
+            const SizedBox(height: 4),
+            AppBadge(
+              label: '${(share * 100).toStringAsFixed(1)}%',
+              tone: color,
             ),
           ],
         ),
@@ -437,31 +436,29 @@ class _SourceNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceAlt(context),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.border(context)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.info_outline_rounded,
-                size: 17, color: AppColors.textSecondary(context)),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text(
-                'These totals are derived from transactions SpendSense parsed '
-                'from your SMS inbox and entries you added manually. SpendSense '
-                'does not connect to any bank, card network or UPI directory, so '
-                'nothing here is a live balance.',
-                style: AppText.bodySmall(context),
-              ),
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt(context),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline_rounded,
+              size: 17, color: AppColors.textSecondary(context)),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              'These totals are derived from transactions SpendSense parsed '
+              'from your SMS inbox and entries you added manually. SpendSense '
+              'does not connect to any bank, card network or UPI directory, so '
+              'nothing here is a live balance.',
+              style: AppText.bodySmall(context),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

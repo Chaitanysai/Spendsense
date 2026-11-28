@@ -216,6 +216,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.heroChipFill(context),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: IconButton(
+                      tooltip: 'Edit your name',
+                      onPressed: () => _editName(context, auth),
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: AppColors.onHero(context),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

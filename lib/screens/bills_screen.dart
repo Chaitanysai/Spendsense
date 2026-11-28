@@ -12,6 +12,7 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/category_style.dart';
 import '../utils/formatters.dart';
+import '../widgets/app_badge.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_states.dart';
 import '../widgets/glass_card.dart';
@@ -421,15 +422,17 @@ class _BillRow extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: color.withValues(alpha: 0.35)),
+                  color: AppColors.wash(context, color),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: Icon(CategoryStyle.icon(view.category),
-                    size: 19, color: color),
+                child: Icon(
+                  CategoryStyle.icon(view.category),
+                  size: 20,
+                  color: AppColors.inkOnWash(context, color),
+                ),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -445,7 +448,7 @@ class _BillRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       _subtitle(view),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppText.caption(context),
                     ),
@@ -461,18 +464,21 @@ class _BillRow extends StatelessWidget {
                     style: AppText.amount(context, size: 15),
                   ),
                   const SizedBox(height: 4),
-                  _StateChip(label: view.state.label, tone: tone),
+                  AppBadge(label: view.state.label, tone: tone),
                 ],
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
+          Divider(height: 1, color: AppColors.border(context)),
+          const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
               if (view.isConfirmed && view.state != BillState.paid) ...[
-                OutlinedButton(
+                TextButton.icon(
                   onPressed: onMarkPaid,
-                  child: const Text('Mark paid'),
+                  icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                  label: const Text('Mark paid'),
                 ),
               ] else if (view.state == BillState.paid)
                 Text(
@@ -532,31 +538,6 @@ class _BillRow extends StatelessWidget {
       case BillState.upcoming:
         return 'Due ${fmt.format(due)} · ${view.plan?.frequency.label ?? ''}';
     }
-  }
-}
-
-class _StateChip extends StatelessWidget {
-  final String label;
-  final Color tone;
-
-  const _StateChip({required this.label, required this.tone});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: tone.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      child: Text(
-        label,
-        style: AppText.weight(AppText.label(context), FontWeight.w700).copyWith(
-          fontSize: 10.5,
-          color: tone,
-        ),
-      ),
-    );
   }
 }
 

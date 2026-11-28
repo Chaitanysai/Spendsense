@@ -71,7 +71,7 @@ class AppRadius {
   static const double sm = 8;
   static const double md = 12;
   static const double lg = 16;
-  static const double xl = 22;
+  static const double xl = 20;
   static const double pill = 999;
 
   static BorderRadius all(double r) => BorderRadius.circular(r);
@@ -79,6 +79,62 @@ class AppRadius {
   static const BorderRadius mdAll = BorderRadius.all(Radius.circular(md));
   static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));
   static const BorderRadius xlAll = BorderRadius.all(Radius.circular(xl));
+}
+
+/// Restrained enterprise elevation shadows.
+class AppShadows {
+  AppShadows._();
+
+  static List<BoxShadow> card(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (dark) {
+      return [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.28),
+          blurRadius: 14,
+          offset: const Offset(0, 4),
+        ),
+      ];
+    }
+    return [
+      BoxShadow(
+        color: const Color(0xFF0A1633).withValues(alpha: 0.045),
+        blurRadius: 16,
+        offset: const Offset(0, 4),
+      ),
+      BoxShadow(
+        color: const Color(0xFF0A1633).withValues(alpha: 0.02),
+        blurRadius: 4,
+        offset: const Offset(0, 1),
+      ),
+    ];
+  }
+
+  static List<BoxShadow> hero(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return [
+      BoxShadow(
+        color: dark
+            ? Colors.black.withValues(alpha: 0.40)
+            : const Color(0xFF06143A).withValues(alpha: 0.16),
+        blurRadius: 20,
+        offset: const Offset(0, 8),
+      ),
+    ];
+  }
+
+  static List<BoxShadow> floating(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return [
+      BoxShadow(
+        color: dark
+            ? Colors.black.withValues(alpha: 0.45)
+            : const Color(0xFF0A1633).withValues(alpha: 0.10),
+        blurRadius: 20,
+        offset: const Offset(0, 6),
+      ),
+    ];
+  }
 }
 
 /// Motion tokens. Durations collapse to zero when the OS requests reduced

@@ -7,11 +7,13 @@ import '../providers/transaction_provider.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import '../utils/budget_math.dart';
 import '../utils/formatters.dart';
 import '../utils/period_math.dart';
+import '../widgets/animated_progress_bar.dart';
+import '../widgets/app_badge.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/app_page_route.dart';
-import '../widgets/category_bubble.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/glass_card.dart';
@@ -55,16 +57,11 @@ class InsightsScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               FadeSlideIn(
                 index: 0,
-                child: _monthlySummary(context, metrics),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              FadeSlideIn(
-                index: 3,
-                child: _buildCategoryBubbles(context, metrics),
+                child: _monthlySummary(context, metrics, provider.monthlyBudgetMinor),
               ),
               const SizedBox(height: AppSpacing.lg),
               FadeSlideIn(
-                index: 4,
+                index: 2,
                 child: InsightComparisons(transactions: provider.transactions),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -113,19 +110,28 @@ class InsightsScreen extends StatelessWidget {
     final lastMonth =
         PeriodMath.calendarMonth(DateTime(now.year, now.month - 1));
 
-    bool inMonth(TransactionModel t, DateTimeRange month) =>
+    bool inMonthExpense(TransactionModel t, DateTimeRange month) =>
         !t.isExcluded &&
         t.type == TransactionType.expense &&
         PeriodMath.containsLocalDate(month, t.date);
 
-    final currentMonthTx =
-        provider.transactions.where((t) => inMonth(t, thisMonth)).toList();
+    bool inMonthIncome(TransactionModel t, DateTimeRange month) =>
+        !t.isExcluded &&
+        t.type == TransactionType.income &&
+        PeriodMath.containsLocalDate(month, t.date);
+
+    final currentMonthTx = provider.transactions
+        .where((t) => inMonthExpense(t, thisMonth))
+        .toList();
     final lastMonthTx =
-        provider.transactions.where((t) => inMonth(t, lastMonth)).toList();
+        provider.transactions.where((t) => inMonthExpense(t, lastMonth)).toList();
 
     final currentTotal =
         currentMonthTx.fold<int>(0, (sum, t) => sum + t.amountMinor);
     final lastTotal = lastMonthTx.fold<int>(0, (sum, t) => sum + t.amountMinor);
+    final currentIncomeTotal = provider.transactions
+        .where((t) => inMonthIncome(t, thisMonth))
+        .fold<int>(0, (sum, t) => sum + t.amountMinor);
 
     double percentChange = 0;
     if (lastTotal > 0) {
@@ -145,33 +151,28 @@ class InsightsScreen extends StatelessWidget {
 
     return _InsightMetrics(
       currentTotal: currentTotal,
+      currentIncomeTotal: currentIncomeTotal,
       percentChange: percentChange,
       hasPreviousMonth: lastTotal > 0,
       topCategory: topCategory,
-      totalCategories: currentTotal,
-      categories: sortedCategories.take(6).toList(),
     );
   }
 
-  Widget _monthlySummary(BuildContext context, _InsightMetrics metrics) {
-    final changeColor = !metrics.hasPreviousMonth
-        ? AppColors.textSecondary(context)
-        : metrics.percentChange > 0
-            ? AppColors.expenseRed
-            : metrics.percentChange < 0
-                ? AppColors.incomeGreen
-                : AppColors.textSecondary(context);
+  Widget _monthlySummary(
+    BuildContext context,
+    _InsightMetrics metrics,
+    int monthlyBudgetMinor,
+  ) {
+    final dark = AppColors.isDark(context);
     final changeValue = !metrics.hasPreviousMonth
-        ? '—'
+        ? null
         : '${metrics.percentChange > 0 ? '+' : ''}'
             '${metrics.percentChange.toStringAsFixed(1)}%';
-    final changeLabel = !metrics.hasPreviousMonth
-        ? 'No prior month data'
-        : metrics.percentChange > 0
-            ? 'More than last month'
-            : metrics.percentChange < 0
-                ? 'Less than last month'
-                : 'Same as last month';
+    final netMinor = metrics.currentIncomeTotal - metrics.currentTotal;
+    final budgetProgress = BudgetProgress(
+      spentMinor: metrics.currentTotal,
+      budgetMinor: monthlyBudgetMinor,
+    );
 
     return GlassCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -182,15 +183,26 @@ class InsightsScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Spending · ${DateFormat('MMMM yyyy').format(DateTime.now())}',
+                  'Cash flow · ${DateFormat('MMMM yyyy').format(DateTime.now())}',
                   style: AppText.title(context),
                 ),
               ),
-              Icon(Icons.calendar_month_rounded,
-                  color: AppColors.brandInk(context), size: 20),
+              if (changeValue != null)
+                TrendBadge(
+                  label: changeValue,
+                  positive: metrics.percentChange <= 0,
+                  icon: metrics.percentChange <= 0
+                      ? Icons.south_east_rounded
+                      : Icons.north_east_rounded,
+                )
+              else
+                Icon(Icons.calendar_month_rounded,
+                    color: AppColors.brandInk(context), size: 20),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.xs),
+          Text('Monthly spending', style: AppText.label(context)),
+          const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -201,117 +213,104 @@ class InsightsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Divider(height: 1, color: AppColors.border(context)),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _summaryFact(
-                  context,
-                  label: 'Top category',
-                  value: metrics.topCategory,
-                  valueColor: AppColors.textPrimary(context),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: dark ? AppColors.darkSurfaceAlt : AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _cashFlowCell(
+                    context,
+                    label: 'Income',
+                    value: Formatters.currency.format(metrics.currentIncomeTotal),
+                    color: AppColors.incomeGreen,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: _summaryFact(
-                  context,
-                  label: 'Change',
-                  value: changeValue,
-                  detail: changeLabel,
-                  valueColor: changeColor,
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _cashFlowCell(
+                    context,
+                    label: 'Net flow',
+                    value: Formatters.currency.format(netMinor),
+                    color: netMinor >= 0
+                        ? AppColors.incomeGreen
+                        : AppColors.expenseRed,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _cashFlowCell(
+                    context,
+                    label: 'Top category',
+                    value: metrics.topCategory,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+              ],
+            ),
           ),
+          if (budgetProgress.hasBudget) ...[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Budget utilization',
+                    style: AppText.label(context),
+                  ),
+                ),
+                Text(
+                  '${budgetProgress.percentUsed}% of ${Formatters.currency.format(budgetProgress.budgetMinor)}',
+                  style: AppText.label(context).copyWith(
+                    color: budgetProgress.isOver
+                        ? AppColors.expenseRed
+                        : AppColors.textPrimary(context),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            AnimatedProgressBar(
+              fraction: budgetProgress.ringFraction,
+              height: 8,
+              color:
+                  budgetProgress.isOver ? AppColors.expenseRed : AppColors.brand,
+              trackColor: AppColors.border(context),
+              semanticLabel: 'Monthly budget utilization',
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _summaryFact(
+  Widget _cashFlowCell(
     BuildContext context, {
     required String label,
     required String value,
-    required Color valueColor,
-    String? detail,
+    required Color color,
   }) =>
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppText.label(context)),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.weight(AppText.bodyStrong(context), FontWeight.w700)
-                .copyWith(color: valueColor),
-          ),
-          if (detail != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              detail,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.bodySmall(context),
+          Text(label, style: AppText.caption(context)),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: AppText.weight(AppText.bodyStrong(context), FontWeight.w700)
+                  .copyWith(color: color),
             ),
-          ],
+          ),
         ],
       );
-
-  Widget _buildCategoryBubbles(BuildContext context, _InsightMetrics metrics) {
-    final total = metrics.totalCategories;
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Top categories',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.title(context)),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text('THIS MONTH', style: AppText.overline(context)),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (metrics.categories.isEmpty)
-            Text('No spending data yet this month.',
-                style: AppText.body(context))
-          else
-            SizedBox(
-              height: 96,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: metrics.categories.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: AppSpacing.lg),
-                itemBuilder: (context, i) {
-                  final entry = metrics.categories[i];
-                  final pct = total > 0 ? entry.value / total * 100 : 0.0;
-                  return SizedBox(
-                    width: 64,
-                    child: CategoryBubble(
-                      category: entry.key,
-                      size: 52,
-                      label: entry.key,
-                      percentLabel: '${pct.toStringAsFixed(0)}%',
-                      highlighted: i == 0,
-                    ),
-                  );
-                },
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildAssistantLauncherCard(BuildContext context) {
     return GradientHeroCard(
@@ -421,18 +420,16 @@ class InsightsScreen extends StatelessWidget {
 
 class _InsightMetrics {
   final int currentTotal;
+  final int currentIncomeTotal;
   final double percentChange;
   final bool hasPreviousMonth;
   final String topCategory;
-  final int totalCategories;
-  final List<MapEntry<String, int>> categories;
 
   const _InsightMetrics({
     required this.currentTotal,
+    required this.currentIncomeTotal,
     required this.percentChange,
     required this.hasPreviousMonth,
     required this.topCategory,
-    required this.totalCategories,
-    required this.categories,
   });
 }

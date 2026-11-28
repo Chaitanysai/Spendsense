@@ -137,7 +137,7 @@ class _FloatingNavBarState extends State<FloatingNavBar>
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: borderRadius,
-            border: Border.all(color: AppColors.border(context)),
+            boxShadow: AppShadows.floating(context),
           ),
           child: ClipRRect(
             borderRadius: borderRadius,
@@ -149,9 +149,6 @@ class _FloatingNavBarState extends State<FloatingNavBar>
                     vertical: AppSpacing.sm,
                   ),
                   decoration: BoxDecoration(
-                    // High contrast replaces the see-through fill with an
-                    // opaque one: translucency over scrolling content is the
-                    // legibility problem that setting exists to remove.
                     color: dark
                         ? AppColors.darkSurfaceAlt
                         : AppColors.surfaceColor(context),

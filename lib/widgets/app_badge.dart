@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+
+import '../utils/app_colors.dart';
+import '../utils/app_spacing.dart';
+import '../utils/app_text_styles.dart';
+
+/// Semantic pill badge with contrast-safe foreground resolved against its wash.
+class AppBadge extends StatelessWidget {
+  final String label;
+  final Color tone;
+  final IconData? icon;
+  final double fontSize;
+
+  const AppBadge({
+    super.key,
+    required this.label,
+    required this.tone,
+    this.icon,
+    this.fontSize = 11,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = AppColors.inkOnWash(context, tone);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm + 2,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.wash(context, tone),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: fontSize + 2, color: ink),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.weight(AppText.label(context), FontWeight.w700)
+                  .copyWith(
+                fontSize: fontSize,
+                color: ink,
+                height: 1.1,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact directional delta pill (e.g. `↗ 5.2%` or `↘ 2.6%`) for hero and
+/// analytics cards.
+class TrendBadge extends StatelessWidget {
+  final String label;
+  final bool positive;
+  final bool onDark;
+  final IconData? icon;
+
+  const TrendBadge({
+    super.key,
+    required this.label,
+    required this.positive,
+    this.onDark = false,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = positive ? AppColors.incomeGreen : AppColors.expenseRed;
+    final resolvedIcon = icon ??
+        (positive ? Icons.north_east_rounded : Icons.south_east_rounded);
+
+    if (onDark) {
+      final fg = positive ? const Color(0xFF4ADE80) : const Color(0xFFFB7185);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(resolvedIcon, size: 11, color: fg),
+            const SizedBox(width: 3),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.weight(AppText.label(context), FontWeight.w700)
+                    .copyWith(fontSize: 10.5, color: fg, height: 1.1),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return AppBadge(
+      label: label,
+      tone: tone,
+      icon: resolvedIcon,
+      fontSize: 10.5,
+    );
+  }
+}

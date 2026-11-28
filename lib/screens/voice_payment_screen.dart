@@ -138,7 +138,7 @@ class _VoicePaymentScreenState extends State<VoicePaymentScreen> {
     switch (_c.phase) {
       case VoicePaymentPhase.empty:
         return _Message(
-          icon: Icons.mic_none_rounded,
+          icon: _c.canListen ? Icons.mic_none_rounded : Icons.edit_note_rounded,
           title: 'Say or type a payment',
           body: 'Try "send 500 to Rahul for lunch". We find the contact, '
               'then you add and confirm their UPI ID.',
@@ -307,7 +307,7 @@ class _CommandCard extends StatelessWidget {
             textInputAction: TextInputAction.send,
             onSubmitted: (_) => onSubmit(),
             decoration: const InputDecoration(
-              hintText: 'e.g. send 500 to Rahul for lunch',
+              hintText: 'e.g. send 500 to Rahul',
               prefixIcon: Icon(Icons.record_voice_over_outlined),
             ),
           ),
@@ -689,17 +689,33 @@ class _UpiStatusChip extends StatelessWidget {
           AppColors.brand
         ),
     };
-    return Row(
+    final ink = AppColors.inkOnWash(context, tone);
+    return Container(
       key: Key('vp_upi_status_${status.name}'),
-      children: [
-        Icon(icon, size: 20, color: AppColors.inkOnWash(context, tone)),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(text,
-              style: AppText.bodyStrong(context)
-                  .copyWith(color: AppColors.textPrimary(context))),
-        ),
-      ],
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm + 2,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.wash(context, tone),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: tone.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: ink),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              text,
+              style: AppText.label(context).copyWith(
+                color: ink,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -737,7 +753,9 @@ class _Summary extends StatelessWidget {
               }),
           _Row('Amount', paise == null ? 'Not set' : formatPaise(paise!)),
           _Row('Note', c.note.trim().isEmpty ? 'None' : c.note.trim()),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
+          Divider(height: 1, color: AppColors.border(context)),
+          const SizedBox(height: AppSpacing.sm),
           Material(
             type: MaterialType.transparency,
             child: CheckboxListTile(

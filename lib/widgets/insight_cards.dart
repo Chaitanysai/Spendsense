@@ -4,12 +4,12 @@ import 'package:intl/intl.dart';
 import '../models/transaction_model.dart';
 import '../services/spending_insights.dart';
 import '../utils/app_colors.dart';
-import 'animated_progress_bar.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
-import '../utils/category_style.dart';
 import '../utils/formatters.dart';
 import '../utils/period_math.dart';
+import 'app_badge.dart';
+import 'category_spending_bars.dart';
 import 'glass_card.dart';
 
 /// "12.3% more" / "5.0% less" text for a tenths-of-percent change.
@@ -93,29 +93,50 @@ class _ComparisonCard extends StatelessWidget {
   Widget _line(
       BuildContext context, String title, PeriodComparison c, String basis) {
     final tenths = c.changeTenthsOfPercent;
-    final tone = tenths == null || tenths == 0
-        ? AppColors.textSecondary(context)
-        : tenths > 0
-            ? AppColors.expenseRed
-            : AppColors.incomeGreen;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text(title, style: AppText.label(context))),
-            Text(Formatters.currency.format(c.currentMinor),
-                style: AppText.amount(context, size: 16)),
-          ],
-        ),
-        Text(
-          '${_range(c.current)}  vs  ${_range(c.previous)} '
-          '(${Formatters.currency.format(c.previousMinor)})',
-          style: AppText.caption(context),
-        ),
-        Text(describeChange(tenths, basis: basis),
-            style: AppText.label(context).copyWith(color: tone)),
-      ],
+    final dark = AppColors.isDark(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: dark ? AppColors.darkSurfaceAlt : AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title, style: AppText.label(context))),
+              Text(Formatters.currency.format(c.currentMinor),
+                  style: AppText.amount(context, size: 16)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${_range(c.current)}  vs  ${_range(c.previous)} '
+                  '(${Formatters.currency.format(c.previousMinor)})',
+                  style: AppText.caption(context),
+                ),
+              ),
+              if (tenths != null && tenths != 0)
+                TrendBadge(
+                  label: '${(tenths.abs() / 10).toStringAsFixed(1)}%',
+                  positive: tenths <= 0,
+                  icon: tenths < 0
+                      ? Icons.south_east_rounded
+                      : Icons.north_east_rounded,
+                ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            describeChange(tenths, basis: basis),
+            style: AppText.bodySmall(context),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -127,6 +148,9 @@ class _BreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final totals = <String, int>{
+      for (final s in shares) s.category: s.amountMinor,
+    };
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,29 +167,11 @@ class _BreakdownCard extends StatelessWidget {
           if (shares.isEmpty)
             Text('No spending this month yet.', style: AppText.body(context))
           else
-            for (final s in shares.take(8))
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Row(
-                  children: [
-                    Icon(CategoryStyle.icon(s.category),
-                        size: 16, color: CategoryStyle.color(s.category)),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(s.category,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.label(context)),
-                    ),
-                    Text(
-                      '${(s.shareTenths / 10).toStringAsFixed(1)}%  ',
-                      style: AppText.label(context),
-                    ),
-                    Text(Formatters.currency.format(s.amountMinor),
-                        style: AppText.amount(context, size: 13)),
-                  ],
-                ),
-              ),
+            CategorySpendingBars(
+              totalsMinor: totals,
+              maxRows: 6,
+              showComposition: true,
+            ),
         ],
       ),
     );
@@ -252,43 +258,94 @@ class _TrendCard extends StatelessWidget {
             Text('No spending recorded in the last six months.',
                 style: AppText.body(context))
           else
-            for (final (i, m) in months.indexed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 44,
-                      child: Text(DateFormat('MMM').format(m.month),
-                          style: AppText.label(context)),
-                    ),
+            SizedBox(
+              height: 156,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final m in months)
                     Expanded(
-                      child: AnimatedProgressBar(
-                        // Presentation only: a bar length, not a money value.
-                        fraction: maxMinor > 0 ? m.amountMinor / maxMinor : 0,
-                        height: 10,
-                        color: m.isPartial
-                            ? AppColors.brandBright
-                            : AppColors.brand,
-                        trackColor: AppColors.brand.withValues(alpha: 0.10),
-                        delay: Duration(milliseconds: 30 * i),
-                        semanticLabel:
-                            '${DateFormat('MMM').format(m.month)} spending',
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                m.amountMinor == 0
+                                    ? '—'
+                                    : Formatters.currency.format(m.amountMinor),
+                                maxLines: 1,
+                                style: AppText.amount(
+                                  context,
+                                  size: 10.5,
+                                  color: m.isPartial
+                                      ? AppColors.brandInk(context)
+                                      : AppColors.textSecondary(context),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              height: 92,
+                              alignment: Alignment.bottomCenter,
+                              decoration: m.amountMinor == 0
+                                  ? null
+                                  : BoxDecoration(
+                                      color: AppColors.brand
+                                          .withValues(alpha: 0.06),
+                                      borderRadius:
+                                          BorderRadius.circular(AppRadius.sm),
+                                    ),
+                              child: AnimatedContainer(
+                                duration: AppMotion.respect(
+                                    context, AppMotion.chart),
+                                curve: AppMotion.easeOut,
+                                width: double.infinity,
+                                height: m.amountMinor == 0
+                                    ? 4
+                                    : (92 * (m.amountMinor / maxMinor))
+                                        .clamp(8.0, 92.0),
+                                decoration: BoxDecoration(
+                                  color: m.amountMinor == 0
+                                      ? AppColors.border(context)
+                                      : m.isPartial
+                                          ? AppColors.brandBright
+                                          : AppColors.brand,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.sm),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              DateFormat('MMM').format(m.month),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: AppText.caption(context).copyWith(
+                                fontWeight: m.isPartial
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: m.isPartial
+                                    ? AppColors.textPrimary(context)
+                                    : AppColors.textTertiary(context),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      Formatters.currency.format(m.amountMinor),
-                      style: AppText.amount(context, size: 12),
-                    ),
-                  ],
-                ),
+                ],
               ),
-          if (months.isNotEmpty && maxMinor > 0)
+            ),
+          if (months.isNotEmpty && maxMinor > 0) ...[
+            const SizedBox(height: AppSpacing.sm),
             Text(
               'The latest month is still in progress.',
               style: AppText.caption(context),
             ),
+          ],
         ],
       ),
     );

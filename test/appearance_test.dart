@@ -121,9 +121,9 @@ void main() {
     });
 
     test('2026 palettes carry the supplied premium colours', () {
-      expect(AppPalette.premiumBlue.brand, const Color(0xFF5483B3));
-      expect(AppPalette.premiumBlue.deep, const Color(0xFF021024));
-      expect(AppPalette.premiumBlue.background, const Color(0xFFF2F8FF));
+      expect(AppPalette.premiumBlue.brand, const Color(0xFF1D4ED8));
+      expect(AppPalette.premiumBlue.deep, const Color(0xFF06143A));
+      expect(AppPalette.premiumBlue.background, const Color(0xFFF5F7FA));
 
       expect(AppPalette.deepNavy.brand, const Color(0xFF253745));
       expect(AppPalette.deepNavy.darkBackground, const Color(0xFF06141B));
@@ -159,9 +159,9 @@ void main() {
     test('the balance gradient runs its legible top stop into the deep stop',
         () {
       final colors = AppPalette.emerald.balanceGradient.colors;
-      expect(colors, hasLength(2));
-      expect(colors[0], AppPalette.emerald.balanceTop);
-      expect(colors[1], AppPalette.emerald.deep);
+      expect(colors, hasLength(3));
+      expect(colors.first, AppPalette.emerald.balanceTop);
+      expect(colors.last, AppPalette.emerald.deep);
     });
 
     test('a palettes bright mid stop is darkened for the balance card', () {

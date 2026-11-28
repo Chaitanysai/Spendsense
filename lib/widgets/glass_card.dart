@@ -4,6 +4,9 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import 'pressable.dart';
 
+/// Semantic alias for the shared enterprise card surface.
+typedef AppCard = GlassCard;
+
 /// Kept for source compatibility with the floating navigation widget.
 class GlassHighlight extends StatelessWidget {
   final double inset;
@@ -14,7 +17,7 @@ class GlassHighlight extends StatelessWidget {
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
-/// Shared opaque surface for content groups and interactive rows.
+/// Shared enterprise surface for content groups and interactive cards.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -24,6 +27,7 @@ class GlassCard extends StatelessWidget {
   final bool sheen;
   final Color? tint;
   final Gradient? gradient;
+  final bool elevated;
 
   const GlassCard({
     super.key,
@@ -35,6 +39,7 @@ class GlassCard extends StatelessWidget {
     this.sheen = false,
     this.tint,
     this.gradient,
+    this.elevated = true,
   });
 
   @override
@@ -51,19 +56,23 @@ class GlassCard extends StatelessWidget {
           color:
               gradient == null ? AppColors.border(context) : Colors.transparent,
         ),
+        boxShadow:
+            elevated && gradient == null ? AppShadows.card(context) : null,
       ),
-      child: onTap == null
-          ? Padding(padding: resolvedPadding, child: child)
-          : Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: borderRadius,
-                onTap: onTap,
-                child: Padding(padding: resolvedPadding, child: child),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: onTap == null
+            ? Padding(padding: resolvedPadding, child: child)
+            : Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: borderRadius,
+                  onTap: onTap,
+                  child: Padding(padding: resolvedPadding, child: child),
+                ),
               ),
-            ),
+      ),
     );
-    final clipped = ClipRRect(borderRadius: borderRadius, child: content);
-    return onTap == null ? clipped : PressFeedback(child: clipped);
+    return onTap == null ? content : PressFeedback(child: content);
   }
 }

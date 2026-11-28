@@ -6,13 +6,10 @@ import '../utils/app_text_styles.dart';
 import '../utils/budget_math.dart';
 import '../utils/formatters.dart';
 import 'animated_progress_bar.dart';
+import 'app_badge.dart';
 
-/// Ring-free monthly budget summary: period, limit, spent, a horizontal usage
-/// bar and one status line.
-///
-/// All money is integer paise and every figure comes from [BudgetProgress], so
-/// nothing here changes a financial calculation. The bar is clamped to 0..100%
-/// of its width; the text always carries the *real* percentage (e.g. 150%).
+/// Enterprise monthly budget utilization card body: period, limit, spent,
+/// horizontal progress bar, and contrast-safe status indicator.
 class BudgetSummary extends StatelessWidget {
   final BudgetProgress progress;
 
@@ -56,13 +53,16 @@ class BudgetSummary extends StatelessWidget {
                 ? 'Budget fully used'
                 : '${Formatters.currency.format(progress.remainingMinor)} left';
 
-    // The status text sits on a 14% wash of its own tone. Warning amber and
-    // income green fall under AA there on a light card, so the ink is resolved
-    // against the colour actually behind it.
-    final pillInk = AppColors.inkOnWash(context, tone);
-
     final spentText = 'Spent ${Formatters.currency.format(progress.spentMinor)}'
         '${hasBudget ? ' · ${progress.percentUsed}% used' : ''}';
+
+    final barTone = !hasBudget
+        ? AppColors.textTertiary(context)
+        : over
+            ? AppColors.expenseRed
+            : (full || nearLimit)
+                ? AppColors.warning
+                : AppColors.brand;
 
     return Semantics(
       container: true,
@@ -75,14 +75,51 @@ class BudgetSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            periodLabel.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.overline(context),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      periodLabel.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.overline(context),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Budget limit',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.label(context),
+                    ),
+                  ],
+                ),
+              ),
+              if (hasBudget) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '${progress.percentUsed}%',
+                      maxLines: 1,
+                      style: AppText.amount(
+                        context,
+                        size: 16,
+                        weight: FontWeight.w800,
+                        color: over
+                            ? AppColors.expenseRed
+                            : AppColors.brandInk(context),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text('Budget limit', style: AppText.label(context)),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -92,53 +129,37 @@ class BudgetSummary extends StatelessWidget {
                   ? Formatters.currency.format(progress.budgetMinor)
                   : 'No budget set',
               maxLines: 1,
-              style: AppText.amount(context, size: 28),
+              style: AppText.amount(context, size: 22),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            spentText,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.bodyStrong(context),
           ),
           const SizedBox(height: AppSpacing.sm),
           _UsageBar(
             fraction: hasBudget ? progress.ringFraction : 0,
-            tone: over
-                ? AppColors.expenseRed
-                : (full || nearLimit)
-                    ? AppColors.warning
-                    : AppColors.brandBright,
+            tone: barTone,
           ),
-          const SizedBox(height: AppSpacing.md),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.wash(context, tone),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs + 2,
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Text(
+                spentText,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.bodySmall(context).copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary(context),
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 15, color: pillInk),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      status,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.title(context)
-                          .copyWith(fontSize: 12.5, color: pillInk),
-                    ),
-                  ),
-                ],
+              AppBadge(
+                label: status,
+                tone: tone,
+                icon: icon,
+                fontSize: 11,
               ),
-            ),
+            ],
           ),
         ],
       ),
@@ -157,19 +178,14 @@ class _UsageBar extends StatelessWidget {
     final dark = AppColors.isDark(context);
     final track = dark
         ? Colors.white.withValues(alpha: 0.10)
-        : AppColors.brand.withValues(alpha: 0.12);
+        : AppColors.surfaceMuted;
 
     return AnimatedProgressBar(
       fraction: fraction.isNaN ? 0 : fraction,
       height: 10,
       trackColor: track,
       semanticLabel: 'Budget used',
-      gradient: LinearGradient(
-        colors: [
-          Color.lerp(tone, Colors.black, 0.25)!,
-          tone,
-        ],
-      ),
+      color: tone,
     );
   }
 }

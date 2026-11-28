@@ -28,17 +28,25 @@ class GradientHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(radius);
-    final card = Container(
-      padding: padding ?? const EdgeInsets.all(AppSpacing.xxl),
+    final card = DecoratedBox(
       decoration: BoxDecoration(
-        gradient: gradient ?? AppColors.heroSurfaceGradient(context),
         borderRadius: borderRadius,
-        border: AppColors.heroBorder(context),
+        boxShadow: AppShadows.hero(context),
       ),
-      child: child,
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Container(
+          padding: padding ?? const EdgeInsets.all(AppSpacing.xl),
+          decoration: BoxDecoration(
+            gradient: gradient ?? AppColors.heroSurfaceGradient(context),
+            borderRadius: borderRadius,
+            border: AppColors.heroBorder(context),
+          ),
+          child: child,
+        ),
+      ),
     );
-    final clipped = ClipRRect(borderRadius: borderRadius, child: card);
-    if (onTap == null) return clipped;
-    return Pressable(onTap: onTap, borderRadius: borderRadius, child: clipped);
+    if (onTap == null) return card;
+    return Pressable(onTap: onTap, borderRadius: borderRadius, child: card);
   }
 }

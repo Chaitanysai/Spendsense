@@ -5,8 +5,10 @@ import 'package:provider/provider.dart';
 import '../models/transaction_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/period_provider.dart';
+import '../providers/planner_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/transaction_provider.dart';
+import '../services/bill_detection_service.dart';
 import '../services/sound_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
@@ -22,6 +24,7 @@ import '../widgets/category_breakdown_card.dart';
 import '../widgets/cycle_hero.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/home_action_dock.dart';
+import '../widgets/icon_well.dart';
 import '../widgets/page_entry.dart';
 import '../widgets/pressable.dart';
 import '../widgets/profile_avatar.dart';
@@ -29,11 +32,12 @@ import '../widgets/quick_action_tile.dart';
 import '../widgets/section_header.dart';
 import '../widgets/sms_import_prompt.dart';
 import '../widgets/spending_week_card.dart';
-import '../widgets/app_button.dart';
 import '../widgets/theme_toggle.dart';
 import '../widgets/transaction_tile.dart';
+import '../widgets/upcoming_bills_card.dart';
 import 'activity_screen.dart';
 import 'add_transaction_screen.dart';
+import 'bills_screen.dart';
 import 'budgets_screen.dart';
 import 'voice_payment_screen.dart';
 
@@ -111,6 +115,13 @@ class _HomeScreenState extends State<HomeScreen> {
               (t) => PeriodMath.containsLocalDate(period.currentPeriod, t.date),
             )
             .toList();
+    final planner = context.watch<PlannerProvider?>();
+    final detectedBills = const BillDetectionService().detect(
+      plans: planner?.plans ?? const [],
+      transactions: provider.transactions,
+      today: DateTime.now(),
+      hiddenBillKeys: planner?.hiddenBillKeys ?? const {},
+    );
     // Clears the floating navigation bar *and* the Add button stacked above
     // it, using the bar's real height rather than a fixed guess.
     final scrollBottomInset = AppSpacing.tabBottomInset(context);
@@ -122,8 +133,6 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: () => provider.syncFromSms(userInitiated: true),
         child: CustomScrollView(
           slivers: [
-            // Greeting + one ring. The ring is the only loud object on the
-            // page; every surface below it is neutral and quiet.
             SliverToBoxAdapter(
               child: PageEntrance(
                 child: _HeaderSection(
@@ -149,11 +158,35 @@ class _HomeScreenState extends State<HomeScreen> {
                   : SliverList(
                       delegate: SliverChildListDelegate([
                         const PageEntrance(child: _QuickActions()),
-                        // The edit affordance lives in the header, beside the
-                        // avatar. A separate "Edit dashboard" row here pushed
-                        // the first section header under the floating Add
-                        // button on 411dp-wide phones.
                         const SizedBox(height: AppSpacing.homeSectionGap),
+                        PageEntrance(
+                          index: 1,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SectionHeader(
+                                title: 'Upcoming bills',
+                                large: true,
+                                actionLabel: 'View all',
+                                actionIcon: Icons.chevron_right_rounded,
+                                onAction: () => Navigator.of(context).push(
+                                  AppPageRoute(
+                                    builder: (_) => const BillsScreen(),
+                                  ),
+                                ),
+                              ),
+                              UpcomingBillsCard(
+                                bills: detectedBills,
+                                onViewAll: () => Navigator.of(context).push(
+                                  AppPageRoute(
+                                    builder: (_) => const BillsScreen(),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.homeSectionGap),
+                            ],
+                          ),
+                        ),
                         for (final (sectionIndex, id)
                             in (prefs?.visibleSectionOrder ??
                                     DashboardSection.ids)
@@ -166,9 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             trackedExpenses,
                           ).map(
                             (widget) => PageEntrance(
-                              index: sectionIndex + 1,
-                              // Paper settles in with a slight scale as well as
-                              // the rise; the entrance itself is shared.
+                              index: sectionIndex + 2,
                               fromScale: 0.985,
                               child: widget,
                             ),
@@ -528,16 +559,17 @@ class _HeaderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final greeting = Formatters.greeting(DateTime.now());
     final name = auth.greetingName;
-    final today = DateFormat('EEE d MMM').format(DateTime.now()).toUpperCase();
+    final today = DateFormat('EEE, d MMMM yyyy').format(DateTime.now());
+    final displayGreeting =
+        name.isEmpty ? 'Welcome back' : 'Hi, $name!';
 
     return SafeArea(
       bottom: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.homePage,
-          AppSpacing.sm,
+          AppSpacing.md,
           AppSpacing.homePage,
           0,
         ),
@@ -545,93 +577,76 @@ class _HeaderSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
+                ProfileAvatar(
+                  imageBytes: auth.profileImageBytes,
+                  name: auth.name,
+                  radius: 21,
+                ),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '$greeting,',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            AppText.weight(AppText.h2(context), FontWeight.w600)
-                                .copyWith(
-                          fontSize: 18,
-                          color: AppColors.textSecondary(context),
-                          height: 1.2,
-                        ),
-                      ),
-                      Text(
-                        name.isEmpty ? 'there.' : '$name.',
+                        displayGreeting,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppText.weight(
-                                AppText.display(context), FontWeight.w800)
-                            .copyWith(
-                          fontSize: 34,
-                          letterSpacing: -1.1,
-                          height: 1.05,
+                        style: AppText.title(context).copyWith(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        today,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption(context).copyWith(
+                          fontSize: 12,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: AppSpacing.xs),
                 const ThemeToggle(),
-                const SizedBox(width: 2),
                 if (onEditDashboard != null) ...[
+                  const SizedBox(width: 4),
                   Tooltip(
                     message: 'Edit dashboard',
                     child: Semantics(
                       button: true,
                       label: 'Edit dashboard',
-                      // A Semantics wrapper with excludeSemantics drops the
-                      // Pressable's tap action, so expose it explicitly for
-                      // TalkBack and switch access.
                       onTap: onEditDashboard,
                       excludeSemantics: true,
                       child: Pressable(
                         onTap: onEditDashboard,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
-                        child: SizedBox(
-                          width: 44,
-                          height: 44,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceColor(context),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.border(context)),
+                          ),
                           child: Icon(
                             Icons.tune_rounded,
                             size: 17,
-                            color: AppColors.textTertiary(context),
+                            color: AppColors.textSecondary(context),
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
                 ],
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.brandBright, AppColors.lime],
-                    ),
-                  ),
-                  child: ProfileAvatar(
-                    imageBytes: auth.profileImageBytes,
-                    name: auth.name,
-                    radius: 22,
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            // Status metadata, not an eyebrow above the headline: the greeting
-            // itself carries the top of the hierarchy. A Wrap lets the sync
-            // line and the date fall to a second run at large text sizes
-            // instead of truncating or overflowing.
             Wrap(
               spacing: AppSpacing.sm,
               runSpacing: 2,
@@ -642,17 +657,13 @@ class _HeaderSection extends StatelessWidget {
                   'Welcome back',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.overline(context)
-                      .copyWith(fontSize: 9, letterSpacing: 1.1),
-                ),
-                Text(
-                  today,
-                  style: AppText.overline(context)
-                      .copyWith(fontSize: 9, letterSpacing: 1.1),
+                  style: AppText.caption(context).copyWith(
+                    color: AppColors.textTertiary(context),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.xs),
             const _SyncStatusStrip(),
             _CycleSection(
               provider: provider,
@@ -684,8 +695,14 @@ class _CycleSection extends StatelessWidget {
       builder: (context, period, _) {
         final current = period.currentPeriod;
         final previous = period.previousPeriod;
+        final cycleIncome = provider.trackedTransactions
+            .where((t) =>
+                t.type == TransactionType.income &&
+                PeriodMath.containsLocalDate(current, t.date))
+            .fold<int>(0, (sum, t) => sum + t.amountMinor);
         return CycleHero(
           spentMinor: provider.totalExpensesForPeriod(current),
+          incomeMinor: cycleIncome,
           budgetMinor: provider.monthlyBudgetMinor,
           transactionCount: provider.trackedTransactions.length,
           topCategory: provider.topTrackedCategory,
@@ -917,13 +934,49 @@ class _QuickActions extends StatelessWidget {
       children: [
         _dock(context),
         const SizedBox(height: AppSpacing.sm),
-        AppGhostButton(
-          label: 'Prepare a payment',
-          icon: Icons.record_voice_over_outlined,
-          onPressed: () => AppPageRoute.pushOnce(
+        GlassCard(
+          radius: AppRadius.lg,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          onTap: () => AppPageRoute.pushOnce(
             context,
             name: VoicePaymentScreen.routeName,
             builder: (_) => const VoicePaymentScreen(),
+          ),
+          child: Row(
+            children: [
+              IconWell(
+                icon: Icons.payments_outlined,
+                color: AppColors.brand,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Prepare a payment',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.bodyStrong(context),
+                    ),
+                    Text(
+                      'Verify recipient & UPI ID before paying',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption(context),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textTertiary(context),
+              ),
+            ],
           ),
         ),
       ],

@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -316,11 +314,13 @@ class SpendSenseApp extends StatelessWidget {
         selectedColor: AppColors.brand.withValues(alpha: 0.16),
         side: BorderSide(color: AppColors.borderDarkOrLight(isDark)),
         labelStyle: TextStyle(
+          fontFamily: preset.bodyFamily,
           color: AppColors.textPrimaryFor(isDark),
           fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
         secondaryLabelStyle: TextStyle(
+          fontFamily: preset.bodyFamily,
           color: AppColors.brandInkFor(isDark),
           fontWeight: FontWeight.w700,
           fontSize: 12,
@@ -441,12 +441,9 @@ class _MainNavigationShellState extends State<MainNavigationShell>
   /// of the content being read) and returns on scroll up or a tab change.
   bool _fabVisible = true;
 
-  /// Settings opts out of the Add action entirely: a settings screen has no
-  /// quick-add to offer, and the end-floated button sat on top of its rows.
-  /// Every other tab keeps it.
-  static const int _settingsIndex = 4;
-
-  bool get _showAddFab => _fabVisible && _currentIndex != _settingsIndex;
+  /// Only Home displays the floating Add expense button; Bills, Insights, Cards,
+  /// and Settings keep their own headers/actions unobstructed.
+  bool get _showAddFab => _fabVisible && _currentIndex == 0;
 
   @override
   void initState() {
@@ -576,11 +573,8 @@ class _MainNavigationShellState extends State<MainNavigationShell>
   }
 }
 
-/// The floating Add action. Icon + tooltip carry the meaning.
-///
-/// It is the same glass as the navigation bar, tinted with the accent (see
-/// [AppColors.fabFillFor]) and drawn with a resolved accent glyph: no solid
-/// slab and no coloured glow, so it never competes with the bar below it.
+/// The floating Add action. Solid cobalt primary action matching the enterprise
+/// banking palette, with measured contrast-safe ink and soft elevation.
 class _AddFab extends StatelessWidget {
   final VoidCallback onPressed;
 
@@ -590,47 +584,38 @@ class _AddFab extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
     final highContrast = MediaQuery.highContrastOf(context);
+    final fill = highContrast
+        ? AppColors.overlaySurfaceFor(dark)
+        : AppColors.fabFillFor(dark);
+    final ink = AppColors.fabInkFor(dark);
     return SizedBox(
       width: 56,
       height: 56,
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          boxShadow: highContrast
-              ? null
-              : AppColors.glassShadows(context, floating: true),
+          boxShadow: highContrast ? null : AppShadows.floating(context),
         ),
-        child: ClipOval(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(
-              sigmaX: highContrast ? 0 : AppColors.glassBlurSigma,
-              sigmaY: highContrast ? 0 : AppColors.glassBlurSigma,
+        child: FloatingActionButton(
+          onPressed: onPressed,
+          backgroundColor: fill,
+          foregroundColor: ink,
+          elevation: 0,
+          focusElevation: 0,
+          hoverElevation: 0,
+          highlightElevation: 0,
+          shape: CircleBorder(
+            side: BorderSide(
+              color: highContrast
+                  ? ink
+                  : Colors.white.withValues(alpha: dark ? 0.14 : 0.22),
             ),
-            child: FloatingActionButton(
-              onPressed: onPressed,
-              backgroundColor: highContrast
-                  ? AppColors.overlaySurfaceFor(dark)
-                  : AppColors.fabFillFor(dark),
-              foregroundColor: AppColors.fabInkFor(dark),
-              elevation: 0,
-              focusElevation: 0,
-              hoverElevation: 0,
-              highlightElevation: 0,
-              shape: CircleBorder(
-                side: BorderSide(
-                  color: highContrast
-                      ? AppColors.fabInkFor(dark)
-                      : AppColors.navAccentFor(dark)
-                          .withValues(alpha: dark ? 0.34 : 0.26),
-                ),
-              ),
-              tooltip: 'Add transaction',
-              child: Icon(
-                Icons.add_rounded,
-                color: AppColors.fabInkFor(dark),
-                size: 28,
-              ),
-            ),
+          ),
+          tooltip: 'Add transaction',
+          child: Icon(
+            Icons.add_rounded,
+            color: ink,
+            size: 28,
           ),
         ),
       ),

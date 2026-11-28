@@ -18,7 +18,9 @@ import '../utils/formatters.dart';
 import '../utils/period_math.dart';
 import '../widgets/app_background.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/gradient_hero_card.dart';
 import '../widgets/section_header.dart';
+import '../widgets/segmented_pill_bar.dart';
 
 enum _SummaryPeriod { thisCycle, lastCycle, thisMonth }
 
@@ -82,49 +84,49 @@ class _SummaryScreenState extends State<SummaryScreen> {
               MediaQuery.paddingOf(context).bottom + AppSpacing.xxxl,
             ),
             children: [
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: [
+              SegmentedPillBar<_SummaryPeriod>(
+                selected: _period,
+                onSelect: (p) => setState(() => _period = p),
+                segments: [
                   for (final p in _SummaryPeriod.values)
                     if (p != _SummaryPeriod.lastCycle || last != null)
-                      ChoiceChip(
-                        label: Text(switch (p) {
+                      PillSegment(
+                        value: p,
+                        label: switch (p) {
                           _SummaryPeriod.thisCycle => 'This cycle',
                           _SummaryPeriod.lastCycle => 'Last cycle',
                           _SummaryPeriod.thisMonth => 'This month',
-                        }),
-                        selected: _period == p,
-                        onSelected: (_) => setState(() => _period = p),
+                        },
                       ),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(label(range), style: AppText.body(context)),
               const SizedBox(height: AppSpacing.lg),
-              GlassCard(
+              GradientHeroCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Net cash flow', style: AppText.label(context)),
-                    const SizedBox(height: 2),
+                    Text('Net cash flow',
+                        style: AppText.onGradient(size: 13, opacity: 0.85)),
+                    const SizedBox(height: 4),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
                         Formatters.currency.format(summary.netMinor),
-                        style: AppText.amount(
-                          context,
-                          size: 30,
-                          color: summary.netMinor < 0
-                              ? AppColors.expenseRed
-                              : AppColors.incomeGreen,
-                        ),
+                        style: AppText.onGradient(
+                            size: 32, weight: FontWeight.w800),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    _row(context, 'Income', summary.incomeMinor),
-                    _row(context, 'Spent', summary.expenseMinor),
-                    _row(context, 'Transactions', summary.transactionCount,
+                    Divider(
+                        height: 1,
+                        color: AppColors.onHero(context).withValues(alpha: 0.2)),
+                    const SizedBox(height: AppSpacing.md),
+                    _heroRow(context, 'Income', summary.incomeMinor),
+                    _heroRow(context, 'Spent', summary.expenseMinor),
+                    _heroRow(context, 'Transactions', summary.transactionCount,
                         isMoney: false),
                   ],
                 ),
@@ -213,15 +215,19 @@ class _SummaryScreenState extends State<SummaryScreen> {
     );
   }
 
-  Widget _row(BuildContext context, String label, int value,
+  Widget _heroRow(BuildContext context, String label, int value,
       {bool isMoney = true}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: AppText.label(context))),
-          Text(isMoney ? Formatters.currency.format(value) : '$value',
-              style: AppText.amount(context, size: 15)),
+          Expanded(
+              child: Text(label,
+                  style: AppText.onGradient(size: 13, opacity: 0.82))),
+          Text(
+            isMoney ? Formatters.currency.format(value) : '$value',
+            style: AppText.onGradient(size: 15, weight: FontWeight.w700),
+          ),
         ],
       ),
     );

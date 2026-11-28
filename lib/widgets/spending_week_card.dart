@@ -219,7 +219,10 @@ class _SpendingWeekCardState extends State<SpendingWeekCard>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           isToday
@@ -233,7 +236,6 @@ class _SpendingWeekCardState extends State<SpendingWeekCard>
                             color: AppColors.textTertiary(context),
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.sm),
                         Text(
                           DateFormat('d MMM')
                               .format(selected.day)

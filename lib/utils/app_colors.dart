@@ -239,13 +239,13 @@ class AppColors {
 
   /// Context-free text tiers, for [ThemeData] construction.
   static Color textPrimaryFor(bool isDark) =>
-      isDark ? const Color(0xFFF5F5F5) : const Color(0xFF101314);
+      isDark ? const Color(0xFFF5F5F5) : const Color(0xFF0F172A);
 
   static Color textSecondaryFor(bool isDark) =>
-      isDark ? const Color(0xFFDCDCDC) : const Color(0xFF4B5355);
+      isDark ? const Color(0xFFC8C8C8) : const Color(0xFF475569);
 
   static Color textTertiaryFor(bool isDark) =>
-      isDark ? const Color(0xFFB0B0B0) : const Color(0xFF566063);
+      isDark ? const Color(0xFFA6A6A6) : const Color(0xFF526075);
 
   static Color border(BuildContext context) =>
       isDark(context) ? borderDark : borderLight;
@@ -463,20 +463,27 @@ class AppColors {
         dark ? darkBackground : background,
       );
 
-  /// Separation shadow of a glass surface. [floating] is the deeper, softer
-  /// shadow used by the navigation pill.
+  /// Separation shadow of a surface. [floating] is the deeper, softer
+  /// shadow used by the navigation pill and floating action button.
   static List<BoxShadow> glassShadows(
     BuildContext context, {
     bool floating = false,
   }) =>
       [
         BoxShadow(
-          color: isGlassCanvas(context)
-              ? Colors.black.withValues(alpha: floating ? 0.42 : 0.35)
-              : shadow(context),
-          blurRadius: floating ? 24 : (isDark(context) ? 18 : 16),
-          offset: Offset(0, floating ? 10 : 6),
+          color: isDark(context)
+              ? Colors.black.withValues(alpha: floating ? 0.42 : 0.28)
+              : const Color(0xFF0A1633)
+                  .withValues(alpha: floating ? 0.11 : 0.045),
+          blurRadius: floating ? 20 : (isDark(context) ? 16 : 16),
+          offset: Offset(0, floating ? 8 : 4),
         ),
+        if (!isDark(context) && !floating)
+          BoxShadow(
+            color: const Color(0xFF0A1633).withValues(alpha: 0.02),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
       ];
 
   /// Edge of a hero card: a light hairline on navy glass, the neutral border on
@@ -530,19 +537,17 @@ class AppColors {
   /// not need their own blur (rows, strips, chips, sheets).
   static Color glassSurface(BuildContext context) => glassBase(isDark(context));
 
-  /// The shared panel look for widgets that are not a [GlassCard]: the same
-  /// tone, hairline and shadow, with no backdrop blur. Every screen-level
-  /// container that used to pair `surfaceColor` with an ad-hoc border and
-  /// shadow goes through this, so a panel never differs from a card.
+  /// The shared panel look for widgets that are not a [GlassCard]: clean
+  /// elevated surface, hairline border, and restrained shadow.
   static BoxDecoration panelDecoration(
     BuildContext context, {
     required BorderRadiusGeometry borderRadius,
     bool shadow = true,
   }) =>
       BoxDecoration(
-        color: glassSurface(context),
+        color: surfaceColor(context),
         borderRadius: borderRadius,
-        border: Border.all(color: glassBorder(context)),
+        border: Border.all(color: border(context)),
         boxShadow: shadow ? glassShadows(context) : null,
       );
 
@@ -690,21 +695,15 @@ class AppColors {
   // has to read as one control without a glow: the nav glass tinted with the
   // accent, and a resolved accent glyph.
 
-  /// Translucent: the nav glass with a stronger accent tint than the selected
-  /// tab, so it reads as the one action without a solid fill or a glow.
-  static Color fabFillFor(bool dark) => Color.alphaBlend(
-        navAccentFor(dark).withValues(alpha: dark ? 0.30 : 0.18),
-        navFillFor(dark),
-      );
+  /// Primary action circle for the floating Add action.
+  /// Solid high-contrast brand fill (cobalt blue in the default identity).
+  static Color fabFillFor(bool dark) => dark ? filledBrand : filledBrand;
 
-  /// What the button sits on when nothing scrolls behind it.
-  static Color fabBackdropFor(bool dark) => Color.alphaBlend(
-        fabFillFor(dark),
-        dark ? darkBackground : background,
-      );
+  /// What the button sits on.
+  static Color fabBackdropFor(bool dark) => fabFillFor(dark);
 
   static Color fabInkFor(bool dark) =>
-      resolveInk(brandInkFor(dark), fabBackdropFor(dark));
+      resolveInk(Colors.white, fabBackdropFor(dark));
 
   // ── Analytics tokens ─────────────────────────────────────────────────────────
   // The two dashboard analytics surfaces ("Last 7 days" and "Spending by

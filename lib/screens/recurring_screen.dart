@@ -11,6 +11,7 @@ import '../utils/formatters.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import '../widgets/app_badge.dart';
 import '../widgets/app_states.dart';
 import '../widgets/category_bubble.dart';
 import '../widgets/gradient_hero_card.dart';
@@ -146,69 +147,70 @@ class _SubscriptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.md),
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: AppColors.panelDecoration(
-        context,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              CategoryBubble(category: sub.category, size: 48),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(sub.merchant,
-                        style: AppText.title(context).copyWith(fontSize: 15)),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${sub.frequencyLabel} • ${Formatters.currency.format(sub.averageAmountMinor)} avg',
-                      style: AppText.bodySmall(context),
-                    ),
-                  ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: GlassCard(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CategoryBubble(category: sub.category, size: 46),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(sub.merchant,
+                          style: AppText.title(context).copyWith(fontSize: 15)),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          AppBadge(
+                            label: sub.frequencyLabel,
+                            tone: AppColors.brand,
+                          ),
+                          Text(
+                            '${sub.occurrenceCount} payments',
+                            style: AppText.caption(context),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(Formatters.currency.format(sub.averageAmountMinor),
-                      style: AppText.amount(context,
-                          size: 18, color: AppColors.brand)),
-                  const SizedBox(height: 2),
-                  Text('${sub.occurrenceCount} payments',
-                      style: AppText.caption(context)),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Divider(height: 1, color: AppColors.border(context)),
-          const SizedBox(height: AppSpacing.sm),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: () =>
-                  showPlanEditor(context, from: sub.transactions.last),
-              icon: const Icon(Icons.event_available_rounded, size: 18),
-              label: const Text('Plan this bill'),
+                Text(
+                  Formatters.currency.format(sub.averageAmountMinor),
+                  style: AppText.amount(context, size: 17),
+                ),
+              ],
             ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('First: ${DateFormat('dd MMM').format(sub.firstOccurrence)}',
-                  style: AppText.caption(context)),
-              Text('Last: ${DateFormat('dd MMM').format(sub.lastOccurrence)}',
-                  style: AppText.caption(context)),
-            ],
-          ),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            Divider(height: 1, color: AppColors.border(context)),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'First ${DateFormat('dd MMM').format(sub.firstOccurrence)} · '
+                    'Last ${DateFormat('dd MMM').format(sub.lastOccurrence)}',
+                    style: AppText.caption(context),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () =>
+                      showPlanEditor(context, from: sub.transactions.last),
+                  icon: const Icon(Icons.event_available_rounded, size: 17),
+                  label: const Text('Plan this bill'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -221,38 +223,36 @@ class _RecurringCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.md),
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: AppColors.panelDecoration(
-        context,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          CategoryBubble(category: recurring.category, size: 44),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(recurring.merchant, style: AppText.bodyStrong(context)),
-                const SizedBox(height: 2),
-                Text(
-                  '${recurring.frequencyLabel} • ${Formatters.currency.format(recurring.averageAmountMinor)}',
-                  style: AppText.caption(context),
-                ),
-              ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: GlassCard(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(
+          children: [
+            CategoryBubble(category: recurring.category, size: 44),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(recurring.merchant, style: AppText.bodyStrong(context)),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${recurring.frequencyLabel} • ${Formatters.currency.format(recurring.averageAmountMinor)}',
+                    style: AppText.caption(context),
+                  ),
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: 'Plan this as a bill',
-            onPressed: () =>
-                showPlanEditor(context, from: recurring.transactions.last),
-            icon: Icon(Icons.event_available_rounded,
-                color: AppColors.textTertiary(context)),
-          ),
-        ],
+            IconButton(
+              tooltip: 'Plan this as a bill',
+              onPressed: () =>
+                  showPlanEditor(context, from: recurring.transactions.last),
+              icon: Icon(Icons.event_available_rounded,
+                  color: AppColors.textTertiary(context)),
+            ),
+          ],
+        ),
       ),
     );
   }

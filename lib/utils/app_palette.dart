@@ -57,7 +57,12 @@ class AppPalette {
   /// the stop clears 4.5:1 keeps every palette legible without changing the
   /// brand ramp the charts and icons read.
   LinearGradient get balanceGradient => LinearGradient(
-        colors: [balanceTop, deep],
+        colors: [
+          balanceTop,
+          Color.lerp(balanceTop, deep, 0.48) ?? deep,
+          deep,
+        ],
+        stops: const [0.0, 0.52, 1.0],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       );
@@ -419,33 +424,26 @@ class AppPalette {
     glass: true,
   );
 
-  /// Royal blue into ice blue; the new default identity.
+  /// Deep navy and cobalt blue on clean white/light-grey surfaces; default identity.
   static const premiumBlue = AppPalette(
     id: 'premium_blue',
     label: 'Premium Blue',
-    deep: Color(0xFF021024),
-    brand: Color(0xFF5483B3),
-    bright: Color(0xFF7DA0CA),
-    mid: Color(0xFF5187C1),
-    accent: Color(0xFFC1E8FF),
-    warm: Color(0xFFC1E8FF),
-    lime: Color(0xFFC1E8FF),
-    background: Color(0xFFF2F8FF),
+    deep: Color(0xFF06143A),
+    brand: Color(0xFF1D4ED8),
+    bright: Color(0xFF3B82F6),
+    mid: Color(0xFF1E40AF),
+    accent: Color(0xFF60A5FA),
+    warm: Color(0xFFF59E0B),
+    lime: Color(0xFFDBEAFE),
+    background: Color(0xFFF5F7FA),
     surface: Colors.white,
-    surfaceMuted: Color(0xFFE1F0FF),
-    borderLight: Color(0xFFC1E8FF),
-    darkBackground: Color(0xFF0B1220),
-    // A card is a surface, not a colour field.
-    //
-    // The original #052659 carried 27% chroma: every card read as a blue slab
-    // and stacked cards merged into one field of blue, with no step to the
-    // raised surface. Chroma (how colourful the tone looks) is the measure that
-    // matters near black — HSV saturation stays ~70% for any dark navy and told
-    // us nothing. This holds the navy identity at ~11% chroma: dark glass, not
-    // paint, while keeping a real step up to the raised surface.
-    darkSurface: Color(0xFF141E30),
-    darkSurfaceAlt: Color(0xFF1C2A42),
-    borderDark: Color(0xFF2B3D59),
+    surfaceMuted: Color(0xFFE3EAF3),
+    borderLight: Color(0xFFE3E8F0),
+    darkBackground: Color(0xFF0A101E),
+    // Dark cards hold low chroma (~10%) with clear elevation above the canvas.
+    darkSurface: Color(0xFF131C2E),
+    darkSurfaceAlt: Color(0xFF1B2740),
+    borderDark: Color(0xFF283652),
     glass: true,
   );
 

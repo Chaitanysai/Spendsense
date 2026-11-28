@@ -16,7 +16,9 @@ import '../utils/category_style.dart';
 import '../utils/formatters.dart';
 import '../utils/money_parser.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_badge.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/gradient_hero_card.dart';
 import '../widgets/page_entry.dart';
 import '../widgets/section_header.dart';
 
@@ -70,11 +72,9 @@ class BudgetsScreen extends StatelessWidget {
                 ),
               const SectionHeader(title: 'Overall budget'),
               PageEntrance(
-                child: _BudgetRow(
-                  icon: Icons.savings_rounded,
-                  color: AppColors.brand,
-                  name: 'Monthly budget',
+                child: _OverallBudgetHero(
                   progress: overall,
+                  thresholds: planner.thresholds,
                   onEdit: () => _editOverall(context, tx),
                 ),
               ),
@@ -309,6 +309,113 @@ class _ThresholdPicker extends StatelessWidget {
   }
 }
 
+class _OverallBudgetHero extends StatelessWidget {
+  final BudgetProgress progress;
+  final List<int> thresholds;
+  final VoidCallback onEdit;
+
+  const _OverallBudgetHero({
+    required this.progress,
+    required this.thresholds,
+    required this.onEdit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final crossed = progress.crossedThreshold(thresholds);
+    final fillColor = !progress.hasBudget
+        ? Colors.white.withValues(alpha: 0.7)
+        : progress.isOver
+            ? AppColors.expenseRed
+            : (crossed != null && crossed >= 80)
+                ? AppColors.warning
+                : const Color(0xFF4ADE80);
+    final status = !progress.hasBudget
+        ? 'No monthly budget set yet'
+        : progress.isOver
+            ? '${Formatters.currency.format(progress.overMinor)} over budget'
+            : '${Formatters.currency.format(progress.remainingMinor)} remaining';
+
+    return GradientHeroCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.heroChipFill(context),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Icon(
+                  Icons.savings_rounded,
+                  size: 18,
+                  color: AppColors.onHero(context),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Monthly budget',
+                  style: AppText.onGradient(size: 16, weight: FontWeight.w700),
+                ),
+              ),
+              if (progress.hasBudget) ...[
+                TrendBadge(
+                  label: '${progress.percentUsed}% used',
+                  positive: !progress.isOver,
+                  onDark: true,
+                  icon: progress.isOver
+                      ? Icons.warning_amber_rounded
+                      : Icons.check_circle_outline_rounded,
+                ),
+                const SizedBox(width: 4),
+              ],
+              IconButton(
+                tooltip: 'Edit Monthly budget',
+                onPressed: onEdit,
+                icon: Icon(
+                  Icons.edit_rounded,
+                  size: 18,
+                  color: AppColors.onHero(context),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              progress.hasBudget
+                  ? '${Formatters.currency.format(progress.spentMinor)} of '
+                      '${Formatters.currency.format(progress.budgetMinor)}'
+                  : 'Spent ${Formatters.currency.format(progress.spentMinor)}',
+              style: AppText.onGradient(size: 24, weight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AnimatedProgressBar(
+            fraction: progress.ringFraction,
+            height: 8,
+            color: fillColor,
+            trackColor: Colors.white.withValues(alpha: 0.18),
+            semanticLabel: 'Monthly budget used',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            status,
+            style: AppText.onGradient(size: 12.5, opacity: 0.85),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// One budget line: name, amounts, a bar that fills to 100% at most, and a
 /// status that states the real percentage and any overspend.
 class _BudgetRow extends StatelessWidget {
@@ -353,19 +460,49 @@ class _BudgetRow extends StatelessWidget {
                 '(${progress.percentUsed}% used)';
 
     return GlassCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.title(context)),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.wash(context, color),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Icon(
+                  icon,
+                  color: AppColors.inkOnWash(context, color),
+                  size: 19,
+                ),
               ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.title(context),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      progress.hasBudget
+                          ? '${Formatters.currency.format(progress.spentMinor)} of '
+                              '${Formatters.currency.format(progress.budgetMinor)}'
+                          : 'Spent ${Formatters.currency.format(progress.spentMinor)}',
+                      style: AppText.amount(context, size: 13.5),
+                    ),
+                  ],
+                ),
+              ),
+              if (progress.hasBudget)
+                AppBadge(label: '${progress.percentUsed}%', tone: tone),
               if (onEdit != null)
                 IconButton(
                   tooltip: 'Edit $name budget',
@@ -380,27 +517,23 @@ class _BudgetRow extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            progress.hasBudget
-                ? '${Formatters.currency.format(progress.spentMinor)} of '
-                    '${Formatters.currency.format(progress.budgetMinor)}'
-                : 'Spent ${Formatters.currency.format(progress.spentMinor)}',
-            style: AppText.amount(context, size: 15),
-          ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           AnimatedProgressBar(
             fraction: progress.ringFraction,
             height: 8,
             color: tone,
-            trackColor: tone.withValues(alpha: 0.15),
+            trackColor: AppColors.border(context),
             delay: delay,
             semanticLabel: '$name budget used',
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(status,
-              style:
-                  AppText.label(context).copyWith(color: tone, fontSize: 12.5)),
+          Text(
+            status,
+            style: AppText.label(context).copyWith(
+              color: AppColors.inkOnWash(context, tone),
+              fontSize: 12.5,
+            ),
+          ),
         ],
       ),
     );

@@ -251,7 +251,7 @@ class _DockSlot extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
+              horizontal: 2,
               vertical: AppSpacing.sm,
             ),
             child: Column(
@@ -289,17 +289,19 @@ class _DockSlot extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
                 SizedBox(
                   height: labelHeight,
-                  // Centre the text inside the reserved box. Every slot reserves
-                  // two lines, so a one-line label ("Activity") would otherwise
-                  // hang from the top of its box while a wrapped one ("Add
-                  // expense") filled it — same box, different optical baseline.
+                  // Reserve consistent slot height across the row while keeping
+                  // every slot label on one crisp line (scaling down gently on
+                  // narrow widths instead of wrapping awkwardly or clipping).
                   child: Center(
-                    child: Text(
-                      action.label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: labelStyle,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        action.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.center,
+                        style: labelStyle,
+                      ),
                     ),
                   ),
                 ),

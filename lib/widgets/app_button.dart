@@ -35,7 +35,7 @@ class AppPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
-    final borderRadius = BorderRadius.circular(AppRadius.md);
+    final borderRadius = BorderRadius.circular(AppRadius.pill);
 
     // The InkWell below is the only tap handler, so a press can never run the
     // callback twice. PressFeedback only observes the pointer for the scale.
@@ -51,11 +51,12 @@ class AppPrimaryButton extends StatelessWidget {
         enabled: enabled,
         child: Container(
           width: expand ? double.infinity : null,
-          height: 54,
+          height: 52,
           decoration: BoxDecoration(
             color: gradient == null ? AppColors.filledBrand : null,
             gradient: gradient,
             borderRadius: borderRadius,
+            boxShadow: enabled ? AppShadows.floating(context) : null,
           ),
           child: Material(
             color: Colors.transparent,
@@ -120,7 +121,7 @@ class AppGhostButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(AppRadius.md);
+    final borderRadius = BorderRadius.circular(AppRadius.pill);
 
     // Single cue owner, exactly as on the primary button.
     void handle() {
@@ -134,9 +135,9 @@ class AppGhostButton extends StatelessWidget {
     return PressFeedback(
       enabled: enabled,
       child: Container(
-        height: 50,
+        height: 48,
         decoration: BoxDecoration(
-          color: AppColors.surfaceAlt(context),
+          color: AppColors.surfaceColor(context),
           borderRadius: borderRadius,
           border: Border.all(
             color: AppColors.border(context),

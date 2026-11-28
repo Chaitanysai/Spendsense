@@ -159,14 +159,20 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                       const SizedBox(height: AppSpacing.lg),
                       _excludeCard(context),
                       const SizedBox(height: AppSpacing.xl),
-                      Text('Original SMS', style: AppText.title(context)),
+                      Text(
+                        widget.transaction.source == 'Manual'
+                            ? 'Notes'
+                            : 'Original SMS',
+                        style: AppText.title(context),
+                      ),
                       const SizedBox(height: AppSpacing.md),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(AppSpacing.lg),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceAlt(context),
+                        decoration: AppColors.panelDecoration(
+                          context,
                           borderRadius: BorderRadius.circular(AppRadius.md),
+                          shadow: false,
                         ),
                         child: Text(
                           widget.transaction.originalSms.isEmpty
@@ -176,7 +182,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                               // raw text. Stored bodies (older records) still
                               // display unchanged.
                               ? (widget.transaction.source == 'Manual'
-                                  ? 'No source message (manually added).'
+                                  ? 'No note added.'
                                   : 'The source message is not stored. '
                                       'Amount, merchant and date were read '
                                       'from your bank SMS.')

@@ -5,13 +5,12 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
 import '../utils/money_parser.dart';
+import 'glass_card.dart';
 
-/// The live amount surface, shared by Add and Edit.
+/// Amount-first entry surface, shared by Add and Edit.
 ///
-/// The field lives *inside* the gradient card so the entered figure and the
-/// formatted preview are never two different numbers, and the amount input is
-/// always the visual centre of a transaction screen — editing an existing
-/// entry gets the same focal card as creating one.
+/// Presents a clean, high-contrast banking card with centered formatted
+/// preview and an inline numeric input directly beneath it.
 class AmountHeroField extends StatelessWidget {
   final TextEditingController controller;
   final bool isIncome;
@@ -30,9 +29,8 @@ class AmountHeroField extends StatelessWidget {
   });
 
   static String _safePreview(String raw) {
-    // Empty input is not "no amount yet" that can be displayed as zero: the
-    // preview sits directly above the input, so a literal `₹0` read as a
-    // committed figure and contradicted the "Enter amount" hint underneath it.
+    // Empty input must not display a rupee figure so "nothing entered" and
+    // "zero rupees entered" remain distinct.
     if (raw.trim().isEmpty) return '—';
     try {
       return Formatters.currency.format(parseRupeesToPaise(raw));
@@ -43,94 +41,106 @@ class AmountHeroField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gradient = isIncome
-        ? AppColors.successGradient
-        : AppColors.heroSurfaceGradient(context);
+    final tone = isIncome ? AppColors.incomeGreen : AppColors.brand;
+    final dark = AppColors.isDark(context);
+    final preview = _safePreview(controller.text);
+    final hasValue = preview != '—';
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        decoration: BoxDecoration(gradient: gradient),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      radius: AppRadius.xl,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.wash(context, tone),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Text(
               isIncome ? 'AMOUNT IN' : 'AMOUNT OUT',
-              style: AppText.onGradient(
-                size: 10.5,
-                weight: FontWeight.w700,
-                opacity: 0.82,
-                letterSpacing: 1.4,
+              style: AppText.overline(context).copyWith(
+                fontSize: 10,
+                letterSpacing: 1.2,
+                color: AppColors.inkOnWash(context, tone),
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                _safePreview(controller.text),
-                maxLines: 1,
-                style: AppText.onGradient(size: 36, weight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.center,
+            child: Text(
+              preview,
+              maxLines: 1,
+              style: AppText.amount(
+                context,
+                size: 36,
+                weight: FontWeight.w800,
+                letterSpacing: -1.0,
+                color: hasValue
+                    ? (isIncome
+                        ? AppColors.inkOnWash(context, AppColors.incomeGreen)
+                        : AppColors.textPrimary(context))
+                    : AppColors.textTertiary(context),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: controller,
-              autofocus: autofocus,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: const [
-                AmountInputFormatter(),
-              ],
-              style: AppText.onGradient(size: 16, weight: FontWeight.w600),
-              cursorColor: Colors.white,
-              decoration: InputDecoration(
-                hintText: 'Enter amount',
-                hintStyle: AppText.onGradient(size: 15, opacity: 0.8),
-                filled: true,
-                fillColor: Colors.black.withValues(alpha: 0.22),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
-                ),
-                prefixIcon: const Icon(
-                  Icons.currency_rupee_rounded,
-                  color: Colors.white,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.6),
-                  ),
-                ),
-                // The card is a saturated gradient, so the theme's error colour
-                // would not be legible here. A white message with a warning
-                // glyph carries the meaning on this surface.
-                errorStyle:
-                    AppText.onGradient(size: 12, weight: FontWeight.w600),
-                errorBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: Colors.white, width: 1.5),
-                ),
-                focusedErrorBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: Colors.white, width: 1.5),
-                ),
-                errorText: errorText,
-              ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: controller,
+            autofocus: autofocus,
+            textAlign: TextAlign.start,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: const [
+              AmountInputFormatter(),
+            ],
+            style: AppText.amount(
+              context,
+              size: 16,
+              weight: FontWeight.w600,
             ),
-          ],
-        ),
+            decoration: InputDecoration(
+              hintText: 'Enter amount',
+              filled: true,
+              fillColor: dark
+                  ? AppColors.darkSurfaceAlt
+                  : AppColors.surfaceMuted.withValues(alpha: 0.55),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              prefixIcon: Icon(
+                Icons.currency_rupee_rounded,
+                size: 19,
+                color: AppColors.textSecondary(context),
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide: BorderSide(color: AppColors.border(context)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide: BorderSide(color: AppColors.border(context)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide: BorderSide(color: tone, width: 1.6),
+              ),
+              errorText: errorText,
+              errorMaxLines: 2,
+            ),
+          ),
+        ],
       ),
     );
   }

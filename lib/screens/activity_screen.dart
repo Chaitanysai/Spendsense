@@ -15,8 +15,11 @@ import '../utils/money_parser.dart';
 import '../utils/transaction_filter.dart';
 import '../utils/period_math.dart';
 import '../widgets/app_states.dart';
+import '../widgets/category_spending_bars.dart';
+import '../widgets/glass_card.dart';
 import '../widgets/page_entry.dart';
 import '../widgets/pressable.dart';
+import '../widgets/segmented_pill_bar.dart';
 import '../widgets/sms_import_prompt.dart';
 
 // ─── Date filter presets ───────────────────────────────────────────────────
@@ -249,7 +252,27 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
 
-                    // Sort / filter chips
+                    // Primary type switch (All / Income / Expense)
+                    SegmentedPillBar<TransactionType?>(
+                      selected: _selectedType,
+                      onSelect: (v) => setState(() => _selectedType = v),
+                      segments: const [
+                        PillSegment(value: null, label: 'All'),
+                        PillSegment(
+                          value: TransactionType.income,
+                          label: 'Income',
+                          icon: Icons.south_west_rounded,
+                        ),
+                        PillSegment(
+                          value: TransactionType.expense,
+                          label: 'Expense',
+                          icon: Icons.north_east_rounded,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    // Sort / secondary filter chips
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       // The row is wider than the viewport by design. Clipping
@@ -272,8 +295,6 @@ class _ActivityScreenState extends State<ActivityScreen> {
                             active: _sortMode == 'Amount',
                             onTap: () => setState(() => _sortMode = 'Amount'),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          _typeFilterChip(),
                           const SizedBox(width: AppSpacing.sm),
                           _sortDirectionChip(),
                           const SizedBox(width: AppSpacing.sm),
@@ -377,46 +398,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                   context,
                                   listen: false)
                               .syncFromSms(userInitiated: true),
-                          child: ListView.builder(
-                            padding: EdgeInsets.fromLTRB(
-                              AppSpacing.page,
-                              0,
-                              AppSpacing.page,
-                              AppSpacing.tabBottomInset(context),
-                            ),
-                            itemCount: displayList.length,
-                            itemBuilder: (context, index) {
-                              final tx = displayList[index];
-
-                              bool showHeader = false;
-                              if (_sortMode == 'Date') {
-                                if (index == 0) {
-                                  showHeader = true;
-                                } else {
-                                  final prev = displayList[index - 1];
-                                  showHeader = Formatters.date(prev.date) !=
-                                      Formatters.date(tx.date);
-                                }
-                              }
-
-                              return PageEntrance(
-                                index: index,
-                                offset: 0.04,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (showHeader)
-                                      _sectionHeader(DateFormat('EEE, d MMM')
-                                          .format(tx.date)),
-                                    TransactionTile(
-                                      transaction: tx,
-                                      showDate: false,
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+                          child: _buildTransactionFeed(context, displayList),
                         ),
             ),
           ],
@@ -555,18 +537,126 @@ class _ActivityScreenState extends State<ActivityScreen> {
     );
   }
 
-  Widget _typeFilterChip() {
-    final label = switch (_selectedType) {
-      TransactionType.expense => 'Expense',
-      TransactionType.income => 'Income',
-      null => 'Type',
-    };
-    return _chip(
-      icon: Icons.swap_horiz_rounded,
-      label: label,
-      active: _selectedType != null,
-      onTap: _showTypeSheet,
-      trailing: Icons.arrow_drop_down,
+  Widget _buildTransactionFeed(
+    BuildContext context,
+    List<TransactionModel> displayList,
+  ) {
+    final expenseTotals = <String, int>{};
+    var filteredExpenseMinor = 0;
+    for (final tx in displayList) {
+      if (!tx.isExcluded && tx.type == TransactionType.expense) {
+        expenseTotals[tx.category] =
+            (expenseTotals[tx.category] ?? 0) + tx.amountMinor;
+        filteredExpenseMinor += tx.amountMinor;
+      }
+    }
+    final showBreakdown =
+        _selectedType != TransactionType.income && expenseTotals.isNotEmpty;
+
+    final groups = <({String? header, List<TransactionModel> items})>[];
+    if (_sortMode == 'Date') {
+      String? currentDay;
+      for (final tx in displayList) {
+        final dayKey = Formatters.date(tx.date);
+        if (currentDay != dayKey) {
+          currentDay = dayKey;
+          groups.add((
+            header: DateFormat('EEE, d MMM').format(tx.date),
+            items: [tx],
+          ));
+        } else {
+          groups.last.items.add(tx);
+        }
+      }
+    } else {
+      groups.add((header: null, items: displayList));
+    }
+
+    final totalEntries = groups.length + (showBreakdown ? 1 : 0);
+    return ListView.builder(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        0,
+        AppSpacing.page,
+        AppSpacing.tabBottomInset(context),
+      ),
+      itemCount: totalEntries,
+      itemBuilder: (context, index) {
+        if (showBreakdown && index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: GlassCard(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Total Spend',
+                          style: AppText.label(context),
+                        ),
+                      ),
+                      Text(
+                        Formatters.currency.format(filteredExpenseMinor),
+                        style: AppText.amount(
+                          context,
+                          size: 20,
+                          weight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  CategorySpendingBars(
+                    totalsMinor: expenseTotals,
+                    maxRows: 4,
+                    selectedCategory: _selectedCategory,
+                    onSelect: (cat) => setState(() => _selectedCategory = cat),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final groupIndex = showBreakdown ? index - 1 : index;
+        final group = groups[groupIndex];
+        return PageEntrance(
+          index: groupIndex,
+          offset: 0.04,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (group.header != null) _sectionHeader(group.header!),
+                GlassCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (var j = 0; j < group.items.length; j++) ...[
+                        if (j > 0)
+                          Divider(
+                            height: 1,
+                            indent: 68,
+                            color: AppColors.border(context),
+                          ),
+                        TransactionTile(
+                          transaction: group.items[j],
+                          showDate: group.header == null,
+                          flat: true,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -876,58 +966,6 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     Navigator.pop(ctx);
                   },
                 )),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showTypeSheet() {
-    showAppSheet(
-      context: context,
-      backgroundColor: AppColors.surfaceColor(context),
-      shape: const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _SheetHandle(),
-            Text('Filter by type', style: AppText.h2(context)),
-            const SizedBox(height: AppSpacing.md),
-            _sheetTile(
-              icon: Icons.select_all_rounded,
-              title: 'All transactions',
-              selected: _selectedType == null,
-              onTap: () {
-                setState(() => _selectedType = null);
-                Navigator.pop(ctx);
-              },
-            ),
-            _sheetTile(
-              icon: Icons.arrow_upward_rounded,
-              iconColor: AppColors.expenseRed,
-              title: 'Expense',
-              selected: _selectedType == TransactionType.expense,
-              onTap: () {
-                setState(() => _selectedType = TransactionType.expense);
-                Navigator.pop(ctx);
-              },
-            ),
-            _sheetTile(
-              icon: Icons.arrow_downward_rounded,
-              iconColor: AppColors.incomeGreen,
-              title: 'Income',
-              selected: _selectedType == TransactionType.income,
-              onTap: () {
-                setState(() => _selectedType = TransactionType.income);
-                Navigator.pop(ctx);
-              },
-            ),
           ],
         ),
       ),

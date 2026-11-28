@@ -42,7 +42,10 @@ class SectionHeader extends StatelessWidget {
               title,
               maxLines: large ? 2 : 1,
               overflow: TextOverflow.ellipsis,
-              style: AppText.h2(context).copyWith(fontSize: large ? 21 : 17),
+              style: AppText.h2(context).copyWith(
+                fontSize: large ? 19 : 16.5,
+                letterSpacing: -0.3,
+              ),
             ),
           ),
           if (hasAction)
@@ -52,34 +55,39 @@ class SectionHeader extends StatelessWidget {
               excludeSemantics: true,
               child: Pressable(
                 onTap: onAction,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
-                    minHeight: 48,
-                    minWidth: 48,
+                    minHeight: 44,
+                    minWidth: 44,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      if (actionLabel != null)
-                        Text(
-                          actionLabel!,
-                          style: AppText.weight(
-                                  AppText.label(context), FontWeight.w700)
-                              .copyWith(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (actionLabel != null)
+                          Text(
+                            actionLabel!,
+                            style: AppText.weight(
+                                    AppText.label(context), FontWeight.w600)
+                                .copyWith(
+                              fontSize: 13,
+                              color: AppColors.brandInk(context),
+                            ),
+                          ),
+                        if (actionIcon != null) ...[
+                          if (actionLabel != null)
+                            const SizedBox(width: 2),
+                          Icon(
+                            actionIcon,
+                            size: 16,
                             color: AppColors.brandInk(context),
                           ),
-                        ),
-                      if (actionIcon != null) ...[
-                        if (actionLabel != null)
-                          const SizedBox(width: AppSpacing.xs),
-                        Icon(
-                          actionIcon,
-                          size: 16,
-                          color: AppColors.brandInk(context),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),

@@ -9,8 +9,6 @@ import 'pressable.dart';
 
 /// Shared by the add sheet and the details screen, so both pick a type the same
 /// way: two always-visible segments instead of a dropdown overlay.
-/// Expense/income switch. The selected side is marked by tint, icon and weight,
-/// never by colour alone.
 class TransactionTypeToggle extends StatelessWidget {
   final bool isIncome;
   final ValueChanged<TransactionType> onSelect;
@@ -23,10 +21,11 @@ class TransactionTypeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceAlt(context),
+        color: dark ? AppColors.darkSurfaceAlt : AppColors.surfaceMuted,
         borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(color: AppColors.border(context)),
       ),
@@ -65,6 +64,14 @@ class TransactionTypeToggle extends StatelessWidget {
     required Color tint,
     required VoidCallback onTap,
   }) {
+    final dark = AppColors.isDark(context);
+    final selectedBg = dark ? AppColors.darkSurface : AppColors.surface;
+    final selectedInk = AppColors.inkOn(
+      tint,
+      tint.withValues(alpha: 0.14),
+      selectedBg,
+    );
+
     return Semantics(
       button: true,
       selected: selected,
@@ -72,15 +79,17 @@ class TransactionTypeToggle extends StatelessWidget {
       excludeSemantics: true,
       child: Pressable(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         sound: SoundEventType.selectionChanged,
         child: AnimatedContainer(
           duration: AppMotion.respect(context, AppMotion.fast),
           curve: AppMotion.easeOut,
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm + 2),
           decoration: BoxDecoration(
-            color: selected ? tint.withValues(alpha: 0.14) : Colors.transparent,
+            color: selected ? selectedBg : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.pill),
+            boxShadow: selected ? AppShadows.card(context) : null,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -88,15 +97,21 @@ class TransactionTypeToggle extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: selected ? tint : AppColors.textTertiary(context),
+                color: selected ? selectedInk : AppColors.textTertiary(context),
               ),
               const SizedBox(width: 6),
-              Text(
-                label,
-                style: AppText.label(context).copyWith(
-                  fontSize: 13,
-                  color: selected ? tint : AppColors.textTertiary(context),
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.label(context).copyWith(
+                    fontSize: 13,
+                    color: selected
+                        ? AppColors.textPrimary(context)
+                        : AppColors.textSecondary(context),
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  ),
                 ),
               ),
             ],
