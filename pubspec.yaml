@@ -104,6 +104,12 @@ flutter:
           weight: 400
         - asset: assets/fonts/GeistMono-Medium.ttf
           weight: 500
+
+  # UI-002 feasibility spike only: fragment-shader lens prototype loaded by
+  # the preview harness (test/ui002_preview_test.dart). Not wired into any
+  # production widget; see the UI-002 report renderer gate.
+  shaders:
+    - assets/shaders/ui002_lens.frag
 dev_dependencies:
   flutter_launcher_icons: ^0.14.3
   flutter_lints: ^6.0.0

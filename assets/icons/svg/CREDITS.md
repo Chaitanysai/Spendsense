@@ -1,16 +1,20 @@
 # Bundled SVG icons — provenance
 
-UI-001 Home pilot icon family. Every file below was downloaded on
-2026-12-29 from freesvgicons.org (`/api/svg/<id>`), verified against
-its icon page metadata, and normalized for whitespace only — no path
-data was altered. Assets are bundled locally; the app never fetches
-icons at runtime.
+Bundled SVG icon family (UI-001 pilot; UI-002 expansion registered for
+rollout specimens — screens migrate only after the device/owner gates).
+Every file below was downloaded on 2026-12-29 from freesvgicons.org
+(`/api/svg/<id>`), verified against its icon page metadata, and
+normalized for whitespace only — no path data was altered. Assets are
+bundled locally; the app never fetches icons at runtime.
 
 - Source collection: freesvgicons.org Collection #470
 - Author: Steve Schoger (https://freesvgicons.org/author/steve-schoger-703)
-- License: MIT (https://freesvgicons.org/license/mit) — attribution not
-  required by the license; this file is kept as voluntary credit and
-  audit trail. All glyphs are the solid 20x20 single-path variants.
+- License: MIT (https://freesvgicons.org/license/mit). The full copyright
+  and permission notice accompanies these assets in `LICENSE` (same
+  directory), as the MIT terms require for copies/distribution — this
+  corrects the UI-001 wording, which described attribution as optional
+  and bundled no notice text. All glyphs are solid 20x20 single-path
+  variants. Note the upstream spelling `cheveron-*` for chevrons.
 
 | File | Title | freesvgicons.org ID | Collection | Author | License | SHA-256 (normalized) |
 |---|---|---:|---|---|---|---|
@@ -40,6 +44,24 @@ icons at runtime.
 | `tuning.svg` | Tuning | 1536880 | #470 | Steve Schoger | MIT | `4de91ec7b6c461e0731c249f20fd47f7741ec60aec2891d9334f4756794dbfc6` |
 | `view-list.svg` | View List | 1536893 | #470 | Steve Schoger | MIT | `3825e690adc24a1f862573574018cb3078a5e3651de3df1e7b73b86c20161be6` |
 | `wallet.svg` | Wallet | 1536900 | #470 | Steve Schoger | MIT | `97efaaad289110f65cd73b22bc2f8123d122279ec764b4d74d49f77a78687283` |
+| `cheveron-right.svg` | Cheveron Right | 1536710 | #470 | Steve Schoger | MIT | `97eb1870057b354c604da1d61dc522090f30e3c21817df074489c3977506474b` |
+| `view-show.svg` | View Show | 1536894 | #470 | Steve Schoger | MIT | `1121e8e1cf5a05daef3178770cfd8b11780724a1134e651e06089b42e54b96db` |
+| `view-hide.svg` | View Hide | 1536892 | #470 | Steve Schoger | MIT | `a5f26c06ed502d279b9625f244c26da86c2f2f16146f6ca5aec086df4946287d` |
+| `search.svg` | Search | 1536844 | #470 | Steve Schoger | MIT | `ea9bac658e64a08f4b2701f80519965faef1483879d7d33850072dd5ba35554b` |
+| `trash.svg` | Trash | 1536872 | #470 | Steve Schoger | MIT | `1b7efec43dcc7661b452732280c1f877de9591ef40c36dc2657dfde4a08a8713` |
+| `clipboard.svg` | Clipboard | 1536712 | #470 | Steve Schoger | MIT | `a8bc6edea4d661f05eb870e6112f1488f5ae8dd464d3c28376585381c95a610b` |
+| `compose.svg` | Compose | 1536722 | #470 | Steve Schoger | MIT | `ce0b6cb26ea10a9d33b74f0ae9f4ac895257c0c0c4fe2aa69ec996fc47308a35` |
+| `notification.svg` | Notification | 1536816 | #470 | Steve Schoger | MIT | `5bd58b4445e5b1128bb0e70dd44c2ae93b2178ff0e0b3e3b928408bc56a486e3` |
+| `chat-bubble-dots.svg` | Chat Bubble Dots | 1536701 | #470 | Steve Schoger | MIT | `6ee0bdfe76156e72a1c7bdb0ad96d995d880d845268878b6af555f6d61a53a98` |
+| `envelope.svg` | Envelope | 1536743 | #470 | Steve Schoger | MIT | `02e23bce2ea4a08810de66a83e86e9ffb9d8f90ef65ab7e1b712b7b808217aca` |
+| `edit-pencil.svg` | Edit Pencil | 1536741 | #470 | Steve Schoger | MIT | `ba913ba18c961a312eaaa101254c97c22dbd236170021556d6cc74b07aa88bd2` |
+| `close.svg` | Close | 1536713 | #470 | Steve Schoger | MIT | `cdeef3a8d3284b9a4a2ec4de50fcd5dd35426d27d86dab55e19cf1e3bb117ba8` |
+| `checkmark.svg` | Checkmark | 1536702 | #470 | Steve Schoger | MIT | `ca6c211652bac9dfbde6815df98c7fb15d95e48b441a0fe25b0d3cb4ca4e21a2` |
+| `information-outline.svg` | Information Outline | 1536776 | #470 | Steve Schoger | MIT | `86d4b60697c6db074120ad1913320d8fe3167c101bbf8a59a55d5f0280cc6230` |
+| `lock-closed.svg` | Lock Closed | 1536796 | #470 | Steve Schoger | MIT | `35206635ca07967666ee41376b79f59e27156f90669878038fa1beb20ec57949` |
+| `user.svg` | User | 1536883 | #470 | Steve Schoger | MIT | `b927bf07701e59deeb93e62275d53e4b8bd3661184df85ff8161347beddee230` |
+| `download.svg` | Download | 1536737 | #470 | Steve Schoger | MIT | `d09e47402ff4d5c42c3149bcb50f2aea591e01b0487b7364e0adeb3f6b6626c4` |
+| `star-full.svg` | Star Full | 1536854 | #470 | Steve Schoger | MIT | `7573726b8ec9db1388fc16f420d216c0c880772a1eb313d559feb590e2549acd` |
 
 Icon page pattern: https://freesvgicons.org/icon/<slug>-<id>  
 Direct asset pattern: https://freesvgicons.org/api/svg/<id>

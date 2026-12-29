@@ -47,6 +47,30 @@ class AppIcons {
   static const String wallet = '$_dir/wallet.svg';
   static const String tag = '$_dir/tag.svg';
 
+  // UI-002 expansion, registered for rollout specimens. Screens migrate to
+  // these only after the physical-device performance gate and owner visual
+  // approval (see SPENDSENSE_UI_002 report); bundling them now changes no
+  // production screen. Same collection/license/provenance as above.
+  // Note: upstream spells chevrons `cheveron-*`.
+  static const String cheveronRight = '$_dir/cheveron-right.svg';
+  static const String viewShow = '$_dir/view-show.svg';
+  static const String viewHide = '$_dir/view-hide.svg';
+  static const String search = '$_dir/search.svg';
+  static const String trash = '$_dir/trash.svg';
+  static const String clipboard = '$_dir/clipboard.svg';
+  static const String compose = '$_dir/compose.svg';
+  static const String notification = '$_dir/notification.svg';
+  static const String chatBubbleDots = '$_dir/chat-bubble-dots.svg';
+  static const String envelope = '$_dir/envelope.svg';
+  static const String editPencil = '$_dir/edit-pencil.svg';
+  static const String close = '$_dir/close.svg';
+  static const String checkmark = '$_dir/checkmark.svg';
+  static const String informationOutline = '$_dir/information-outline.svg';
+  static const String lockClosed = '$_dir/lock-closed.svg';
+  static const String user = '$_dir/user.svg';
+  static const String download = '$_dir/download.svg';
+  static const String starFull = '$_dir/star-full.svg';
+
   /// Every bundled glyph, for asset-bundle tests. Keep in sync with the
   /// constants above — `ui001_pilot_test` asserts each file exists.
   static const List<String> all = [
@@ -76,5 +100,23 @@ class AppIcons {
     currencyDollar,
     wallet,
     tag,
+    cheveronRight,
+    viewShow,
+    viewHide,
+    search,
+    trash,
+    clipboard,
+    compose,
+    notification,
+    chatBubbleDots,
+    envelope,
+    editPencil,
+    close,
+    checkmark,
+    informationOutline,
+    lockClosed,
+    user,
+    download,
+    starFull,
   ];
 }

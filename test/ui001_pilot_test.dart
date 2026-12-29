@@ -29,7 +29,7 @@ void main() {
 
   group('bundled SVG family', () {
     test('every registered asset exists on disk', () {
-      expect(AppIcons.all.length, 26);
+      expect(AppIcons.all.length, 44);
       for (final asset in AppIcons.all) {
         expect(File(asset).existsSync(), isTrue, reason: asset);
       }
