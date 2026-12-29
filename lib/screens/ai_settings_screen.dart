@@ -134,16 +134,38 @@ class _AISettingsScreenState extends State<AISettingsScreen> {
     );
 
     if (confirm != true) return;
-    await _storage.clearAll();
+    final failedKeys = await _storage.clearAll();
     if (!mounted) return;
     setState(() {
-      _groqConfigured = false;
-      _cerebrasConfigured = false;
-      _geminiConfigured = false;
-      _openRouterConfigured = false;
+      if (!failedKeys.contains(SecureStorageService.groqKeyName)) {
+        _groqConfigured = false;
+      }
+      if (!failedKeys.contains(SecureStorageService.cerebrasKeyName)) {
+        _cerebrasConfigured = false;
+      }
+      if (!failedKeys.contains(SecureStorageService.geminiKeyName)) {
+        _geminiConfigured = false;
+      }
+      if (!failedKeys.contains(SecureStorageService.openRouterKeyName)) {
+        _openRouterConfigured = false;
+      }
     });
+    if (failedKeys.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('All API keys cleared')),
+      );
+      return;
+    }
+    const providerLabels = <String, String>{
+      SecureStorageService.groqKeyName: 'Groq',
+      SecureStorageService.cerebrasKeyName: 'Cerebras',
+      SecureStorageService.geminiKeyName: 'Gemini',
+      SecureStorageService.openRouterKeyName: 'OpenRouter',
+    };
+    final failedLabels =
+        failedKeys.map((key) => providerLabels[key] ?? key).join(', ');
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('All API keys cleared')),
+      SnackBar(content: Text('Could not clear: $failedLabels. Try again.')),
     );
   }
 
