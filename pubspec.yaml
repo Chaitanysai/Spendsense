@@ -1,7 +1,7 @@
 name: spendsense
 description: A smart expense tracker
 
-version: 2.0.29+54
+version: 2.1.0+55
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -105,11 +105,6 @@ flutter:
         - asset: assets/fonts/GeistMono-Medium.ttf
           weight: 500
 
-  # UI-002 feasibility spike only: fragment-shader lens prototype loaded by
-  # the preview harness (test/ui002_preview_test.dart). Not wired into any
-  # production widget; see the UI-002 report renderer gate.
-  shaders:
-    - assets/shaders/ui002_lens.frag
 dev_dependencies:
   flutter_launcher_icons: ^0.14.3
   flutter_lints: ^6.0.0
