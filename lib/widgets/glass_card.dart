@@ -1,6 +1,9 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
+import '../utils/app_effects.dart';
 import '../utils/app_spacing.dart';
 import 'pressable.dart';
 
@@ -18,6 +21,17 @@ class GlassHighlight extends StatelessWidget {
 }
 
 /// Shared enterprise surface for content groups and interactive cards.
+///
+/// Glass treatment is deliberately opt-in and restrained (UI-001):
+/// * [sheen] overlays the published diagonal highlight — a lit top edge,
+///   not a blur. Suppressed when transparency is reduced.
+/// * [blur] > 0 adds a single [BackdropFilter] and switches the fill to
+///   the translucent glass fill. Default 0: cards live in scrolling lists,
+///   where a blur per row is the expensive nested-blur pattern the design
+///   standard forbids. The pilot's one real blur sits on the floating
+///   navigation bar, over scrolling content.
+/// * Reduced transparency (preference or high contrast) always returns
+///   the opaque enterprise surface, whatever the caller asked for.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -46,7 +60,44 @@ class GlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(radius);
     final resolvedPadding = padding ?? const EdgeInsets.all(AppSpacing.xl);
-    final fill = tint ?? AppColors.surfaceColor(context);
+    final reduced = AppEffectsScope.isReduced(context);
+    final glassBlur = blur > 0 && !reduced;
+    final fill = tint ??
+        (glassBlur
+            ? AppColors.glassFill(context)
+            : AppColors.surfaceColor(context));
+
+    Widget inner = onTap == null
+        ? Padding(padding: resolvedPadding, child: child)
+        : Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: borderRadius,
+              onTap: onTap,
+              child: Padding(padding: resolvedPadding, child: child),
+            ),
+          );
+    if (sheen && !reduced && gradient == null) {
+      inner = Stack(
+        children: [
+          inner,
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: AppColors.glassSheen),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    if (glassBlur) {
+      inner = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: inner,
+      );
+    }
+
     final content = Container(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
@@ -61,16 +112,7 @@ class GlassCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: onTap == null
-            ? Padding(padding: resolvedPadding, child: child)
-            : Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: borderRadius,
-                  onTap: onTap,
-                  child: Padding(padding: resolvedPadding, child: child),
-                ),
-              ),
+        child: inner,
       ),
     );
     return onTap == null ? content : PressFeedback(child: content);

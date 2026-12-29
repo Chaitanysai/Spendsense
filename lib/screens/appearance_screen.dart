@@ -138,6 +138,27 @@ class AppearanceScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
+              const SectionHeader(title: 'Effects'),
+              const SizedBox(height: AppSpacing.md),
+              GlassCard(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg),
+                    title: Text('Reduce transparency',
+                        style: AppText.bodyStrong(context)),
+                    subtitle: Text(
+                      'Solid surfaces instead of translucent glass',
+                      style: AppText.bodySmall(context),
+                    ),
+                    value: theme.reduceTransparency,
+                    onChanged: theme.setReduceTransparency,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
               const SectionHeader(title: 'Dashboard sections'),
               const SizedBox(height: AppSpacing.md),
               GlassCard(

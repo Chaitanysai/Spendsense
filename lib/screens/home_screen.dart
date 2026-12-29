@@ -11,6 +11,7 @@ import '../providers/transaction_provider.dart';
 import '../services/bill_detection_service.dart';
 import '../services/sound_service.dart';
 import '../utils/app_colors.dart';
+import '../utils/app_icons.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/budget_math.dart';
@@ -19,6 +20,7 @@ import '../utils/formatters.dart';
 import '../utils/period_math.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/app_states.dart';
+import '../widgets/app_svg_icon.dart';
 import '../widgets/budget_summary.dart';
 import '../widgets/category_breakdown_card.dart';
 import '../widgets/cycle_hero.dart';
@@ -634,9 +636,9 @@ class _HeaderSection extends StatelessWidget {
                             shape: BoxShape.circle,
                             border: Border.all(color: AppColors.border(context)),
                           ),
-                          child: Icon(
-                            Icons.tune_rounded,
-                            size: 17,
+                          child: AppSvgIcon(
+                            AppIcons.tuning,
+                            size: AppSpacing.wellGlyph,
                             color: AppColors.textSecondary(context),
                           ),
                         ),
@@ -870,9 +872,9 @@ class _SyncButton extends StatelessWidget {
                       ),
                     )
                   else
-                    Icon(
-                      Icons.sync_rounded,
-                      size: 13,
+                    AppSvgIcon(
+                      AppIcons.refresh,
+                      size: AppSpacing.chipGlyph,
                       color: AppColors.textTertiary(context),
                     ),
                   const SizedBox(width: 5),
@@ -936,6 +938,7 @@ class _QuickActions extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         GlassCard(
           radius: AppRadius.lg,
+          sheen: true,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
@@ -948,7 +951,7 @@ class _QuickActions extends StatelessWidget {
           child: Row(
             children: [
               IconWell(
-                icon: Icons.payments_outlined,
+                svgAsset: AppIcons.creditCard,
                 color: AppColors.brand,
               ),
               const SizedBox(width: AppSpacing.md),
@@ -989,16 +992,21 @@ class _QuickActions extends StatelessWidget {
         QuickAction(
           label: 'Add expense',
           icon: Icons.south_west_rounded,
+          svgAsset: AppIcons.arrowThickDown,
+          rotationDegrees: 45,
           onTap: () => _open(context, TransactionType.expense),
         ),
         QuickAction(
           label: 'Add income',
           icon: Icons.north_east_rounded,
+          svgAsset: AppIcons.arrowThickUp,
+          rotationDegrees: 45,
           onTap: () => _open(context, TransactionType.income),
         ),
         QuickAction(
           label: 'Sync SMS',
           icon: Icons.sync_rounded,
+          svgAsset: AppIcons.refresh,
           // First run only: the start date is a one-time question. Once it is
           // stored, this action is a plain sync and never re-prompts.
           onTap: () =>
@@ -1007,6 +1015,7 @@ class _QuickActions extends StatelessWidget {
         QuickAction(
           label: 'Activity',
           icon: Icons.receipt_long_rounded,
+          svgAsset: AppIcons.viewList,
           onTap: () => AppPageRoute.pushOnce(
             context,
             name: ActivityScreen.routeName,

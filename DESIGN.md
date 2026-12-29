@@ -43,7 +43,7 @@ One well, one glyph, one target.
 | Glyph inside well | 20 | `AppSpacing.wellGlyph` |
 | Interactive minimum | 48 | `AppSpacing.wellTouchTarget` |
 
-- Build every leading glyph with `IconWell(icon:, color:)` (`lib/widgets/icon_well.dart`).
+- Build every leading glyph with `IconWell(icon:, color:)` (`lib/widgets/icon_well.dart`), or `IconWell(svgAsset:, color:)` for the bundled SVG family (§11). The plate and ink are identical either way.
   Do not hand-roll a container plus a raw `Icon` — that is how the wells drifted to
   34/38/40/44/48 across screens.
 - A well is smaller than the 48dp target, so any row or slot holding one must reserve
@@ -74,8 +74,13 @@ Dark is a first-class scheme, never an inversion.
 - Every raised surface must be **lighter than the canvas** and carry the white lift
   (`raised 6%` / `flat 3.5%`). AMOLED palettes opt out of the lift, not of the
   distinction.
-- Glass: `GlassCard` (blur 14, `glassFill`, white hairline, top sheen) only where
-  `AppColors.isGlassCanvas` is true (`isDark && palette.glass`).
+- Glass is restrained and chrome-only (UI-001): the floating nav carries the
+  one real `BackdropFilter` (blur 14, translucent `navFill`) because it floats
+  over scrolling content; the Home dock goes translucent in dark mode only;
+  hero surfaces may take a subtle sheen. Scrolling lists and cards never
+  blur — a blur per row is the expensive nested pattern this standard forbids.
+  Reduced transparency (Settings → Appearance) or platform high contrast
+  removes every blur, sheen and translucent fill and returns the opaque surface.
 - A "glass" card with an opaque fill and nothing behind it is not glass. Verify the
   `BackdropFilter` has translucent fill *and* content under it.
 - Dark tiles must not render as flat black blocks.
@@ -152,3 +157,18 @@ A change is done when all of these hold:
 5. Contrast measured, not eyeballed — `test/support/contrast_audit_test.dart` sweeps
    every palette and both themes and asserts the minimum ratio.
 6. Alignment measured with `tester.getRect()`/`getTopLeft()`, not by eye.
+
+## 11. Icons (UI-001 pilot)
+
+- Custom glyphs come from one bundled SVG family: freesvgicons.org Collection
+  #470 (Steve Schoger, MIT), solid 20x20, under `assets/icons/svg/` with
+  per-icon provenance in `assets/icons/svg/CREDITS.md`. Assets are local;
+  the app never fetches icons at runtime.
+- Sizes are tokens (`wellGlyph` in wells, `navGlyph` in the nav bar,
+  `metricGlyph`/`chipGlyph` in the hero). Colour always resolves through
+  `AppColors` against the plate behind the glyph (`inkOn`/`inkOnWash`),
+  exactly as for Material icons — the rasterizer changed, the ink math did not.
+- `NavItem.svgAsset` / `QuickAction.svgAsset` / `IconWell(svgAsset:)` are
+  additive: `IconData` remains the fallback, so unmigrated surfaces and
+  existing tests keep rendering unchanged. Migrate surface by surface
+  behind screenshot review (§10), not wholesale.

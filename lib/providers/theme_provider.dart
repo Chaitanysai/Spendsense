@@ -20,6 +20,7 @@ class ThemeProvider with ChangeNotifier {
   static const _hiddenSectionsKey = 'dashboard_hidden_sections';
   static const _sectionOrderKey = 'dashboard_section_order';
   static const _includeHistoryKey = 'include_transaction_history';
+  static const _reduceTransparencyKey = 'reduce_transparency';
 
   bool _isDarkMode = false;
   bool _isLoaded = false;
@@ -39,6 +40,13 @@ class ThemeProvider with ChangeNotifier {
   bool _includeHistory = true;
 
   bool get includeHistory => _includeHistory;
+
+  /// "Reduce transparency" (UI-001): solid surfaces instead of translucent
+  /// glass. Off by default; platform high contrast implies it separately
+  /// (see `AppEffectsScope.isReduced`).
+  bool _reduceTransparency = false;
+
+  bool get reduceTransparency => _reduceTransparency;
 
   bool get isDarkMode => _isDarkMode;
   bool get isLoaded => _isLoaded;
@@ -120,6 +128,7 @@ class ThemeProvider with ChangeNotifier {
         .where(DashboardSection.ids.contains)
         .toSet();
     _includeHistory = prefs.getBool(_includeHistoryKey) ?? true;
+    _reduceTransparency = prefs.getBool(_reduceTransparencyKey) ?? false;
     // A malformed value (wrong type) throws from getStringList; treat it as
     // "nothing saved" rather than failing startup.
     Object? storedOrder;
@@ -222,6 +231,16 @@ class ThemeProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Persists the "Reduce transparency" appearance preference (UI-001).
+  /// Purely visual: it only swaps translucent fills for solid ones.
+  Future<void> setReduceTransparency(bool value) async {
+    if (_reduceTransparency == value) return;
+    _reduceTransparency = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_reduceTransparencyKey, value);
+    notifyListeners();
+  }
+
   /// Restores Premium Blue and the light appearance.
   Future<void> resetToDefaults() async {
     AppColors.applyPalette(AppPalette.defaultPalette);
@@ -229,9 +248,11 @@ class ThemeProvider with ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_paletteKey);
     await prefs.remove(_includeHistoryKey);
+    await prefs.remove(_reduceTransparencyKey);
     await prefs.setString(_themeModeKey, ThemeMode.light.name);
     await prefs.setBool(_darkModeKey, false);
     _includeHistory = true;
+    _reduceTransparency = false;
     _themeMode = ThemeMode.light;
     _isDarkMode = false;
     notifyListeners();

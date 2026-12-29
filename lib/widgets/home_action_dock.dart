@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../services/sound_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
+import '../utils/app_effects.dart';
 import '../utils/app_text_styles.dart';
+import 'app_svg_icon.dart';
 import 'pressable.dart';
 import 'quick_action_tile.dart';
 
@@ -67,17 +69,39 @@ class HomeActionDock extends StatelessWidget {
       context,
       borderRadius: BorderRadius.circular(AppRadius.xl),
     );
+    // UI-001 glass, restrained: in dark mode (and only there) the dock
+    // gradient goes translucent — the published glass fill over the canvas.
+    // The dock scrolls with the page over a solid canvas, so a backdrop
+    // blur would charge for pixels it cannot change; translucency plus the
+    // lit top edge is the honest cue, and the one real BackdropFilter lives
+    // on the floating nav above scrolling content. Reduced transparency
+    // keeps the previous opaque panel verbatim.
+    final glassDark = dark && !AppEffectsScope.isReduced(context);
     return Container(
       padding: const EdgeInsets.all(5),
-      decoration: panel.copyWith(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark
-              ? [dockSurface(context), panel.color!]
-              : [Colors.white, panel.color!],
-        ),
-      ),
+      decoration: glassDark
+          ? BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  dockSurface(context).withValues(alpha: 0.72),
+                  AppColors.glassFill(context),
+                ],
+              ),
+              borderRadius: panel.borderRadius,
+              border: panel.border,
+              boxShadow: panel.boxShadow,
+            )
+          : panel.copyWith(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: dark
+                    ? [dockSurface(context), panel.color!]
+                    : [Colors.white, panel.color!],
+              ),
+            ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -279,11 +303,18 @@ class _DockSlot extends StatelessWidget {
                               ),
                       ),
                     ),
-                    child: Icon(
-                      action.icon,
-                      size: AppSpacing.wellGlyph,
-                      color: iconColor,
-                    ),
+                    child: action.svgAsset != null
+                        ? AppSvgIcon(
+                            action.svgAsset!,
+                            size: AppSpacing.wellGlyph,
+                            color: iconColor,
+                            rotationDegrees: action.rotationDegrees,
+                          )
+                        : Icon(
+                            action.icon,
+                            size: AppSpacing.wellGlyph,
+                            color: iconColor,
+                          ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),

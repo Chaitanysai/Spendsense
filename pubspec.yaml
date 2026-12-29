@@ -46,6 +46,7 @@ dependencies:
   cloud_firestore: ^7.1.0
   google_sign_in: ^7.2.0
   googleapis: ^17.0.0
+  flutter_svg: ^2.5.1
 
 flutter:
   uses-material-design: true
@@ -54,6 +55,9 @@ flutter:
     - shorebird.yaml    # Shorebird code-push config; contains no secrets.
     # Original, procedurally generated UI cues. Provenance: assets/sounds/CREDITS.md
     - assets/sounds/
+    # UI-001 bundled SVG icon family (local files only, never fetched).
+    # Provenance: assets/icons/svg/CREDITS.md
+    - assets/icons/svg/
     # Canonical app logo (same artwork as the launcher icon).
     - assets/icons/app_icon.png
 
