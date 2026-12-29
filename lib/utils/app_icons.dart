@@ -71,6 +71,41 @@ class AppIcons {
   static const String download = '$_dir/download.svg';
   static const String starFull = '$_dir/star-full.svg';
 
+  // UI-003 app-wide expansion (same collection/license/provenance).
+  static const String brightnessUp = '$_dir/brightness-up.svg';
+  static const String brightnessDown = '$_dir/brightness-down.svg';
+  static const String minusSolid = '$_dir/minus-solid.svg';
+  static const String upload = '$_dir/upload.svg';
+  static const String cheveronDown = '$_dir/cheveron-down.svg';
+  static const String cheveronLeft = '$_dir/cheveron-left.svg';
+  static const String cheveronUp = '$_dir/cheveron-up.svg';
+  static const String checkmarkOutline = '$_dir/checkmark-outline.svg';
+  static const String time = '$_dir/time.svg';
+  static const String cloud = '$_dir/cloud.svg';
+  static const String printer = '$_dir/printer.svg';
+  static const String attachment = '$_dir/attachment.svg';
+  static const String musicNotes = '$_dir/music-notes.svg';
+  static const String volumeUp = '$_dir/volume-up.svg';
+  static const String volumeDown = '$_dir/volume-down.svg';
+  static const String link = '$_dir/link.svg';
+  static const String map = '$_dir/map.svg';
+  static const String globe = '$_dir/globe.svg';
+  static const String key = '$_dir/key.svg';
+  static const String folder = '$_dir/folder.svg';
+  static const String menu = '$_dir/menu.svg';
+  static const String filter = '$_dir/filter.svg';
+  static const String library = '$_dir/library.svg';
+  static const String bolt = '$_dir/bolt.svg';
+  static const String lightBulb = '$_dir/light-bulb.svg';
+  static const String mic = '$_dir/mic.svg';
+  static const String photo = '$_dir/photo.svg';
+  static const String question = '$_dir/question.svg';
+  static const String arrowRight = '$_dir/arrow-right.svg';
+  static const String arrowLeft = '$_dir/arrow-left.svg';
+  static const String colorPalette = '$_dir/color-palette.svg';
+  static const String education = '$_dir/education.svg';
+  static const String portfolio = '$_dir/portfolio.svg';
+
   /// Every bundled glyph, for asset-bundle tests. Keep in sync with the
   /// constants above — `ui001_pilot_test` asserts each file exists.
   static const List<String> all = [
@@ -118,5 +153,38 @@ class AppIcons {
     user,
     download,
     starFull,
+    brightnessUp,
+    brightnessDown,
+    minusSolid,
+    upload,
+    cheveronDown,
+    cheveronLeft,
+    cheveronUp,
+    checkmarkOutline,
+    time,
+    cloud,
+    printer,
+    attachment,
+    musicNotes,
+    volumeUp,
+    volumeDown,
+    link,
+    map,
+    globe,
+    key,
+    folder,
+    menu,
+    filter,
+    library,
+    bolt,
+    lightBulb,
+    mic,
+    photo,
+    question,
+    arrowRight,
+    arrowLeft,
+    colorPalette,
+    education,
+    portfolio,
   ];
 }

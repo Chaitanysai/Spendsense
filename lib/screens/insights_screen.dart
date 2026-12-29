@@ -19,7 +19,8 @@ import '../widgets/gradient_hero_card.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/insight_cards.dart';
 import 'assistant_screen.dart';
-import 'summary_screen.dart';
+import 'summary_screen.dart';import '../widgets/app_svg_icon.dart';
+
 
 class InsightsScreen extends StatelessWidget {
   const InsightsScreen({super.key});
@@ -73,14 +74,14 @@ class InsightsScreen extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.summarize_rounded,
+                      AppGlyphIcon(Icons.summarize_rounded,
                           color: AppColors.brandInk(context)),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Text('Financial summary',
                             style: AppText.title(context)),
                       ),
-                      Icon(Icons.chevron_right_rounded,
+                      AppGlyphIcon(Icons.chevron_right_rounded,
                           color: AppColors.textTertiary(context)),
                     ],
                   ),
@@ -196,7 +197,7 @@ class InsightsScreen extends StatelessWidget {
                       : Icons.north_east_rounded,
                 )
               else
-                Icon(Icons.calendar_month_rounded,
+                AppGlyphIcon(Icons.calendar_month_rounded,
                     color: AppColors.brandInk(context), size: 20),
             ],
           ),
@@ -314,6 +315,7 @@ class InsightsScreen extends StatelessWidget {
 
   Widget _buildAssistantLauncherCard(BuildContext context) {
     return GradientHeroCard(
+      sheen: true,
       onTap: () => _openAssistant(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,7 +329,7 @@ class InsightsScreen extends StatelessWidget {
                   color: AppColors.heroChipFill(context),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(Icons.smart_toy_rounded,
+                child: AppGlyphIcon(Icons.smart_toy_rounded,
                     color: AppColors.onHero(context)),
               ),
               const Spacer(),
@@ -390,7 +392,7 @@ class InsightsScreen extends StatelessWidget {
               gradient: AppColors.accentHeroGradient(context),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(Icons.lightbulb_rounded,
+            child: AppGlyphIcon(Icons.lightbulb_rounded,
                 color: AppColors.onAccentHero(context)),
           ),
           const SizedBox(width: AppSpacing.md),

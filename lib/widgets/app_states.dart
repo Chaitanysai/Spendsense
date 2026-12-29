@@ -8,6 +8,7 @@ import '../utils/app_text_styles.dart';
 import 'app_button.dart';
 import 'glass_card.dart';
 import 'pressable.dart';
+import 'app_svg_icon.dart';
 
 /// Illustrated empty state with an optional call-to-action.
 class AppEmptyState extends StatelessWidget {
@@ -47,7 +48,7 @@ class AppEmptyState extends StatelessWidget {
                   color: AppColors.brand.withValues(alpha: 0.16),
                 ),
               ),
-              child: Icon(
+              child: AppGlyphIcon(
                 icon,
                 size: 36,
                 color: AppColors.brandInk(context),
@@ -104,7 +105,7 @@ class AppErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded,
+            AppGlyphIcon(Icons.cloud_off_rounded,
                 size: 44, color: AppColors.textTertiary(context)),
             const SizedBox(height: AppSpacing.lg),
             Text(title, style: AppText.title(context)),

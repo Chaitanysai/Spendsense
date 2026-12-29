@@ -6,7 +6,8 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/category_style.dart';
 import '../utils/formatters.dart';
-import 'glass_card.dart';
+import 'glass_card.dart';import 'app_svg_icon.dart';
+
 
 class AssistantSummaryCard extends StatelessWidget {
   final AssistantSummary summary;
@@ -22,7 +23,7 @@ class AssistantSummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.summarize_rounded,
+              AppGlyphIcon(Icons.summarize_rounded,
                   size: 18, color: AppColors.brandInk(context)),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -118,7 +119,7 @@ class _Metric extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 15, color: color),
+          AppGlyphIcon(icon, size: 15, color: color),
           const SizedBox(width: 7),
           Expanded(
             child: Column(
@@ -276,7 +277,7 @@ class AssistantTransactionRow extends StatelessWidget {
                 color: AppColors.wash(context, color),
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(
+              child: AppGlyphIcon(
                 transaction.kind == AssistantTransactionKind.investment
                     ? Icons.trending_up_rounded
                     : CategoryStyle.icon(transaction.category),
@@ -410,7 +411,7 @@ class _InlineNote extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 14, color: color),
+        AppGlyphIcon(icon, size: 14, color: color),
         const SizedBox(width: 6),
         Expanded(
           child:
@@ -473,7 +474,7 @@ class AssistantComparisonCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(
+                AppGlyphIcon(
                   up ? Icons.trending_up_rounded : Icons.trending_down_rounded,
                   size: 16,
                   color: AppColors.inkOnWash(context, deltaColor),
@@ -560,7 +561,7 @@ class _DriverRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: AppColors.textTertiary(context)),
+          AppGlyphIcon(icon, size: 14, color: AppColors.textTertiary(context)),
           const SizedBox(width: 7),
           Expanded(
             child: Text(driver.label,
@@ -625,7 +626,7 @@ class AssistantBillsCard extends StatelessWidget {
                           context, _statusColor(context, bill.status)),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(Icons.receipt_long_rounded,
+                    child: AppGlyphIcon(Icons.receipt_long_rounded,
                         size: 16,
                         color: AppColors.inkOnWash(
                             context, _statusColor(context, bill.status))),
@@ -698,7 +699,7 @@ class AssistantPendingActionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
+              AppGlyphIcon(
                 danger
                     ? Icons.delete_forever_rounded
                     : Icons.visibility_off_rounded,
@@ -827,7 +828,7 @@ class _ConfirmSheet extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(
+                  AppGlyphIcon(
                     danger
                         ? Icons.delete_forever_rounded
                         : Icons.visibility_off_rounded,
@@ -895,7 +896,7 @@ class _ConfirmSheet extends StatelessWidget {
                         danger ? AppColors.danger : AppColors.filledBrand,
                   ),
                   onPressed: () => Navigator.pop(context, true),
-                  icon: const Icon(Icons.check_rounded),
+                  icon: const AppGlyphIcon(Icons.check_rounded),
                   label: Text(
                     danger ? 'Delete permanently' : 'Exclude from spending',
                   ),

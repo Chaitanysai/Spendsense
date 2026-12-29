@@ -326,7 +326,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         label: 'Reorder ${DashboardSection.label(id)}',
                         child: Padding(
                           padding: const EdgeInsets.all(AppSpacing.sm),
-                          child: Icon(
+                          child: AppGlyphIcon(
                             Icons.drag_indicator_rounded,
                             color: AppColors.textSecondary(context),
                           ),
@@ -760,7 +760,7 @@ class _SyncStatusStrip extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
+                AppGlyphIcon(
                   denied
                       ? Icons.sms_failed_outlined
                       : Icons.sync_problem_rounded,
@@ -805,7 +805,7 @@ class _SyncStatusStrip extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.xs),
-                    child: Icon(
+                    child: AppGlyphIcon(
                       Icons.close_rounded,
                       size: 16,
                       color: AppColors.textSecondary(context),
@@ -975,7 +975,7 @@ class _QuickActions extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Icon(
+              AppGlyphIcon(
                 Icons.chevron_right_rounded,
                 color: AppColors.textTertiary(context),
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/app_svg_icon.dart';
 
 /// Labelled, icon-led text field for the auth forms.
 ///
@@ -89,7 +90,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
         hintText: widget.hintText,
         helperText: widget.helperText,
         errorText: widget.errorText,
-        prefixIcon: Icon(widget.icon),
+        prefixIcon: AppGlyphIcon(widget.icon),
         suffixIcon: widget.initiallyObscured ? _revealButton(context) : null,
       ),
     );
@@ -105,7 +106,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
       excludeSemantics: true,
       child: IconButton(
         onPressed: () => setState(() => _obscured = revealed),
-        icon: Icon(
+        icon: AppGlyphIcon(
           revealed ? Icons.visibility_off_rounded : Icons.visibility_rounded,
         ),
       ),

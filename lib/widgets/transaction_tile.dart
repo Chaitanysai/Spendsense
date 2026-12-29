@@ -121,7 +121,7 @@ class TransactionTile extends StatelessWidget {
                           // real plate (SVG and Material share this rule).
                           color: AppColors.inkOnWash(context, catColor),
                         )
-                      : Icon(
+                      : AppGlyphIcon(
                           CategoryStyle.icon(transaction.category),
                           // A same-hue glyph on its own wash collapses the hue
                           // distance; the ink is resolved against the real plate.
@@ -250,6 +250,8 @@ class _MetaLine extends StatelessWidget {
     }
     return Row(
       children: [
+        // Deliberately plain Icon: source glyphs are test-addressed
+        // (transaction_source_glyph_test) and stay Material (UI-003).
         Icon(
           icon,
           size: dense ? 11 : 12,

@@ -17,7 +17,8 @@ import '../widgets/category_bubble.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/plan_editor.dart';
-import '../widgets/section_header.dart';
+import '../widgets/section_header.dart';import '../widgets/app_svg_icon.dart';
+
 
 class RecurringScreen extends StatelessWidget {
   const RecurringScreen({super.key});
@@ -62,12 +63,13 @@ class RecurringScreen extends StatelessWidget {
             _PlannedBills(planner: planner),
             const SizedBox(height: AppSpacing.xxl),
             GradientHeroCard(
+              sheen: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.subscriptions_rounded,
+                      AppGlyphIcon(Icons.subscriptions_rounded,
                           color: AppColors.onHero(context, alpha: 0.85),
                           size: 20),
                       const SizedBox(width: AppSpacing.sm),
@@ -204,7 +206,7 @@ class _SubscriptionCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () =>
                       showPlanEditor(context, from: sub.transactions.last),
-                  icon: const Icon(Icons.event_available_rounded, size: 17),
+                  icon: const AppGlyphIcon(Icons.event_available_rounded, size: 17),
                   label: const Text('Plan this bill'),
                 ),
               ],
@@ -248,7 +250,7 @@ class _RecurringCard extends StatelessWidget {
               tooltip: 'Plan this as a bill',
               onPressed: () =>
                   showPlanEditor(context, from: recurring.transactions.last),
-              icon: Icon(Icons.event_available_rounded,
+              icon: AppGlyphIcon(Icons.event_available_rounded,
                   color: AppColors.textTertiary(context)),
             ),
           ],

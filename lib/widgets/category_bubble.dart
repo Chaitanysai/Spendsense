@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
 import '../utils/app_text_styles.dart';
-import '../utils/category_style.dart';
+import '../utils/category_style.dart';import 'app_svg_icon.dart';
+
 
 /// Circular, bubble-like category indicator.
 ///
@@ -49,7 +50,7 @@ class CategoryBubble extends StatelessWidget {
               width: 1.2,
             ),
           ),
-          child: Icon(
+          child: AppGlyphIcon(
             CategoryStyle.icon(category),
             size: size * 0.46,
             // The ring and wash keep the category hue; the glyph is measured

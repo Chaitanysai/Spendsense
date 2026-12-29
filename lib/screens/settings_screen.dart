@@ -45,6 +45,7 @@ import 'recurring_screen.dart';
 import 'sound_settings_screen.dart';
 import 'summary_screen.dart';
 import 'update_screen.dart';
+import '../widgets/app_svg_icon.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -171,6 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             // ── Profile hero ───────────────────────────────────────────────
             GradientHeroCard(
+              sheen: true,
               padding: const EdgeInsets.all(AppSpacing.xl),
               child: Row(
                 children: [
@@ -225,7 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: IconButton(
                       tooltip: 'Edit your name',
                       onPressed: () => _editName(context, auth),
-                      icon: Icon(
+                      icon: AppGlyphIcon(
                         Icons.edit_outlined,
                         size: 18,
                         color: AppColors.onHero(context),
@@ -1205,7 +1207,7 @@ class _SettingsTile extends StatelessWidget {
                 ),
               ),
               if (showArrow && onTap != null)
-                Icon(
+                AppGlyphIcon(
                   Icons.chevron_right_rounded,
                   color: AppColors.textTertiary(context),
                   size: 20,

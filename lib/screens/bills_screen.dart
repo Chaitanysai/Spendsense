@@ -19,7 +19,8 @@ import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/page_entry.dart';
 import '../widgets/plan_editor.dart';
-import '../widgets/pressable.dart';
+import '../widgets/pressable.dart';import '../widgets/app_svg_icon.dart';
+
 
 /// Bills: recurring and upcoming payments, plus payments that already look
 /// completed.
@@ -87,7 +88,7 @@ class _BillsScreenState extends State<BillsScreen> {
                             onPressed: (planner == null || planner.hasLoadError)
                                 ? null
                                 : () => showPlanEditor(context),
-                            icon: const Icon(Icons.add_rounded, size: 18),
+                            icon: const AppGlyphIcon(Icons.add_rounded, size: 18),
                             label: const Text('Add'),
                           ),
                         ],
@@ -260,6 +261,7 @@ class _Overview extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.xxl),
       gradient: AppColors.heroSurfaceGradient(context),
       glow: false,
+      sheen: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -315,7 +317,7 @@ class _HeroStat extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.circle,
+        AppGlyphIcon(Icons.circle,
             size: 6, color: AppColors.onHero(context, alpha: 0.7)),
         const SizedBox(width: 6),
         Flexible(
@@ -428,7 +430,7 @@ class _BillRow extends StatelessWidget {
                   color: AppColors.wash(context, color),
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: Icon(
+                child: AppGlyphIcon(
                   CategoryStyle.icon(view.category),
                   size: 20,
                   color: AppColors.inkOnWash(context, color),
@@ -477,7 +479,7 @@ class _BillRow extends StatelessWidget {
               if (view.isConfirmed && view.state != BillState.paid) ...[
                 TextButton.icon(
                   onPressed: onMarkPaid,
-                  icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                  icon: const AppGlyphIcon(Icons.check_circle_outline_rounded, size: 16),
                   label: const Text('Mark paid'),
                 ),
               ] else if (view.state == BillState.paid)

@@ -302,7 +302,7 @@ class CycleHero extends StatelessWidget {
                 if (ledgerError)
                   Row(
                     children: [
-                      Icon(Icons.gpp_maybe_rounded, size: 18, color: heroInk),
+                      AppGlyphIcon(Icons.gpp_maybe_rounded, size: 18, color: heroInk),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(

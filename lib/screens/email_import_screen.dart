@@ -6,7 +6,8 @@ import '../services/email/gmail_email_source.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
-import '../widgets/app_background.dart';
+import '../widgets/app_background.dart';import '../widgets/app_svg_icon.dart';
+
 
 /// Gmail import settings.
 ///
@@ -315,7 +316,7 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
                       if (!_consent)
                         FilledButton.icon(
                           onPressed: _busy ? null : _connect,
-                          icon: const Icon(Icons.login_rounded, size: 18),
+                          icon: const AppGlyphIcon(Icons.login_rounded, size: 18),
                           label: const Text('Connect Gmail'),
                         )
                       else
@@ -324,7 +325,7 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
                             Expanded(
                               child: FilledButton.icon(
                                 onPressed: _busy ? null : _syncNow,
-                                icon: const Icon(Icons.sync_rounded, size: 18),
+                                icon: const AppGlyphIcon(Icons.sync_rounded, size: 18),
                                 label: const Text('Sync now'),
                               ),
                             ),
@@ -359,7 +360,7 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
                           // ignoring input entirely.
                           suffixIcon: IconButton(
                             onPressed: _busy ? null : _addSender,
-                            icon: const Icon(Icons.add_rounded),
+                            icon: const AppGlyphIcon(Icons.add_rounded),
                             tooltip: 'Add sender domain',
                           ),
                         ),
@@ -413,7 +414,7 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.shield_outlined, color: AppColors.brand, size: 20),
+          AppGlyphIcon(Icons.shield_outlined, color: AppColors.brand, size: 20),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(

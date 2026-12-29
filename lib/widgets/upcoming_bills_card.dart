@@ -73,7 +73,7 @@ class UpcomingBillsCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Icon(
+            AppGlyphIcon(
               Icons.chevron_right_rounded,
               color: AppColors.textTertiary(context),
             ),
@@ -143,7 +143,7 @@ class _UpcomingBillRow extends StatelessWidget {
                       size: AppSpacing.wellGlyph,
                       color: AppColors.inkOnWash(context, color),
                     )
-                  : Icon(
+                  : AppGlyphIcon(
                       CategoryStyle.icon(bill.category),
                       size: 19,
                       color: AppColors.inkOnWash(context, color),

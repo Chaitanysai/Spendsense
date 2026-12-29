@@ -11,6 +11,7 @@ import 'package:spendsense/utils/category_style.dart';
 import 'package:spendsense/widgets/app_svg_icon.dart';
 import 'package:spendsense/widgets/floating_nav_bar.dart';
 import 'package:spendsense/widgets/glass_card.dart';
+import 'package:spendsense/widgets/icon_well.dart';
 import 'package:spendsense/widgets/home_action_dock.dart';
 import 'package:spendsense/widgets/quick_action_tile.dart';
 
@@ -29,7 +30,7 @@ void main() {
 
   group('bundled SVG family', () {
     test('every registered asset exists on disk', () {
-      expect(AppIcons.all.length, 44);
+      expect(AppIcons.all.length, 77);
       for (final asset in AppIcons.all) {
         expect(File(asset).existsSync(), isTrue, reason: asset);
       }
@@ -64,6 +65,26 @@ void main() {
         tester.getSize(find.byType(SvgPicture)),
         const Size(20, 20),
       );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('IconWell paints the SVG equivalent of a Material icon',
+        (tester) async {
+      // UI-003: wells fed IconData migrate through svgForMaterialIcon;
+      // unmapped glyphs (wifi) keep Material rendering.
+      await tester.pumpWidget(_app(
+        const IconWell(icon: Icons.person_outlined, color: Colors.blue),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppSvgIcon), findsOneWidget);
+      expect(find.byIcon(Icons.person_outlined), findsNothing);
+
+      await tester.pumpWidget(_app(
+        const IconWell(icon: Icons.wifi_outlined, color: Colors.blue),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppSvgIcon), findsNothing);
+      expect(find.byIcon(Icons.wifi_outlined), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

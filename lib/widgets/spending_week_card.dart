@@ -11,6 +11,7 @@ import '../utils/formatters.dart';
 import '../utils/period_math.dart';
 import 'animated_amount.dart';
 import 'glass_card.dart';
+import 'app_svg_icon.dart';
 
 /// The "Last 7 days" analytics card.
 ///
@@ -439,7 +440,7 @@ class _SpendingWeekCardState extends State<SpendingWeekCard>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
+          AppGlyphIcon(
             Icons.show_chart_rounded,
             size: 20,
             color: AppColors.textTertiary(context),
@@ -562,7 +563,7 @@ class _DeltaLine extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AppGlyphIcon(
               icon,
               size: 11,
               color: ink,

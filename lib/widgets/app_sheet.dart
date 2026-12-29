@@ -1,6 +1,9 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
+import '../utils/app_effects.dart';
 import '../utils/app_spacing.dart';
 
 /// Barrier behind every modal sheet. One value so no sheet dims more than
@@ -43,17 +46,44 @@ Future<T?> showAppSheet<T>({
   bool enableDrag = true,
 }) {
   final ownsSurface = backgroundColor == Colors.transparent;
+  // UI-003 modal chrome: a themed sheet (no explicit background) goes
+  // slightly translucent over one bounded backdrop blur — the sheet is a
+  // floating surface, while rows/cards inside it stay solid. Explicit or
+  // transparent backgrounds are never overridden (only the blur layer
+  // joins those sheets, visible at their margins). Reduced transparency /
+  // high contrast keep the previous opaque themed surface verbatim.
+  // Geometry, safe-area handling and dismissal are unchanged.
+  final glass = !AppEffectsScope.isReduced(context);
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     isDismissible: isDismissible,
     enableDrag: enableDrag,
-    backgroundColor: backgroundColor,
+    backgroundColor: glass && backgroundColor == null
+        ? AppColors.overlaySurface(context).withValues(alpha: 0.88)
+        : backgroundColor,
     shape: shape,
     barrierColor: kSheetBarrierColor,
     sheetAnimationStyle: appSheetAnimation(context),
-    builder: (ctx) =>
-        ownsSurface ? builder(ctx) : SafeArea(top: false, child: builder(ctx)),
+    builder: (ctx) {
+      final content =
+          ownsSurface ? builder(ctx) : SafeArea(top: false, child: builder(ctx));
+      if (!glass) return content;
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: AppColors.glassBlurSigma,
+                sigmaY: AppColors.glassBlurSigma,
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          content,
+        ],
+      );
+    },
   );
 }

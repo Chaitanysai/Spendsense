@@ -5,7 +5,8 @@ import '../services/sound_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
-import 'pressable.dart';
+import 'pressable.dart';import 'app_svg_icon.dart';
+
 
 /// Shared by the add sheet and the details screen, so both pick a type the same
 /// way: two always-visible segments instead of a dropdown overlay.
@@ -94,7 +95,7 @@ class TransactionTypeToggle extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
+              AppGlyphIcon(
                 icon,
                 size: 16,
                 color: selected ? selectedInk : AppColors.textTertiary(context),

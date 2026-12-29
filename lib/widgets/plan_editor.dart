@@ -11,7 +11,8 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/category_style.dart';
-import '../utils/money_parser.dart';
+import '../utils/money_parser.dart';import 'app_svg_icon.dart';
+
 
 /// Opens the bill/recurring-plan editor.
 ///
@@ -212,7 +213,7 @@ class _PlanEditorState extends State<_PlanEditor> {
             const SizedBox(height: AppSpacing.md),
             OutlinedButton.icon(
               onPressed: _pickDate,
-              icon: const Icon(Icons.event_rounded),
+              icon: const AppGlyphIcon(Icons.event_rounded),
               label: Text('Next due ${DateFormat('d MMM yyyy').format(_due)}'),
             ),
             if (_error != null)

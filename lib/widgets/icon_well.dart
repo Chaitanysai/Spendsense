@@ -78,6 +78,10 @@ class IconWell extends StatelessWidget {
     // used to measure against the LIGHT surface token, so the ink was
     // chosen for a white card that never there.
     final ink = AppColors.inkOn(tint, tinted, AppColors.glassBase(dark));
+    // UI-003: wells fed a Material [icon] paint its bundled-SVG equivalent
+    // where one exists (see `svgForMaterialIcon`); explicit [svgAsset] wins.
+    final mapped =
+        svgAsset == null && icon != null ? svgForMaterialIcon(icon!) : null;
     return Container(
       width: AppSpacing.wellSize,
       height: AppSpacing.wellSize,
@@ -91,11 +95,18 @@ class IconWell extends StatelessWidget {
               size: AppSpacing.wellGlyph,
               color: ink,
             )
-          : Icon(
-              icon!,
-              size: AppSpacing.wellGlyph,
-              color: ink,
-            ),
+          : mapped != null
+              ? AppSvgIcon(
+                  mapped.asset,
+                  size: AppSpacing.wellGlyph,
+                  color: ink,
+                  rotationDegrees: mapped.rotationDegrees,
+                )
+              : Icon(
+                  icon!,
+                  size: AppSpacing.wellGlyph,
+                  color: ink,
+                ),
     );
   }
 }

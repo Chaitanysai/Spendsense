@@ -14,7 +14,8 @@ import '../widgets/section_header.dart';
 import '../widgets/pressable.dart';
 import '../services/sound_service.dart';
 import '../widgets/sound_scope.dart';
-import 'typography_screen.dart';
+import 'typography_screen.dart';import '../widgets/app_svg_icon.dart';
+
 
 /// Settings → Appearance: theme colours, light/dark/system, and reset.
 ///
@@ -132,7 +133,7 @@ class AppearanceScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded,
+                    AppGlyphIcon(Icons.chevron_right_rounded,
                         color: AppColors.textTertiary(context)),
                   ],
                 ),
@@ -317,8 +318,8 @@ class _ModeChoice extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  _icons[mode],
+                AppGlyphIcon(
+                  _icons[mode]!,
                   size: 20,
                   // Selected sits on a 12%-brand capsule, not the canvas, so the
                   // glyph uses capsule-aware ink; navSelected measured against
@@ -443,10 +444,10 @@ class _PaletteRow extends StatelessWidget {
                   ),
                 ),
                 if (selected)
-                  Icon(Icons.check_circle_rounded,
+                  AppGlyphIcon(Icons.check_circle_rounded,
                       size: 22, color: AppColors.navSelected(context))
                 else
-                  Icon(Icons.circle_outlined,
+                  AppGlyphIcon(Icons.circle_outlined,
                       size: 22, color: AppColors.textTertiary(context)),
               ],
             ),

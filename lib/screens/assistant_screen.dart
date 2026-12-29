@@ -14,7 +14,8 @@ import '../widgets/app_page_route.dart';
 import '../widgets/assistant_cards.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/sound_scope.dart';
-import 'assistant_privacy_screen.dart';
+import 'assistant_privacy_screen.dart';import '../widgets/app_svg_icon.dart';
+
 
 class AssistantScreen extends StatefulWidget {
   static const String routeName = 'spendsense-assistant';
@@ -175,7 +176,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   gradient: AppColors.accentHeroGradient(context),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.auto_awesome_rounded,
+                child: AppGlyphIcon(Icons.auto_awesome_rounded,
                     color: AppColors.onAccentHero(context), size: 20),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -208,7 +209,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             IconButton(
               tooltip: 'Undo last assistant change',
               onPressed: controller.isBusy ? null : _undo,
-              icon: const Icon(Icons.undo_rounded),
+              icon: const AppGlyphIcon(Icons.undo_rounded),
             ),
             PopupMenuButton<String>(
               tooltip: 'Assistant options',
@@ -336,14 +337,14 @@ class _PrivacyStrip extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.shield_outlined, size: 16, color: color),
+                AppGlyphIcon(Icons.shield_outlined, size: 16, color: color),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(text,
                       style: AppText.body(context).copyWith(fontSize: 10.5)),
                 ),
                 const SizedBox(width: 4),
-                Icon(Icons.chevron_right_rounded,
+                AppGlyphIcon(Icons.chevron_right_rounded,
                     size: 18, color: AppColors.textTertiary(context)),
               ],
             ),
@@ -452,7 +453,7 @@ class _MessageBlock extends StatelessWidget {
               gradient: AppColors.accentHeroGradient(context),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(Icons.auto_awesome_rounded,
+            child: AppGlyphIcon(Icons.auto_awesome_rounded,
                 color: AppColors.onAccentHero(context), size: 16),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -529,7 +530,7 @@ class _MessageBlock extends StatelessWidget {
                         Expanded(
                           child: FilledButton.icon(
                             onPressed: onEnableCloud,
-                            icon: const Icon(Icons.lock_open_rounded, size: 18),
+                            icon: const AppGlyphIcon(Icons.lock_open_rounded, size: 18),
                             label: const Text('Review & enable Gemini'),
                           ),
                         ),
@@ -537,7 +538,7 @@ class _MessageBlock extends StatelessWidget {
                         IconButton(
                           tooltip: 'Privacy details',
                           onPressed: onPrivacy,
-                          icon: const Icon(Icons.info_outline_rounded),
+                          icon: const AppGlyphIcon(Icons.info_outline_rounded),
                         ),
                       ],
                     ),
@@ -548,7 +549,7 @@ class _MessageBlock extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
                         onPressed: onRetry,
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        icon: const AppGlyphIcon(Icons.refresh_rounded, size: 18),
                         label: const Text('Retry'),
                       ),
                     ),
@@ -603,7 +604,7 @@ class _ThinkingBubble extends StatelessWidget {
               gradient: AppColors.accentHeroGradient(context),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(Icons.auto_awesome_rounded,
+            child: AppGlyphIcon(Icons.auto_awesome_rounded,
                 color: AppColors.onAccentHero(context), size: 16),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -651,7 +652,7 @@ class _LocalCapabilityNote extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.offline_bolt_rounded,
+              AppGlyphIcon(Icons.offline_bolt_rounded,
                   size: 18, color: AppColors.brandInk(context)),
               const SizedBox(width: AppSpacing.sm),
               Text('Works without Gemini',
@@ -745,7 +746,7 @@ class _Composer extends StatelessWidget {
                         child: IconButton(
                           onPressed: canSend ? () => onSend(value.text) : null,
                           tooltip: 'Send',
-                          icon: Icon(
+                          icon: AppGlyphIcon(
                             Icons.arrow_upward_rounded,
                             color: canSend
                                 ? AppColors.onAccentHero(context)

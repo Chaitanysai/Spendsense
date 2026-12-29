@@ -9,7 +9,8 @@ import '../utils/app_text_styles.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_button.dart';
 import '../widgets/glass_card.dart';
-import '../widgets/section_header.dart';
+import '../widgets/section_header.dart';import '../widgets/app_svg_icon.dart';
+
 
 /// Settings → Software update.
 ///
@@ -145,7 +146,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
+                    AppGlyphIcon(
                       Icons.verified_user_outlined,
                       color: AppColors.incomeGreen,
                       size: 22,
@@ -454,7 +455,7 @@ class _RequiredNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.shield_outlined, size: 18, color: AppColors.danger),
+          const AppGlyphIcon(Icons.shield_outlined, size: 18, color: AppColors.danger),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
@@ -499,7 +500,7 @@ class _MessageCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: color, size: 24),
+              AppGlyphIcon(icon, color: color, size: 24),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
