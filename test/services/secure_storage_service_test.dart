@@ -60,19 +60,21 @@ void main() {
       expect(await service.getApiKey(testKey), isNull);
     });
 
-    test('clearAll removes all stored keys', () async {
-      await service.setApiKey('KEY1', 'value1');
-      await service.setApiKey('KEY2', 'value2');
-      await service.setApiKey('KEY3', 'value3');
+    test('clearAll removes all registered provider API keys', () async {
+      await service.setGroqKey('value1');
+      await service.setCerebrasKey('value2');
+      await service.setGeminiKey('value3');
+      await service.setOpenRouterKey('value4');
 
-      expect(await service.getApiKey('KEY1'), equals('value1'));
-      expect(await service.getApiKey('KEY2'), equals('value2'));
+      expect(await service.getGroqKey(), equals('value1'));
+      expect(await service.getCerebrasKey(), equals('value2'));
 
       await service.clearAll();
 
-      expect(await service.getApiKey('KEY1'), isNull);
-      expect(await service.getApiKey('KEY2'), isNull);
-      expect(await service.getApiKey('KEY3'), isNull);
+      expect(await service.getGroqKey(), isNull);
+      expect(await service.getCerebrasKey(), isNull);
+      expect(await service.getGeminiKey(), isNull);
+      expect(await service.getOpenRouterKey(), isNull);
     });
 
     test('convenience getters retrieve correct keys', () async {

@@ -15,6 +15,22 @@ class SecureStorageService {
   static const String _keyOpenRouter = 'OPENROUTER_API_KEY';
   static const String _keyGemini = 'GEMINI_API_KEY';
 
+  /// Provider identity to secure-storage credential key mapping.
+  ///
+  /// This is the single explicit allowlist for API credential clearing. Add a
+  /// provider here only when its credential is intentionally managed by this
+  /// service; arbitrary secure-storage entries are never included.
+  static const Map<String, String> providerApiKeyNames = <String, String>{
+    'groq': _keyGroq,
+    'cerebras': _keyCerebras,
+    'openRouter': _keyOpenRouter,
+    'gemini': _keyGemini,
+  };
+
+  /// The exact API credential entries [clearAll] is permitted to delete.
+  static List<String> get apiKeyNames =>
+      List<String>.unmodifiable(providerApiKeyNames.values);
+
   /// Retrieves an API key by name. Returns null if not set.
   Future<String?> getApiKey(String keyName) async {
     try {
@@ -45,11 +61,22 @@ class SecureStorageService {
     } catch (_) {}
   }
 
-  /// Clears all stored API keys.
-  Future<void> clearAll() async {
-    try {
-      await _storage.deleteAll();
-    } catch (_) {}
+  /// Clears only the explicitly allowlisted API credential entries.
+  ///
+  /// Never uses a broad secure-storage wipe, so protected entries such as the
+  /// ledger encryption key and unrelated app preferences remain untouched.
+  /// Missing keys are a safe no-op; repeated calls are safe. Returns the keys
+  /// that could not be deleted so callers can report partial failures.
+  Future<List<String>> clearAll() async {
+    final failedKeys = <String>[];
+    for (final keyName in providerApiKeyNames.values) {
+      try {
+        await _storage.delete(key: keyName);
+      } catch (_) {
+        failedKeys.add(keyName);
+      }
+    }
+    return List<String>.unmodifiable(failedKeys);
   }
 
   // Convenience getters for specific providers
