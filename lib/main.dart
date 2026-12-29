@@ -499,10 +499,8 @@ class _MainNavigationShellState extends State<MainNavigationShell>
   static const List<NavItem> _navItems = [
     NavItem(Icons.home_rounded, 'HOME', svgAsset: AppIcons.home),
     NavItem(Icons.event_note_rounded, 'BILLS', svgAsset: AppIcons.calendar),
-    NavItem(Icons.insights_rounded, 'INSIGHTS',
-        svgAsset: AppIcons.chartBar),
-    NavItem(Icons.credit_card_rounded, 'CARDS',
-        svgAsset: AppIcons.creditCard),
+    NavItem(Icons.insights_rounded, 'INSIGHTS', svgAsset: AppIcons.chartBar),
+    NavItem(Icons.credit_card_rounded, 'CARDS', svgAsset: AppIcons.creditCard),
     NavItem(Icons.settings_rounded, 'SETTINGS', svgAsset: AppIcons.cog),
   ];
 
