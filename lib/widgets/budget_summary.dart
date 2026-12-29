@@ -176,13 +176,16 @@ class _UsageBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
-    final track = dark
-        ? Colors.white.withValues(alpha: 0.10)
-        : AppColors.surfaceMuted;
+    final isPastel = AppColors.isPastelPalette;
+    final track = isPastel
+        ? (dark ? const Color(0xFF2B3D34) : AppPastel.softGrey)
+        : (dark
+            ? Colors.white.withValues(alpha: 0.10)
+            : AppColors.surfaceMuted);
 
     return AnimatedProgressBar(
       fraction: fraction.isNaN ? 0 : fraction,
-      height: 10,
+      height: isPastel ? 12 : 10,
       trackColor: track,
       semanticLabel: 'Budget used',
       color: tone,

@@ -38,10 +38,18 @@ class CategoryChipPicker extends StatelessWidget {
         final svg = CategoryStyle.svgFor(c);
         // The pill's fill at well strength; inkOn measures the glyph against
         // this real composite, exactly as it does for icon wells.
+        final isPastel = AppColors.isPastelPalette;
         final dark = AppColors.isDark(context);
+        final pastelBg = AppPastel.categorySurface(c);
         final tinted = color.withValues(alpha: dark ? 0.22 : 0.18);
-        final ink =
-            AppColors.inkOn(color, tinted, AppColors.surfaceColor(context));
+        final chipBg = isSelected
+            ? (isPastel
+                ? pastelBg
+                : Color.alphaBlend(tinted, AppColors.surfaceColor(context)))
+            : AppColors.surfaceColor(context);
+        final ink = isSelected && isPastel
+            ? AppPastel.inkOn(pastelBg)
+            : AppColors.inkOn(color, tinted, AppColors.surfaceColor(context));
         return Semantics(
           button: true,
           selected: isSelected,
@@ -61,13 +69,13 @@ class CategoryChipPicker extends StatelessWidget {
                 vertical: AppSpacing.sm,
               ),
               decoration: BoxDecoration(
-                color: isSelected
-                    ? Color.alphaBlend(tinted, AppColors.surfaceColor(context))
-                    : AppColors.surfaceColor(context),
+                color: chipBg,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
                 border: Border.all(
                   width: isSelected ? 1.5 : 1,
-                  color: isSelected ? color : AppColors.border(context),
+                  color: isSelected
+                      ? (isPastel ? AppPastel.ink.withValues(alpha: 0.28) : color)
+                      : AppColors.border(context),
                 ),
               ),
               child: Row(

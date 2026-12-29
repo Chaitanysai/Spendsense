@@ -17,6 +17,8 @@ import '../utils/category_style.dart';
 import '../utils/formatters.dart';
 import '../utils/period_math.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_donut_chart.dart';
+import '../widgets/app_rolling_number.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/section_header.dart';
@@ -115,10 +117,15 @@ class _SummaryScreenState extends State<SummaryScreen> {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        Formatters.currency.format(summary.netMinor),
+                      child: AppRollingNumber(
+                        value: summary.netMinor.toDouble(),
+                        format: (v) => Formatters.currency.format(v),
+                        color: AppColors.onHero(context),
+                        semanticLabel: 'Net cash flow',
                         style: AppText.onGradient(
-                            size: 32, weight: FontWeight.w800),
+                          size: 32,
+                          weight: FontWeight.w800,
+                        ).copyWith(color: AppColors.onHero(context)),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -139,32 +146,48 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 child: summary.topCategories.isEmpty
                     ? Text('No spending in this period.',
                         style: AppText.body(context))
-                    : Column(
-                        children: [
-                          for (final c in summary.topCategories)
-                            Padding(
-                              padding:
-                                  const EdgeInsets.only(bottom: AppSpacing.sm),
-                              child: Row(
-                                children: [
-                                  AppGlyphIcon(CategoryStyle.icon(c.category),
-                                      size: 16,
-                                      color: CategoryStyle.color(c.category)),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Expanded(
-                                      child: Text(c.category,
-                                          style: AppText.label(context))),
-                                  Text(
-                                      '${(c.shareTenths / 10).toStringAsFixed(1)}%  ',
-                                      style: AppText.label(context)),
-                                  Text(
-                                      Formatters.currency.format(c.amountMinor),
-                                      style: AppText.amount(context, size: 13)),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
+                    : AppColors.isPastelPalette
+                        ? AppDonutChart(
+                            slices: [
+                              for (final c in summary.topCategories)
+                                DonutCategorySlice(
+                                  label: c.category,
+                                  amountMinor: c.amountMinor,
+                                  color: AppPastel.categoryChartColor(c.category),
+                                ),
+                            ],
+                            totalLabel: 'Spent',
+                          )
+                        : Column(
+                            children: [
+                              for (final c in summary.topCategories)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                      bottom: AppSpacing.sm),
+                                  child: Row(
+                                    children: [
+                                      AppGlyphIcon(
+                                          CategoryStyle.icon(c.category),
+                                          size: 16,
+                                          color:
+                                              CategoryStyle.color(c.category)),
+                                      const SizedBox(width: AppSpacing.sm),
+                                      Expanded(
+                                          child: Text(c.category,
+                                              style: AppText.label(context))),
+                                      Text(
+                                          '${(c.shareTenths / 10).toStringAsFixed(1)}%  ',
+                                          style: AppText.label(context)),
+                                      Text(
+                                          Formatters.currency
+                                              .format(c.amountMinor),
+                                          style: AppText.amount(context,
+                                              size: 13)),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
               ),
               const SizedBox(height: AppSpacing.lg),
               const SectionHeader(title: 'Budget status'),

@@ -66,12 +66,20 @@ class TransactionTypeToggle extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     final dark = AppColors.isDark(context);
-    final selectedBg = dark ? AppColors.darkSurface : AppColors.surface;
-    final selectedInk = AppColors.inkOn(
-      tint,
-      tint.withValues(alpha: 0.14),
-      selectedBg,
-    );
+    final isPastel = AppColors.isPastelPalette;
+    final selectedBg = isPastel
+        ? (tint == AppColors.expenseRed ? AppPastel.coral : AppPastel.mint)
+        : (dark ? AppColors.darkSurface : AppColors.surface);
+    final selectedInk = isPastel
+        ? AppPastel.inkOn(selectedBg)
+        : AppColors.inkOn(
+            tint,
+            tint.withValues(alpha: 0.14),
+            selectedBg,
+          );
+    final labelInk = selected
+        ? (isPastel ? AppPastel.inkOn(selectedBg) : AppColors.textPrimary(context))
+        : AppColors.textSecondary(context);
 
     return Semantics(
       button: true,
@@ -108,9 +116,7 @@ class TransactionTypeToggle extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppText.label(context).copyWith(
                     fontSize: 13,
-                    color: selected
-                        ? AppColors.textPrimary(context)
-                        : AppColors.textSecondary(context),
+                    color: labelInk,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                   ),
                 ),

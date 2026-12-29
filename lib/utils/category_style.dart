@@ -78,9 +78,27 @@ class CategoryStyle {
   };
 
   static Color color(String category) {
+    if (AppColors.isPastelPalette) {
+      return AppPastel.categoryChartColor(category);
+    }
     final base = _colors[category] ?? AppColors.brandBright;
     return Color.lerp(base, AppColors.brand, 0.18) ?? base;
   }
+
+  /// Solid pastel background for category cards, icon wells, and chips.
+  static Color surfaceColor(String category) =>
+      AppColors.isPastelPalette
+          ? AppPastel.categorySurface(category)
+          : Color.alphaBlend(
+              color(category).withValues(alpha: 0.14),
+              AppColors.surface,
+            );
+
+  /// High-contrast icon/text ink for [surfaceColor].
+  static Color inkOnSurface(String category) =>
+      AppColors.isPastelPalette
+          ? AppPastel.inkOn(AppPastel.categorySurface(category))
+          : AppColors.resolveInk(color(category), surfaceColor(category));
 
   /// The user-visible category list for pickers (kept in sync with the model).
   static const List<String> pickerCategories = [

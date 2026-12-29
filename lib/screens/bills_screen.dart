@@ -13,6 +13,8 @@ import '../utils/app_text_styles.dart';
 import '../utils/category_style.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_badge.dart';
+import '../widgets/app_expanding_search.dart';
+import '../widgets/app_rolling_number.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_states.dart';
 import '../widgets/glass_card.dart';
@@ -43,6 +45,7 @@ class _BillsScreenState extends State<BillsScreen> {
   static const _detector = BillDetectionService();
 
   BillState? _filter;
+  String _searchQuery = '';
 
   @override
   Widget build(BuildContext context) {
@@ -58,8 +61,16 @@ class _BillsScreenState extends State<BillsScreen> {
       today: today,
       hiddenBillKeys: planner?.hiddenBillKeys ?? const {},
     );
-    final visible =
+    final query = _searchQuery.trim().toLowerCase();
+    final stateFiltered =
         _filter == null ? all : all.where((v) => v.state == _filter).toList();
+    final visible = query.isEmpty
+        ? stateFiltered
+        : stateFiltered
+            .where((v) =>
+                v.title.toLowerCase().contains(query) ||
+                v.category.toLowerCase().contains(query))
+            .toList();
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -83,7 +94,17 @@ class _BillsScreenState extends State<BillsScreen> {
                       Row(
                         children: [
                           Text('Bills', style: AppText.h1(context)),
-                          const Spacer(),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: AppExpandingSearch(
+                              query: _searchQuery,
+                              side: ExpandingSearchSide.end,
+                              placeholder: 'Search bills…',
+                              resultCount: visible.length,
+                              onChanged: (v) =>
+                                  setState(() => _searchQuery = v),
+                            ),
+                          ),
                           TextButton.icon(
                             onPressed: (planner == null || planner.hasLoadError)
                                 ? null
@@ -278,10 +299,13 @@ class _Overview extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              Formatters.currency.format(dueTotal),
-              maxLines: 1,
-              style: AppText.onGradient(size: 34, weight: FontWeight.w800),
+            child: AppRollingNumber(
+              value: dueTotal.toDouble(),
+              format: (v) => Formatters.currency.format(v),
+              color: AppColors.onHero(context),
+              semanticLabel: 'Due now or soon',
+              style: AppText.onGradient(size: 34, weight: FontWeight.w800)
+                  .copyWith(color: AppColors.onHero(context)),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),

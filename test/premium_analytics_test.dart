@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:spendsense/models/transaction_model.dart';
 import 'package:spendsense/providers/theme_provider.dart';
+import 'package:spendsense/utils/app_colors.dart';
+import 'package:spendsense/utils/app_palette.dart';
 import 'package:spendsense/utils/app_spacing.dart';
 import 'package:spendsense/widgets/category_breakdown_card.dart';
 import 'package:spendsense/widgets/floating_nav_bar.dart';
@@ -162,6 +164,9 @@ void main() {
   });
 
   group('category breakdown card', () {
+    setUp(() => AppColors.applyPalette(AppPalette.premiumBlue));
+    tearDown(() => AppColors.applyPalette(AppPalette.defaultPalette));
+
     Map<String, int> many(int count) => {
           for (var i = 0; i < count; i++) 'Category $i': (count - i) * 1000,
         };
@@ -217,6 +222,9 @@ void main() {
   });
 
   group('seven-day card', () {
+    setUp(() => AppColors.applyPalette(AppPalette.premiumBlue));
+    tearDown(() => AppColors.applyPalette(AppPalette.defaultPalette));
+
     testWidgets('reduced motion reports a tapped day without animating',
         (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =

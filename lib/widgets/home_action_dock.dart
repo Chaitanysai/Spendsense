@@ -60,6 +60,37 @@ class HomeActionDock extends StatelessWidget {
         actions.sublist(i, (i + columns).clamp(0, actions.length)),
     ];
 
+    if (AppColors.isPastelPalette) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var r = 0; r < rows.length; r++) ...[
+            if (r > 0) const SizedBox(height: AppSpacing.sm),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var c = 0; c < columns; c++) ...[
+                    if (c > 0) const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: c < rows[r].length
+                          ? _PastelQuickTile(
+                              action: rows[r][c],
+                              surface: AppPastel.quickActionTints[
+                                  (r * columns + c) %
+                                      AppPastel.quickActionTints.length],
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
     final dark = AppColors.isDark(context);
 
     // The dock is a panel like every other card on the page: same tone, same
@@ -338,6 +369,65 @@ class _DockSlot extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PastelQuickTile extends StatelessWidget {
+  final QuickAction action;
+  final Color surface;
+
+  const _PastelQuickTile({
+    required this.action,
+    required this.surface,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = AppPastel.inkOn(surface);
+    return Semantics(
+      button: true,
+      label: action.label,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: action.onTap,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+        sound: SoundEventType.buttonTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 74),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              action.svgAsset != null
+                  ? AppSvgIcon(
+                      action.svgAsset!,
+                      size: 22,
+                      color: ink,
+                      rotationDegrees: action.rotationDegrees,
+                    )
+                  : Icon(action.icon, size: 22, color: ink),
+              const SizedBox(height: 6),
+              Text(
+                action.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                  color: ink,
+                ),
+              ),
+            ],
           ),
         ),
       ),

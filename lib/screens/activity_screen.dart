@@ -14,6 +14,7 @@ import '../utils/formatters.dart';
 import '../utils/money_parser.dart';
 import '../utils/transaction_filter.dart';
 import '../utils/period_math.dart';
+import '../widgets/app_expanding_search.dart';
 import '../widgets/app_states.dart';
 import '../widgets/category_spending_bars.dart';
 import '../widgets/glass_card.dart';
@@ -195,8 +196,19 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     Row(
                       children: [
                         Text('Activity', style: AppText.h1(context)),
-                        const Spacer(),
-                        if (hasFilters)
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: AppExpandingSearch(
+                            controller: _searchController,
+                            query: _searchQuery,
+                            side: ExpandingSearchSide.end,
+                            placeholder: 'Search merchant, category…',
+                            resultCount: displayList.length,
+                            onChanged: (v) => setState(() => _searchQuery = v),
+                          ),
+                        ),
+                        if (hasFilters) ...[
+                          const SizedBox(width: AppSpacing.xs),
                           Pressable(
                             onTap: _clearFilters,
                             borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -205,7 +217,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 9),
                               decoration: BoxDecoration(
-                                color: AppColors.brand.withValues(alpha: 0.12),
+                                color: AppColors.isPastelPalette
+                                    ? AppPastel.coral
+                                    : AppColors.brand.withValues(alpha: 0.12),
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.pill),
                               ),
@@ -213,44 +227,17 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                   style: AppText.weight(AppText.label(context),
                                           FontWeight.w700)
                                       .copyWith(
-                                          color: AppColors.brandInk(context))),
+                                          color: AppColors.isPastelPalette
+                                              ? AppPastel.ink
+                                              : AppColors.brandInk(context))),
                             ),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text('Track every penny across your accounts',
                         style: AppText.body(context)),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Search
-                    Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                      decoration: AppColors.panelDecoration(
-                        context,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                        shadow: false,
-                      ),
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (v) => setState(() => _searchQuery = v),
-                        decoration: InputDecoration(
-                          icon: AppGlyphIcon(Icons.search_rounded,
-                              color: AppColors.textTertiary(context)),
-                          hintText: 'Search merchant, category, amount…',
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          filled: false,
-                          contentPadding: const EdgeInsets.symmetric(
-                              vertical: AppSpacing.lg),
-                        ),
-                        style: AppText.body(context).copyWith(
-                            color: AppColors.textPrimary(context),
-                            fontSize: 14),
-                      ),
-                    ),
                     const SizedBox(height: AppSpacing.md),
 
                     // Primary type switch (All / Income / Expense)

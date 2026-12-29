@@ -11,6 +11,8 @@ import 'package:spendsense/providers/period_provider.dart';
 import 'package:spendsense/providers/theme_provider.dart';
 import 'package:spendsense/providers/transaction_provider.dart';
 import 'package:spendsense/screens/home_screen.dart';
+import 'package:spendsense/utils/app_colors.dart';
+import 'package:spendsense/utils/app_palette.dart';
 
 /// The "Last 7 days" card: today is the default answer, every earlier day can
 /// be inspected by tapping its column, and a week with no spending says so
@@ -45,6 +47,7 @@ Future<TransactionProvider> _pumpHome(
 
   SharedPreferences.setMockInitialValues({
     'sms_scan_start_date': DateTime.now().toIso8601String(),
+    'palette_id': AppPalette.premiumBlue.id,
   });
 
   final provider = TransactionProvider();
@@ -74,6 +77,9 @@ void main() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   });
+
+  setUp(() => AppColors.applyPalette(AppPalette.premiumBlue));
+  tearDown(() => AppColors.applyPalette(AppPalette.defaultPalette));
 
   testWidgets('defaults to today and switches to a tapped earlier day',
       (tester) async {

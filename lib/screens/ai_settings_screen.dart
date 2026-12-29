@@ -5,6 +5,7 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_squish_switch.dart';
 import '../widgets/app_svg_icon.dart';
 
 /// AI Provider Settings screen for runtime API key configuration.
@@ -223,29 +224,22 @@ class _AISettingsScreenState extends State<AISettingsScreen> {
                       borderRadius: BorderRadius.circular(AppRadius.md),
                       shadow: false,
                     ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: SwitchListTile.adaptive(
-                        value: _cloudSmsConsent,
-                        onChanged: (value) async {
-                          await _consentStore.setConsent(value);
-                          if (mounted) {
-                            setState(() => _cloudSmsConsent = value);
-                          }
-                        },
-                        title: Text(
-                          'Send ambiguous SMS to AI providers',
-                          style: AppText.title(context),
-                        ),
-                        subtitle: Text(
+                    child: AppSquishSwitchTile(
+                      domain: 'ai',
+                      value: _cloudSmsConsent,
+                      onChanged: (value) async {
+                        await _consentStore.setConsent(value);
+                        if (mounted) {
+                          setState(() => _cloudSmsConsent = value);
+                        }
+                      },
+                      title: 'Send ambiguous SMS to AI providers',
+                      subtitle:
                           'Off by default. When on, messages the local parser '
                           'cannot confidently read are redacted and sent to the '
                           'first configured provider below. Merchant, amount, '
                           'date and bank context are still shared; account, '
                           'card, UPI, IFSC, OTP and reference tokens are masked.',
-                          style: AppText.bodySmall(context),
-                        ),
-                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),

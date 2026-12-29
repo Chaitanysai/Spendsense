@@ -148,7 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            SliverPadding(
+                          SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.homePage,
                 AppSpacing.homeHeaderGap,
@@ -377,7 +377,17 @@ class _HomeScreenState extends State<HomeScreen> {
           if (loading)
             const CategoryBreakdownSkeleton()
           else
-            ContentReveal(child: CategoryBreakdownCard(totalsMinor: totals)),
+            ContentReveal(
+              child: CategoryBreakdownCard(
+                totalsMinor: totals,
+                hidden: !_balanceVisible,
+                onCategoryTap: (_) => AppPageRoute.pushOnce(
+                  context,
+                  name: ActivityScreen.routeName,
+                  builder: (_) => const ActivityScreen(),
+                ),
+              ),
+            ),
           const SizedBox(height: AppSpacing.homeSectionGap),
         ];
       case DashboardSection.weekly:
@@ -391,6 +401,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ContentReveal(
               child: SpendingWeekCard(
                 key: const Key('daily-spend-card'),
+                hidden: !_balanceVisible,
                 // The header says "Last 7 days", so pass the unfiltered
                 // history — the cycle-filtered list would drop older days.
                 expenses: provider.trackedExpenses.toList(growable: false),
@@ -509,6 +520,14 @@ class _RecentFeed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (transactions.isEmpty) return const SizedBox.shrink();
+    if (AppColors.isPastelPalette) {
+      return Column(
+        children: [
+          for (var i = 0; i < transactions.length; i++)
+            TransactionTile(transaction: transactions[i]),
+        ],
+      );
+    }
     final border = AppColors.border(context);
 
     return Container(
@@ -936,52 +955,120 @@ class _QuickActions extends StatelessWidget {
       children: [
         _dock(context),
         const SizedBox(height: AppSpacing.sm),
-        GlassCard(
-          radius: AppRadius.lg,
-          sheen: true,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          onTap: () => AppPageRoute.pushOnce(
-            context,
-            name: VoicePaymentScreen.routeName,
-            builder: (_) => const VoicePaymentScreen(),
-          ),
-          child: Row(
-            children: [
-              IconWell(
-                svgAsset: AppIcons.creditCard,
-                color: AppColors.brand,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Prepare a payment',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.bodyStrong(context),
+        AppColors.isPastelPalette
+            ? Material(
+                color: AppPastel.sky,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  onTap: () => AppPageRoute.pushOnce(
+                    context,
+                    name: VoicePaymentScreen.routeName,
+                    builder: (_) => const VoicePaymentScreen(),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md + 2,
                     ),
-                    Text(
-                      'Verify recipient & UPI ID before paying',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption(context),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: AppPastel.pillFill,
+                            borderRadius: BorderRadius.circular(AppRadius.well),
+                          ),
+                          child: const AppSvgIcon(
+                            AppIcons.creditCard,
+                            size: 20,
+                            color: AppPastel.ink,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Prepare a payment',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppPastel.ink,
+                                ),
+                              ),
+                              Text(
+                                'Verify recipient & UPI ID before paying',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppPastel.ink.withValues(alpha: 0.78),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        const AppGlyphIcon(
+                          Icons.chevron_right_rounded,
+                          color: AppPastel.ink,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            : GlassCard(
+                radius: AppRadius.lg,
+                sheen: true,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.md,
+                ),
+                onTap: () => AppPageRoute.pushOnce(
+                  context,
+                  name: VoicePaymentScreen.routeName,
+                  builder: (_) => const VoicePaymentScreen(),
+                ),
+                child: Row(
+                  children: [
+                    IconWell(
+                      svgAsset: AppIcons.creditCard,
+                      color: AppColors.brand,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Prepare a payment',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.bodyStrong(context),
+                          ),
+                          Text(
+                            'Verify recipient & UPI ID before paying',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    AppGlyphIcon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textTertiary(context),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              AppGlyphIcon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textTertiary(context),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }

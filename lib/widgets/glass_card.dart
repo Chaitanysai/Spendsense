@@ -58,7 +58,11 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(radius);
+    final effectiveRadius =
+        AppColors.isPastelPalette && radius == AppRadius.lg
+            ? AppRadius.card
+            : radius;
+    final borderRadius = BorderRadius.circular(effectiveRadius);
     final resolvedPadding = padding ?? const EdgeInsets.all(AppSpacing.xl);
     final reduced = AppEffectsScope.isReduced(context);
     final glassBlur = blur > 0 && !reduced;

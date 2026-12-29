@@ -61,9 +61,16 @@ Future<T?> showAppSheet<T>({
     isDismissible: isDismissible,
     enableDrag: enableDrag,
     backgroundColor: glass && backgroundColor == null
-        ? AppColors.overlaySurface(context).withValues(alpha: 0.88)
+        ? AppColors.overlaySurface(context).withValues(alpha: 0.90)
         : backgroundColor,
-    shape: shape,
+    shape: shape ??
+        (AppColors.isPastelPalette
+            ? const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.sheet),
+                ),
+              )
+            : null),
     barrierColor: kSheetBarrierColor,
     sheetAnimationStyle: appSheetAnimation(context),
     builder: (ctx) {

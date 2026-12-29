@@ -8,13 +8,20 @@ import '../utils/formatters.dart';
 import 'animated_amount.dart';
 import 'animated_progress_bar.dart';
 import 'app_badge.dart';
+import 'app_rolling_number.dart';
 import 'app_svg_icon.dart';
 import 'gradient_hero_card.dart';
 import 'pressable.dart';
 
-/// Enterprise banking hero card: summarizes the active salary cycle with
-/// primary spending/balance visibility, income vs. spending context, and
-/// budget utilization at a glance.
+/// Primary dashboard hero card summarizing the active salary cycle.
+///
+/// * In **Pastel × Liquid** mode (UI-006), matches `SpendSense-Pastel.html`:
+///   solid Forest green `#0F6B4D` hero card with white date/days/delta pills,
+///   [AppRollingNumber] headline, `#FF9AA5` rounded budget meter with white
+///   fill, plus paired Mint (`#BDEBD3`) income and Coral (`#FFC9CD`) / Aqua
+///   (`#B9EEF0`) budget cards underneath.
+/// * In existing Liquid Edition palettes, renders the exact accepted Liquid
+///   hero card unchanged.
 class CycleHero extends StatelessWidget {
   /// Spending in paise for the current salary cycle.
   final int spentMinor;
@@ -26,8 +33,6 @@ class CycleHero extends StatelessWidget {
   /// divide-by-zero.
   final int budgetMinor;
 
-  /// Empty-ledger count and leading category, used when there is no budget to
-  /// compare against. Never fabricated: both come from the tracked ledger.
   final int transactionCount;
   final String topCategory;
 
@@ -35,7 +40,7 @@ class CycleHero extends StatelessWidget {
   final DateTime periodEnd;
 
   /// Spending in the comparable previous cycle, or null when the period mode
-  /// has no predecessor. Null suppresses the cycle-over-cycle pill.
+  /// has no predecessor.
   final int? previousSpentMinor;
 
   final bool visible;
@@ -69,8 +74,9 @@ class CycleHero extends StatelessWidget {
   bool get _nearLimit =>
       _hasBudget && !_over && spentMinor / budgetMinor >= 0.8;
 
-  /// Days remaining in the cycle, inclusive of today. Calendar arithmetic in
-  /// UTC so a DST shift can never move the answer by a day.
+  int get _percentUsed =>
+      _hasBudget ? ((spentMinor * 100) / budgetMinor).round() : 0;
+
   int get _daysLeft {
     final now = DateTime.now();
     final end = DateTime.utc(periodEnd.year, periodEnd.month, periodEnd.day);
@@ -117,6 +123,229 @@ class CycleHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppColors.isPastelPalette) {
+      return _buildPastelHero(context);
+    }
+    return _buildLiquidHero(context);
+  }
+
+  Widget _buildPastelHero(BuildContext context) {
+    const heroInk = Colors.white;
+    final mutedInk = Colors.white.withValues(alpha: 0.86);
+    final diffMinor = budgetMinor - spentMinor;
+    final over = _hasBudget && diffMinor < 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          container: true,
+          label: _summary(),
+          child: GradientHeroCard(
+            padding: const EdgeInsets.all(AppSpacing.lg + 2),
+            radius: AppRadius.hero,
+            sheen: true,
+            gradient: const LinearGradient(
+              colors: [AppPastel.forestGreen, AppPastel.forestGreen],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: _WhitePill(
+                        icon: AppIcons.calendar,
+                        label: periodLabel,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    _WhitePill(label: '${_daysLeft}d left'),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md + 2),
+                Text(
+                  'Total spent this cycle',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: mutedInk,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: AppRollingNumber(
+                          value: spentMinor.toDouble(),
+                          format: (v) => Formatters.currency.format(v),
+                          hidden: !visible,
+                          hiddenText: '••••••',
+                          color: heroInk,
+                          semanticLabel: 'Total spent this cycle',
+                          style: AppText.onGradient(
+                            size: 38,
+                            weight: FontWeight.w800,
+                            letterSpacing: -1.0,
+                            height: 1.1,
+                          ).copyWith(
+                            color: heroInk,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Semantics(
+                      button: true,
+                      label: visible ? 'Hide balance' : 'Show balance',
+                      excludeSemantics: true,
+                      child: Pressable(
+                        onTap: onToggleVisibility,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(
+                            visible
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 22,
+                            color: heroInk,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (visible &&
+                    previousSpentMinor != null &&
+                    previousSpentMinor! > 0) ...[
+                  const SizedBox(height: 6),
+                  _CycleDelta(
+                    currentMinor: spentMinor,
+                    previousMinor: previousSpentMinor!,
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                AnimatedProgressBar(
+                  fraction: _fraction,
+                  height: 12,
+                  color: _over ? AppPastel.budgetTrack : Colors.white,
+                  trackColor: Colors.white.withValues(alpha: 0.28),
+                  semanticLabel: 'Budget used',
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                if (ledgerError)
+                  Row(
+                    children: [
+                      const AppGlyphIcon(
+                        Icons.gpp_maybe_rounded,
+                        size: 18,
+                        color: heroInk,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'Your saved transactions are still on this device. '
+                          'Nothing was deleted.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: mutedInk,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                else if (_hasBudget)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          visible
+                              ? 'Budget limit ${Formatters.currency.format(budgetMinor)}'
+                              : 'Budget limit ₹ ••••',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: mutedInk),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        visible ? '$_percentUsed% used' : '••% used',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: heroInk,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Pressable(
+                    onTap: onSetBudget,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    child: const _WhitePill(
+                      icon: AppIcons.addSolid,
+                      label: 'Set a budget',
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (!ledgerError) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _PastelSummaryBox(
+                  surface: AppPastel.mint,
+                  svgAsset: AppIcons.arrowThickUp,
+                  rotationDegrees: 45,
+                  label: 'Cycle income',
+                  valueMinor: incomeMinor.toDouble(),
+                  hidden: !visible,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _hasBudget
+                    ? _PastelSummaryBox(
+                        surface: over ? AppPastel.coral : AppPastel.aqua,
+                        svgAsset: over
+                            ? AppIcons.exclamationSolid
+                            : AppIcons.shield,
+                        label: over || !visible
+                            ? (over ? 'Over budget' : 'Budget status')
+                            : 'Budget left',
+                        valueMinor: diffMinor.abs().toDouble(),
+                        hidden: !visible,
+                      )
+                    : _PastelSummaryBox(
+                        surface: AppPastel.softGrey,
+                        svgAsset: AppIcons.tag,
+                        label: 'Top category',
+                        textValue: topCategory.isEmpty ? '—' : topCategory,
+                        hidden: false,
+                      ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildLiquidHero(BuildContext context) {
     final barColor = _over
         ? const Color(0xFFFB7185)
         : _nearLimit
@@ -139,7 +368,6 @@ class CycleHero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top bar: cycle pill + eye toggle
                 Row(
                   children: [
                     Flexible(
@@ -198,8 +426,6 @@ class CycleHero extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
-
-                // Primary balance / cycle spending label + figure + inline eye toggle
                 Text(
                   'Total spent this cycle',
                   maxLines: 1,
@@ -256,8 +482,6 @@ class CycleHero extends StatelessWidget {
                         child: SizedBox(
                           width: 44,
                           height: 44,
-                          // Intentionally Material: tests and assistive
-                          // expectations address this toggle by icon.
                           child: Icon(
                             visible
                                 ? Icons.visibility_outlined
@@ -280,9 +504,6 @@ class CycleHero extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
-
-                // Inline budget utilization bar (always present so budget utilization
-                // is readable immediately without needing a radial dial).
                 AnimatedProgressBar(
                   fraction: _fraction,
                   height: 6,
@@ -291,18 +512,16 @@ class CycleHero extends StatelessWidget {
                   semanticLabel: 'Budget used',
                 ),
                 const SizedBox(height: AppSpacing.md),
-
-                // Subtle separator
                 Container(
                   height: 1,
                   color: Colors.white.withValues(alpha: 0.14),
                 ),
                 const SizedBox(height: AppSpacing.md),
-
                 if (ledgerError)
                   Row(
                     children: [
-                      AppGlyphIcon(Icons.gpp_maybe_rounded, size: 18, color: heroInk),
+                      AppGlyphIcon(Icons.gpp_maybe_rounded,
+                          size: 18, color: heroInk),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
@@ -366,7 +585,6 @@ class CycleHero extends StatelessWidget {
                       ),
                     ],
                   ),
-
                 if (!_hasBudget && !ledgerError) ...[
                   const SizedBox(height: AppSpacing.md),
                   Pressable(
@@ -407,6 +625,136 @@ class CycleHero extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _WhitePill extends StatelessWidget {
+  final String? icon;
+  final String label;
+
+  const _WhitePill({this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4.5),
+      decoration: BoxDecoration(
+        color: AppPastel.pillFill,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            AppSvgIcon(icon!, size: 12, color: AppPastel.pillInk),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppPastel.pillInk,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PastelSummaryBox extends StatelessWidget {
+  final Color surface;
+  final String svgAsset;
+  final double rotationDegrees;
+  final String label;
+  final double? valueMinor;
+  final String? textValue;
+  final bool hidden;
+
+  const _PastelSummaryBox({
+    required this.surface,
+    required this.svgAsset,
+    this.rotationDegrees = 0,
+    required this.label,
+    this.valueMinor,
+    this.textValue,
+    required this.hidden,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = AppPastel.inkOn(surface);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AppSvgIcon(
+                svgAsset,
+                size: 13,
+                color: ink,
+                rotationDegrees: rotationDegrees,
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: ink.withValues(alpha: 0.86),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (valueMinor != null)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: AppRollingNumber(
+                value: valueMinor!,
+                format: (v) => Formatters.currency.format(v),
+                hidden: hidden,
+                hiddenText: '₹ ••••',
+                announce: false,
+                size: RollingNumberSize.md,
+                style: AppText.amount(
+                  context,
+                  size: 20,
+                  weight: FontWeight.w800,
+                  color: ink,
+                ),
+              ),
+            )
+          else
+            Text(
+              textValue ?? '—',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: ink,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

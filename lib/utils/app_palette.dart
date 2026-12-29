@@ -110,6 +110,11 @@ class AppPalette {
   /// this flag changes only how cards, heroes, borders and overlays look.
   final bool glass;
 
+  /// True for the SpendSense Pastel × Liquid identity (UI-006). Selects
+  /// colorful solid pastel cards, forest-green hero surfaces, white pills and
+  /// mint navigation selection while preserving all 19 Liquid palettes.
+  final bool isPastel;
+
   /// Explicit ink for text/icons drawn on [limeAccent].
   ///
   /// Most palettes have a *light* highlight, so dark ink is correct. A palette
@@ -136,6 +141,7 @@ class AppPalette {
     required this.darkSurfaceAlt,
     required this.borderDark,
     this.glass = false,
+    this.isPastel = false,
     this.onLimeInk,
   });
 
@@ -681,13 +687,46 @@ class AppPalette {
     glass: true,
   );
 
-  /// Palette used when nothing valid is stored (new installs, reset).
-  /// Premium Blue is the 2026 default identity.
-  static const AppPalette defaultPalette = premiumBlue;
+  /// Pastel × Liquid (UI-006): authoritative colorful pastel palette paired
+  /// with restrained Liquid Glass navigation and sheet chrome.
+  ///
+  /// Uses the exact reference hex tokens from `SpendSense-Pastel.html`:
+  /// Forest green `#0F6B4D`, Mint `#BDEBD3`, Coral `#FFC9CD`, Yellow `#FFE29A`,
+  /// Sky `#C4E4FB`, Lilac `#DDD6FF`, Peach `#FFD7B5`, Aqua `#B9EEF0`,
+  /// Soft grey `#DBE5EA`, light canvas `#F4F6F1` / `#FFFFFF`, dark canvas
+  /// `#09110E` / `#15201B`.
+  static const pastel = AppPalette(
+    id: 'pastel',
+    label: 'Pastel × Liquid',
+    deep: Color(0xFF094D37),
+    brand: Color(0xFF0F6B4D),
+    bright: Color(0xFF8FC7B0),
+    mid: Color(0xFF0F6B4D),
+    accent: Color(0xFFBDEBD3),
+    warm: Color(0xFFFFE29A),
+    lime: Color(0xFFBDEBD3),
+    background: Color(0xFFF4F6F1),
+    surface: Colors.white,
+    surfaceMuted: Color(0xFFDBE5EA),
+    borderLight: Color(0xFFD5DFD8),
+    darkBackground: Color(0xFF09110E),
+    darkSurface: Color(0xFF15201B),
+    darkSurfaceAlt: Color(0xFF1E2E27),
+    borderDark: Color(0xFF2B3D34),
+    glass: true,
+    isPastel: true,
+    onLimeInk: Color(0xFF14211C),
+  );
 
-  /// Shown in Settings → Appearance, in this order. The 2026 premium set is
-  /// first and Premium Blue is the default / reset target.
+  /// Palette used when nothing valid is stored (new installs, reset).
+  /// Pastel × Liquid is the recommended identity; explicitly saved user
+  /// preferences (`palette_id`) are never overwritten.
+  static const AppPalette defaultPalette = pastel;
+
+  /// Shown in Settings → Appearance, in this order. Pastel × Liquid leads as
+  /// the recommended edition while preserving all 19 existing Liquid palettes.
   static const List<AppPalette> all = [
+    pastel,
     premiumBlue,
     paper,
     deepNavy,

@@ -244,6 +244,10 @@ class SpendSenseApp extends StatelessWidget {
       primaryColor: AppColors.brand,
       splashColor: AppColors.brand.withValues(alpha: 0.08),
       highlightColor: AppColors.brand.withValues(alpha: 0.04),
+      focusColor: AppColors.isPastelPalette
+          ? (isDark ? AppPastel.focusRingDark : AppPastel.focusRingLight)
+              .withValues(alpha: 0.24)
+          : AppColors.brand.withValues(alpha: 0.16),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -283,7 +287,12 @@ class SpendSenseApp extends StatelessWidget {
         border: fieldBorder,
         enabledBorder: fieldBorder,
         focusedBorder: fieldBorder.copyWith(
-          borderSide: BorderSide(color: AppColors.brand, width: 1.6),
+          borderSide: BorderSide(
+            color: AppColors.isPastelPalette
+                ? (isDark ? AppPastel.focusRingDark : AppPastel.focusRingLight)
+                : AppColors.brand,
+            width: 1.8,
+          ),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -363,7 +372,9 @@ class SpendSenseApp extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         barrierColor: AppColors.scrim,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(
+            AppColors.isPastelPalette ? AppRadius.hero : AppRadius.lg,
+          ),
           side: overlayEdge,
         ),
       ),
@@ -373,8 +384,10 @@ class SpendSenseApp extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         dragHandleColor: AppColors.borderDarkOrLight(isDark),
         shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadius.xl),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(
+              AppColors.isPastelPalette ? AppRadius.sheet : AppRadius.xl,
+            ),
           ),
           side: overlayEdge,
         ),
@@ -592,16 +605,38 @@ class _AddFab extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
     final highContrast = MediaQuery.highContrastOf(context);
+    final isPastel = AppColors.isPastelPalette;
     final fill = highContrast
-        ? AppColors.overlaySurfaceFor(dark)
-        : AppColors.fabFillFor(dark);
-    final ink = AppColors.fabInkFor(dark);
+        ? (isPastel ? AppPastel.forestGreen : AppColors.overlaySurfaceFor(dark))
+        : (isPastel ? AppPastel.forestGreen : AppColors.fabFillFor(dark));
+    final ink = highContrast
+        ? (isPastel ? Colors.white : AppColors.textPrimaryFor(dark))
+        : (isPastel ? Colors.white : AppColors.fabInkFor(dark));
+    final fabShape = isPastel
+        ? RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.fab),
+            side: BorderSide(
+              color: highContrast
+                  ? (dark ? Colors.white : AppPastel.ink)
+                  : Colors.white.withValues(alpha: dark ? 0.14 : 0.22),
+              width: highContrast ? 2 : 1,
+            ),
+          )
+        : CircleBorder(
+            side: BorderSide(
+              color: highContrast
+                  ? ink
+                  : Colors.white.withValues(alpha: dark ? 0.14 : 0.22),
+              width: highContrast ? 2 : 1,
+            ),
+          );
     return SizedBox(
       width: 56,
       height: 56,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
+          shape: isPastel ? BoxShape.rectangle : BoxShape.circle,
+          borderRadius: isPastel ? BorderRadius.circular(AppRadius.fab) : null,
           boxShadow: highContrast ? null : AppShadows.floating(context),
         ),
         child: FloatingActionButton(
@@ -612,13 +647,7 @@ class _AddFab extends StatelessWidget {
           focusElevation: 0,
           hoverElevation: 0,
           highlightElevation: 0,
-          shape: CircleBorder(
-            side: BorderSide(
-              color: highContrast
-                  ? ink
-                  : Colors.white.withValues(alpha: dark ? 0.14 : 0.22),
-            ),
-          ),
+          shape: fabShape,
           tooltip: 'Add transaction',
           child: AppSvgIcon(
             AppIcons.addSolid,

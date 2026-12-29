@@ -143,9 +143,9 @@ void main() {
     });
 
     test('the default identity is unchanged by the additions', () {
-      expect(AppPalette.defaultPalette.id, 'premium_blue');
-      expect(AppPalette.byId(null).id, 'premium_blue');
-      expect(AppPalette.byId('no_such_palette').id, 'premium_blue');
+      expect(AppPalette.defaultPalette.id, 'pastel');
+      expect(AppPalette.byId(null).id, 'pastel');
+      expect(AppPalette.byId('no_such_palette').id, 'pastel');
     });
 
     test('every brief palette id is unique across the whole set', () {

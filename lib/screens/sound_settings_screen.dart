@@ -5,6 +5,7 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_squish_switch.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/sound_scope.dart';import '../widgets/app_svg_icon.dart';
@@ -139,37 +140,33 @@ class _SoundSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The switch row sits inside a decorated GlassCard, so it needs its own
-    // Material for Flutter to paint the tile's ink splashes on; without it
-    // Flutter reports "ListTile background color or ink splashes may be
-    // invisible". Transparency keeps the card's own background showing.
-    return Material(
-      type: MaterialType.transparency,
-      child: SwitchListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.xs,
-        ),
-        secondary: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: AppColors.brand.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-          ),
-          child: AppGlyphIcon(icon, size: 19, color: AppColors.brand),
-        ),
-        title: Text(
-          title,
-          style: AppText.bodyStrong(context),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: AppText.bodySmall(context),
-        ),
-        value: value,
-        onChanged: onChanged,
+    return AppSquishSwitchTile(
+      domain: 'notifications',
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.xs,
       ),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: AppColors.isPastelPalette
+              ? AppPastel.peach
+              : AppColors.brand.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(
+            AppColors.isPastelPalette ? AppRadius.well : AppRadius.sm,
+          ),
+        ),
+        child: AppGlyphIcon(
+          icon,
+          size: 19,
+          color: AppColors.isPastelPalette ? AppPastel.ink : AppColors.brand,
+        ),
+      ),
+      title: title,
+      subtitle: subtitle,
+      value: value,
+      onChanged: onChanged,
     );
   }
 }

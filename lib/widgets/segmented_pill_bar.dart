@@ -38,8 +38,13 @@ class SegmentedPillBar<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
-    final activeBg = dark ? AppColors.navAccentFor(true) : AppColors.navyDeep;
-    final activeFg = AppColors.resolveInk(Colors.white, activeBg);
+    final isPastel = AppColors.isPastelPalette;
+    final activeBg = isPastel
+        ? (dark ? AppPastel.mint : AppPastel.forestGreen)
+        : (dark ? AppColors.navAccentFor(true) : AppColors.navyDeep);
+    final activeFg = isPastel
+        ? (dark ? AppPastel.ink : Colors.white)
+        : AppColors.resolveInk(Colors.white, activeBg);
 
     Widget buildChip(PillSegment<T> seg) {
       final isSelected = seg.value == selected;

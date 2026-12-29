@@ -17,6 +17,8 @@ import '../utils/formatters.dart';
 import '../utils/money_parser.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_badge.dart';
+import '../widgets/app_donut_chart.dart';
+import '../widgets/app_rolling_number.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/page_entry.dart';
@@ -99,7 +101,26 @@ class BudgetsScreen extends StatelessWidget {
                     style: AppText.body(context),
                   ),
                 )
-              else
+              else ...[
+                if (AppColors.isPastelPalette &&
+                    statuses.any((s) => s.progress.spentMinor > 0)) ...[
+                  GlassCard(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: AppDonutChart(
+                      slices: [
+                        for (final s in statuses)
+                          if (s.progress.spentMinor > 0)
+                            DonutCategorySlice(
+                              label: s.category,
+                              amountMinor: s.progress.spentMinor,
+                              color: AppPastel.categoryChartColor(s.category),
+                            ),
+                      ],
+                      totalLabel: 'Budgeted spent',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 for (final (i, s) in statuses.indexed)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -124,6 +145,7 @@ class BudgetsScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+              ],
             ],
           ),
         ),
@@ -391,13 +413,40 @@ class _OverallBudgetHero extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              progress.hasBudget
-                  ? '${Formatters.currency.format(progress.spentMinor)} of '
-                      '${Formatters.currency.format(progress.budgetMinor)}'
-                  : 'Spent ${Formatters.currency.format(progress.spentMinor)}',
-              style: AppText.onGradient(size: 24, weight: FontWeight.w800),
-            ),
+            child: progress.hasBudget
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppRollingNumber(
+                        value: progress.spentMinor.toDouble(),
+                        format: (v) => Formatters.currency.format(v),
+                        color: AppColors.onHero(context),
+                        semanticLabel: 'Budget spent',
+                        style: AppText.onGradient(
+                          size: 24,
+                          weight: FontWeight.w800,
+                        ).copyWith(color: AppColors.onHero(context)),
+                      ),
+                      Text(
+                        ' of ${Formatters.currency.format(progress.budgetMinor)}',
+                        style: AppText.onGradient(
+                          size: 20,
+                          weight: FontWeight.w700,
+                          opacity: 0.85,
+                        ),
+                      ),
+                    ],
+                  )
+                : AppRollingNumber(
+                    value: progress.spentMinor.toDouble(),
+                    format: (v) => 'Spent ${Formatters.currency.format(v)}',
+                    color: AppColors.onHero(context),
+                    semanticLabel: 'Total spent',
+                    style: AppText.onGradient(
+                      size: 24,
+                      weight: FontWeight.w800,
+                    ).copyWith(color: AppColors.onHero(context)),
+                  ),
           ),
           const SizedBox(height: AppSpacing.md),
           AnimatedProgressBar(

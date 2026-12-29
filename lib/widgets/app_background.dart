@@ -18,7 +18,9 @@ class AppBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!showGlow || AppEffectsScope.isReduced(context)) {
+    if (!showGlow ||
+        AppColors.isPastelPalette ||
+        AppEffectsScope.isReduced(context)) {
       return DecoratedBox(
         decoration: BoxDecoration(color: AppColors.scaffold(context)),
         child: child,

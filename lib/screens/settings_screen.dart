@@ -26,7 +26,9 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/app_expanding_search.dart';
 import '../widgets/app_page_route.dart';
+import '../widgets/app_squish_switch.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/page_entry.dart';
@@ -74,6 +76,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _isConnected = true;
   String _connectionType = 'WiFi';
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -167,7 +170,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
             AppSpacing.tabBottomInset(context),
           ),
           children: [
-            Text('Settings', style: AppText.h1(context)),
+            Row(
+              children: [
+                Text('Settings', style: AppText.h1(context)),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: AppExpandingSearch(
+                    query: _searchQuery,
+                    side: ExpandingSearchSide.end,
+                    placeholder: 'Search settings…',
+                    semanticLabel: 'Search settings',
+                    onChanged: (q) => setState(() => _searchQuery = q),
+                  ),
+                ),
+              ],
+            ),
+            if (_searchQuery.trim().isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              _SettingsQuickJump(
+                query: _searchQuery.trim().toLowerCase(),
+                onNavigate: (screen) {
+                  setState(() => _searchQuery = '');
+                  Navigator.push(
+                    context,
+                    AppPageRoute(builder: (_) => screen),
+                  );
+                },
+                onSalaryDay: () {
+                  setState(() => _searchQuery = '');
+                  SalaryDayPrompt.show(context);
+                },
+                onBudget: () {
+                  setState(() => _searchQuery = '');
+                  _editBudget(context, transactions);
+                },
+              ),
+            ],
             const SizedBox(height: AppSpacing.lg),
 
             // ── Profile hero ───────────────────────────────────────────────
@@ -289,32 +327,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
               _divider(context),
-              Material(
-                type: MaterialType.transparency,
-                child: SwitchListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                  ),
-                  // Same plate and lifted ink as every _SettingsTile row:
-                  // a bare 24dp glyph in the raw palette role was the one
-                  // icon in this card that read as a different weight.
-                  secondary: IconWell(
-                    icon: Icons.history_outlined,
-                    color: AppColors.brand,
-                  ),
-                  title: Text(
-                    'Include transaction history',
-                    style: AppText.bodyStrong(context),
-                  ),
-                  subtitle: Text(
-                    theme.includeHistory
-                        ? 'Home also shows earlier cycles'
-                        : 'Home shows the current cycle',
-                    style: AppText.bodySmall(context),
-                  ),
-                  value: theme.includeHistory,
-                  onChanged: theme.setIncludeHistory,
+              AppSquishSwitchTile(
+                domain: 'sync',
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
                 ),
+                leading: IconWell(
+                  icon: Icons.history_outlined,
+                  color: AppColors.brand,
+                ),
+                title: 'Include transaction history',
+                subtitle: theme.includeHistory
+                    ? 'Home also shows earlier cycles'
+                    : 'Home shows the current cycle',
+                value: theme.includeHistory,
+                onChanged: theme.setIncludeHistory,
               ),
             ]),
 
@@ -1216,6 +1243,137 @@ class _SettingsTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SettingsQuickJump extends StatelessWidget {
+  final String query;
+  final ValueChanged<Widget> onNavigate;
+  final VoidCallback onSalaryDay;
+  final VoidCallback onBudget;
+
+  const _SettingsQuickJump({
+    required this.query,
+    required this.onNavigate,
+    required this.onSalaryDay,
+    required this.onBudget,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <({String title, String subtitle, IconData icon, VoidCallback onTap})>[
+      (
+        title: 'Appearance',
+        subtitle: 'Pastel × Liquid, Liquid themes, light/dark, transparency',
+        icon: Icons.palette_outlined,
+        onTap: () => onNavigate(const AppearanceScreen()),
+      ),
+      (
+        title: 'Sound effects',
+        subtitle: 'UI taps, transactions and milestones',
+        icon: Icons.graphic_eq_outlined,
+        onTap: () => onNavigate(const SoundSettingsScreen()),
+      ),
+      (
+        title: 'Salary day',
+        subtitle: 'Billing cycle boundary',
+        icon: Icons.event_repeat_outlined,
+        onTap: onSalaryDay,
+      ),
+      (
+        title: 'Monthly budget',
+        subtitle: 'Overall cycle spending limit',
+        icon: Icons.savings_outlined,
+        onTap: onBudget,
+      ),
+      (
+        title: 'Category budgets',
+        subtitle: 'Manage overall and per-category budgets',
+        icon: Icons.donut_small_outlined,
+        onTap: () => onNavigate(const BudgetsScreen()),
+      ),
+      (
+        title: 'Recurring bills',
+        subtitle: 'Subscriptions and repeating obligations',
+        icon: Icons.repeat_rounded,
+        onTap: () => onNavigate(const RecurringScreen()),
+      ),
+      (
+        title: 'Email import',
+        subtitle: 'Gmail bank statement alerts',
+        icon: Icons.mark_email_read_outlined,
+        onTap: () => onNavigate(const EmailImportScreen()),
+      ),
+      (
+        title: 'AI settings',
+        subtitle: 'API keys and SMS parsing consent',
+        icon: Icons.auto_awesome_outlined,
+        onTap: () => onNavigate(const AISettingsScreen()),
+      ),
+      (
+        title: 'Assistant privacy',
+        subtitle: 'Gemini cloud assistance consent',
+        icon: Icons.shield_outlined,
+        onTap: () => onNavigate(const AssistantPrivacyScreen()),
+      ),
+      (
+        title: 'Assistant',
+        subtitle: 'Ask about your spending locally',
+        icon: Icons.smart_toy_outlined,
+        onTap: () => onNavigate(const AssistantScreen()),
+      ),
+      (
+        title: 'Financial summary',
+        subtitle: 'Period report and export',
+        icon: Icons.summarize_outlined,
+        onTap: () => onNavigate(const SummaryScreen()),
+      ),
+      (
+        title: 'Updates',
+        subtitle: 'Check for app updates',
+        icon: Icons.system_update_outlined,
+        onTap: () => onNavigate(const UpdateScreen()),
+      ),
+    ];
+
+    final matches = items
+        .where((i) =>
+            i.title.toLowerCase().contains(query) ||
+            i.subtitle.toLowerCase().contains(query))
+        .toList();
+
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: matches.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Text(
+                'No matching settings for "$query"',
+                style: AppText.body(context),
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, AppSpacing.xs),
+                  child: Text(
+                    'QUICK JUMP · ${matches.length}',
+                    style: AppText.overline(context),
+                  ),
+                ),
+                for (final m in matches)
+                  _SettingsTile(
+                    icon: m.icon,
+                    iconColor: AppColors.brand,
+                    title: m.title,
+                    subtitle: m.subtitle,
+                    onTap: m.onTap,
+                  ),
+              ],
+            ),
     );
   }
 }
