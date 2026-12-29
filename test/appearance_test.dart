@@ -21,12 +21,13 @@ void main() {
   }
 
   group('AppPalette', () {
-    test('ships the 2026 premium set first and keeps the legacy palettes', () {
-      expect(AppPalette.all, hasLength(19));
-      expect(AppPalette.all.first, same(AppPalette.premiumBlue));
+    test('ships the Pastel × Liquid and 2026 premium set first and keeps the legacy palettes', () {
+      expect(AppPalette.all, hasLength(20));
+      expect(AppPalette.all.first, same(AppPalette.pastel));
       expect(
         AppPalette.all.map((p) => p.label),
         containsAll([
+          'Pastel × Liquid',
           'Premium Blue',
           'Paper',
           'Deep Navy',
@@ -58,15 +59,16 @@ void main() {
       expect(ids, hasLength(AppPalette.all.length));
     });
 
-    test('byId resolves known ids and falls back to Premium Blue', () {
+    test('byId resolves known ids and falls back to Pastel × Liquid', () {
       expect(AppPalette.byId('forest_green'), same(AppPalette.forestGreen));
       expect(AppPalette.byId('emerald'), same(AppPalette.emerald));
       expect(AppPalette.byId('premium_blue'), same(AppPalette.premiumBlue));
+      expect(AppPalette.byId('pastel'), same(AppPalette.pastel));
       expect(
         AppPalette.byId('does_not_exist'),
-        same(AppPalette.premiumBlue),
+        same(AppPalette.pastel),
       );
-      expect(AppPalette.byId(null), same(AppPalette.premiumBlue));
+      expect(AppPalette.byId(null), same(AppPalette.pastel));
     });
 
     test('money semantics are identical in every palette', () {
@@ -116,8 +118,8 @@ void main() {
         expect(p.darkBackground, isNot(const Color(0xFF000000)),
             reason: p.label);
       }
-      // Premium Blue is the default identity and the reset target.
-      expect(AppPalette.defaultPalette, AppPalette.premiumBlue);
+      // Pastel × Liquid is the default identity and the reset target.
+      expect(AppPalette.defaultPalette, AppPalette.pastel);
     });
 
     test('2026 palettes carry the supplied premium colours', () {
@@ -446,9 +448,9 @@ void main() {
   });
 
   group('ThemeProvider', () {
-    test('defaults to Premium Blue in light mode', () async {
+    test('defaults to Pastel × Liquid in light mode', () async {
       final provider = await loaded({});
-      expect(provider.palette, same(AppPalette.premiumBlue));
+      expect(provider.palette, same(AppPalette.pastel));
       expect(provider.themeMode, ThemeMode.light);
     });
 
@@ -474,9 +476,9 @@ void main() {
       expect(second.palette, same(AppPalette.forestGreen));
     });
 
-    test('an unknown persisted id falls back to Premium Blue', () async {
+    test('an unknown persisted id falls back to Pastel × Liquid', () async {
       final provider = await loaded({'palette_id': 'chartreuse'});
-      expect(provider.palette, same(AppPalette.premiumBlue));
+      expect(provider.palette, same(AppPalette.pastel));
     });
 
     test('setThemeMode persists light, dark and system', () async {
@@ -494,16 +496,16 @@ void main() {
       expect(provider.themeMode, ThemeMode.dark);
     });
 
-    test('resetToDefaults restores Premium Blue and light mode', () async {
+    test('resetToDefaults restores Pastel × Liquid and light mode', () async {
       final provider = await loaded({});
       await provider.setPalette(AppPalette.royalPurple);
       await provider.setThemeMode(ThemeMode.dark);
 
       await provider.resetToDefaults();
 
-      expect(provider.palette, same(AppPalette.premiumBlue));
+      expect(provider.palette, same(AppPalette.pastel));
       expect(provider.themeMode, ThemeMode.light);
-      expect(AppColors.brand, AppPalette.premiumBlue.brand);
+      expect(AppColors.brand, AppPalette.pastel.brand);
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('palette_id'), isNull);

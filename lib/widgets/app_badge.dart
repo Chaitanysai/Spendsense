@@ -86,11 +86,19 @@ class TrendBadge extends StatelessWidget {
         (positive ? Icons.north_east_rounded : Icons.south_east_rounded);
 
     if (onDark) {
-      final fg = positive ? const Color(0xFF4ADE80) : const Color(0xFFFB7185);
+      final isPastel = AppColors.isPastelPalette;
+      final fg = isPastel
+          ? AppPastel.pillInk
+          : (positive ? const Color(0xFF4ADE80) : const Color(0xFFFB7185));
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        padding: EdgeInsets.symmetric(
+          horizontal: isPastel ? 11 : 7,
+          vertical: isPastel ? 4 : 3,
+        ),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.12),
+          color: isPastel
+              ? AppPastel.pillFill
+              : Colors.white.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: Row(

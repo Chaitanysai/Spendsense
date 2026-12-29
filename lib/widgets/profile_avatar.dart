@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
+import '../utils/app_spacing.dart';
 
 class ProfileAvatar extends StatelessWidget {
   final Uint8List? imageBytes;
@@ -19,6 +20,34 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasImage = imageBytes != null && imageBytes!.isNotEmpty;
+    if (AppColors.isPastelPalette) {
+      final size = radius * 2;
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: AppPastel.yellow,
+          borderRadius: BorderRadius.circular(AppRadius.well),
+          image: hasImage
+              ? DecorationImage(
+                  image: MemoryImage(imageBytes!),
+                  fit: BoxFit.cover,
+                )
+              : null,
+        ),
+        alignment: Alignment.center,
+        child: hasImage
+            ? null
+            : Text(
+                _initials(name),
+                style: TextStyle(
+                  color: AppPastel.ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: radius * 0.85,
+                ),
+              ),
+      );
+    }
     return CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.brand,

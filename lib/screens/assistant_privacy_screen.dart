@@ -8,6 +8,7 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_squish_switch.dart';
 import '../widgets/glass_card.dart';import '../widgets/app_svg_icon.dart';
 
 
@@ -196,7 +197,8 @@ class _AssistantPrivacyScreenState extends State<AssistantPrivacyScreen> {
                   GlassCard(
                     padding: const EdgeInsets.fromLTRB(AppSpacing.lg,
                         AppSpacing.sm, AppSpacing.lg, AppSpacing.sm),
-                    child: SwitchListTile(
+                    child: AppSquishSwitchTile(
+                      domain: 'privacy',
                       contentPadding: EdgeInsets.zero,
                       value: _consent,
                       onChanged: !_configured
@@ -208,13 +210,9 @@ class _AssistantPrivacyScreenState extends State<AssistantPrivacyScreen> {
                                 await _setConsent(false);
                               }
                             },
-                      title: Text('Allow Gemini cloud assistance',
-                          style: AppText.bodyStrong(context)),
-                      subtitle: Text(
-                        'Off by default. Local commands never need this.',
-                        style: AppText.caption(context),
-                      ),
-                      activeThumbColor: AppColors.brand,
+                      title: 'Allow Gemini cloud assistance',
+                      subtitle:
+                          'Off by default. Local commands never need this.',
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),

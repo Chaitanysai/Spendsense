@@ -9,6 +9,7 @@ import '../utils/app_text_styles.dart';
 import '../utils/dashboard_sections.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_page_route.dart';
+import '../widgets/app_squish_switch.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/pressable.dart';
@@ -143,20 +144,14 @@ class AppearanceScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               GlassCard(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg),
-                    title: Text('Reduce transparency',
-                        style: AppText.bodyStrong(context)),
-                    subtitle: Text(
-                      'Solid surfaces instead of translucent glass',
-                      style: AppText.bodySmall(context),
-                    ),
-                    value: theme.reduceTransparency,
-                    onChanged: theme.setReduceTransparency,
-                  ),
+                child: AppSquishSwitchTile(
+                  domain: 'accessibility',
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  title: 'Reduce transparency',
+                  subtitle: 'Solid surfaces instead of translucent glass',
+                  value: theme.reduceTransparency,
+                  onChanged: theme.setReduceTransparency,
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -164,24 +159,18 @@ class AppearanceScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               GlassCard(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                // ListTiles paint their ink on the nearest Material. The glass
-                // fill is a DecoratedBox, so without this transparent Material
-                // Flutter warns that taps and splashes are invisible.
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: Column(
-                    children: [
-                      for (final id in DashboardSection.ids)
-                        SwitchListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.lg),
-                          title: Text(DashboardSection.label(id),
-                              style: AppText.bodyStrong(context)),
-                          value: theme.isSectionVisible(id),
-                          onChanged: (on) => theme.setSectionVisible(id, on),
-                        ),
-                    ],
-                  ),
+                child: Column(
+                  children: [
+                    for (final id in DashboardSection.ids)
+                      AppSquishSwitchTile(
+                        domain: 'appearance',
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg),
+                        title: DashboardSection.label(id),
+                        value: theme.isSectionVisible(id),
+                        onChanged: (on) => theme.setSectionVisible(id, on),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -476,6 +465,7 @@ class _PaletteGroup {
 /// and a new palette can never be dropped from the screen.
 List<_PaletteGroup> _paletteGroups() {
   const premiumIds = <String>{
+    'pastel',
     'premium_blue',
     'paper',
     'deep_navy',

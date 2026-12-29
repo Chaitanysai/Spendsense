@@ -12,6 +12,7 @@ import '../utils/category_style.dart';
 import '../utils/formatters.dart';
 import '../utils/money_parser.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_squish_switch.dart';
 import '../widgets/app_button.dart';
 import '../widgets/amount_hero_field.dart';
 import '../widgets/category_chip_picker.dart';
@@ -282,26 +283,20 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
   Widget _excludeCard(BuildContext context) {
     return GlassCard(
       padding: EdgeInsets.zero,
-      child: Material(
-        type: MaterialType.transparency,
-        child: SwitchListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          secondary: IconWell(
-            icon: Icons.visibility_off_outlined,
-            color: AppColors.textTertiary(context),
-          ),
-          title:
-              Text('Exclude from Insights', style: AppText.bodyStrong(context)),
-          subtitle: Text(
-            "Don't count this in totals",
-            style: AppText.bodySmall(context),
-          ),
-          value: _isExcluded,
-          onChanged: (value) {
-            SoundScope.play(context, SoundEventType.selectionChanged);
-            setState(() => _isExcluded = value);
-          },
+      child: AppSquishSwitchTile(
+        domain: 'general',
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        leading: IconWell(
+          icon: Icons.visibility_off_outlined,
+          color: AppColors.textTertiary(context),
         ),
+        title: 'Exclude from Insights',
+        subtitle: "Don't count this in totals",
+        value: _isExcluded,
+        onChanged: (value) {
+          SoundScope.play(context, SoundEventType.selectionChanged);
+          setState(() => _isExcluded = value);
+        },
       ),
     );
   }

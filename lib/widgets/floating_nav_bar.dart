@@ -224,12 +224,18 @@ class _FloatingNavBarState extends State<FloatingNavBar>
                                     // the glass rather than a solid slab.
                                     decoration: BoxDecoration(
                                       color: AppColors.navSelectedFill(context),
-                                      borderRadius:
-                                          BorderRadius.circular(AppRadius.pill),
+                                      borderRadius: BorderRadius.circular(
+                                        AppColors.isPastelPalette
+                                            ? 16
+                                            : AppRadius.pill,
+                                      ),
                                       border: Border.all(
-                                        color: AppColors.navAccentFor(dark)
-                                            .withValues(
-                                                alpha: dark ? 0.28 : 0.20),
+                                        color: AppColors.isPastelPalette &&
+                                                !dark
+                                            ? Colors.transparent
+                                            : AppColors.navAccentFor(dark)
+                                                .withValues(
+                                                    alpha: dark ? 0.28 : 0.20),
                                       ),
                                     ),
                                   ),
@@ -330,11 +336,13 @@ class _NavSlot extends StatelessWidget {
                       letterSpacing: 0,
                       height: 1.1,
                     ),
-                    child: Text(
-                      item.label,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.fade,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        item.label,
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
                     ),
                   ),
                 ],

@@ -42,16 +42,27 @@ class AppEmptyState extends StatelessWidget {
               width: 84,
               height: 84,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.brand.withValues(alpha: 0.09),
-                border: Border.all(
-                  color: AppColors.brand.withValues(alpha: 0.16),
-                ),
+                shape: AppColors.isPastelPalette
+                    ? BoxShape.rectangle
+                    : BoxShape.circle,
+                borderRadius: AppColors.isPastelPalette
+                    ? BorderRadius.circular(AppRadius.card)
+                    : null,
+                color: AppColors.isPastelPalette
+                    ? AppPastel.lilac
+                    : AppColors.brand.withValues(alpha: 0.09),
+                border: AppColors.isPastelPalette
+                    ? null
+                    : Border.all(
+                        color: AppColors.brand.withValues(alpha: 0.16),
+                      ),
               ),
               child: AppGlyphIcon(
                 icon,
                 size: 36,
-                color: AppColors.brandInk(context),
+                color: AppColors.isPastelPalette
+                    ? AppPastel.ink
+                    : AppColors.brandInk(context),
               ),
             ),
             const SizedBox(height: AppSpacing.xl),

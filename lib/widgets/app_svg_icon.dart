@@ -337,23 +337,31 @@ class AppSvgIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final iconTheme = IconTheme.of(context);
+    final resolvedSize = size ?? iconTheme.size;
+    final resolvedColor = color ?? iconTheme.color;
     Widget child = ExcludeSemantics(
       child: SvgPicture.asset(
         asset,
-        width: size,
-        height: size,
-        colorFilter: color == null
+        width: resolvedSize,
+        height: resolvedSize,
+        colorFilter: resolvedColor == null
             ? null
-            : ColorFilter.mode(color!, BlendMode.srcIn),
+            : ColorFilter.mode(resolvedColor, BlendMode.srcIn),
       ),
     );
-    if (size != null) {
-      // A tight parent (a fixed 40dp well) otherwise wins over the SVG's
-      // requested size and the glyph renders at well size. Unconstrain the
-      // exact-size box so [size] is honoured everywhere; the parent's own
-      // alignment/centering then positions it, exactly like a Material Icon.
+    if (resolvedSize != null) {
+      // A tight parent (a fixed 40dp well or InputDecoration.prefixIcon's 48dp
+      // minimum) otherwise wins over the SVG's requested size and the glyph
+      // blows up. Unconstrain the exact-size box so [resolvedSize] is honoured
+      // everywhere; the parent's own alignment/centering then positions it,
+      // exactly like a Material Icon.
       child = UnconstrainedBox(
-        child: SizedBox(width: size, height: size, child: child),
+        child: SizedBox(
+          width: resolvedSize,
+          height: resolvedSize,
+          child: child,
+        ),
       );
     }
     if (rotationDegrees != 0) {

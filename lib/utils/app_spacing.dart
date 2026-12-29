@@ -81,11 +81,25 @@ class AppRadius {
   static const double xl = 20;
   static const double pill = 999;
 
+  // Pastel × Liquid semantic geometry tokens (UI-006).
+  static const double bar = 9;
+  static const double well = 14;
+  static const double tile = 18;
+  static const double fab = 19;
+  static const double card = 22;
+  static const double hero = 24;
+  static const double sheet = 26;
+
   static BorderRadius all(double r) => BorderRadius.circular(r);
   static const BorderRadius smAll = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius mdAll = BorderRadius.all(Radius.circular(md));
   static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));
   static const BorderRadius xlAll = BorderRadius.all(Radius.circular(xl));
+  static const BorderRadius wellAll = BorderRadius.all(Radius.circular(well));
+  static const BorderRadius tileAll = BorderRadius.all(Radius.circular(tile));
+  static const BorderRadius cardAll = BorderRadius.all(Radius.circular(card));
+  static const BorderRadius heroAll = BorderRadius.all(Radius.circular(hero));
+  static const BorderRadius sheetAll = BorderRadius.all(Radius.circular(sheet));
 }
 
 /// Restrained enterprise elevation shadows.

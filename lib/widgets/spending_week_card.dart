@@ -10,6 +10,7 @@ import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
 import '../utils/period_math.dart';
 import 'animated_amount.dart';
+import 'app_compare_bars.dart';
 import 'glass_card.dart';
 import 'app_svg_icon.dart';
 
@@ -33,7 +34,14 @@ class SpendingWeekCard extends StatefulWidget {
   /// a refund look like a quiet day.
   final List<TransactionModel> expenses;
 
-  const SpendingWeekCard({super.key, required this.expenses});
+  /// Optional privacy mask propagated from the dashboard's eye toggle.
+  final bool hidden;
+
+  const SpendingWeekCard({
+    super.key,
+    required this.expenses,
+    this.hidden = false,
+  });
 
   @override
   State<SpendingWeekCard> createState() => _SpendingWeekCardState();
@@ -202,6 +210,9 @@ class _SpendingWeekCardState extends State<SpendingWeekCard>
 
   @override
   Widget build(BuildContext context) {
+    if (AppColors.isPastelPalette) {
+      return _buildPastelCompare(context);
+    }
     final selectedIndex = _selected.clamp(0, _days.length - 1);
     final selected = _days[selectedIndex];
     final maxAmount = _to.fold<double>(0, (m, v) => v > m ? v : m);
@@ -312,6 +323,73 @@ class _SpendingWeekCardState extends State<SpendingWeekCard>
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildPastelCompare(BuildContext context) {
+    final today = PeriodMath.dateOnly(DateTime.now());
+    final currentDays = List.generate(7, (i) => PeriodMath.addDays(today, i - 6));
+    final prevDays = List.generate(7, (i) => PeriodMath.addDays(today, i - 13));
+
+    int sumForDay(DateTime day) {
+      var total = 0;
+      for (final t in widget.expenses) {
+        final local = t.date.toLocal();
+        if (local.year == day.year &&
+            local.month == day.month &&
+            local.day == day.day) {
+          total += t.amountMinor;
+        }
+      }
+      return total;
+    }
+
+    final currentValues = [for (final d in currentDays) sumForDay(d)];
+    final prevValues = [for (final d in prevDays) sumForDay(d)];
+    final hasAny = currentValues.any((v) => v > 0) || prevValues.any((v) => v > 0);
+    if (!hasAny) {
+      return GlassCard(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: _emptyChart(context),
+      );
+    }
+
+    final axisLabels = [
+      for (final d in currentDays) DateFormat('EEEEE').format(d),
+    ];
+    final axisSubLabels = [
+      for (final d in currentDays) '${d.day}',
+    ];
+    final dayFmt = DateFormat('EEE, d MMM');
+    final rangeFmt = DateFormat('d MMM');
+
+    return AppCompareBars(
+      key: const Key('spending-week-chart'),
+      title: 'Spending comparison',
+      axisLabels: axisLabels,
+      axisSubLabels: axisSubLabels,
+      hidden: widget.hidden,
+      periods: [
+        CompareBarsPeriod(
+          id: 'last-7',
+          label: 'Last 7d',
+          rangeLabel:
+              '${rangeFmt.format(currentDays.first)} – ${rangeFmt.format(currentDays.last)}',
+          valuesMinor: currentValues,
+          bucketLabels: [
+            for (var i = 0; i < currentDays.length; i++)
+              i == currentDays.length - 1 ? 'Today' : dayFmt.format(currentDays[i]),
+          ],
+        ),
+        CompareBarsPeriod(
+          id: 'prev-7',
+          label: 'Prev 7d',
+          rangeLabel:
+              '${rangeFmt.format(prevDays.first)} – ${rangeFmt.format(prevDays.last)}',
+          valuesMinor: prevValues,
+          bucketLabels: [for (final d in prevDays) dayFmt.format(d)],
+        ),
+      ],
     );
   }
 

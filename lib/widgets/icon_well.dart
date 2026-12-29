@@ -72,12 +72,21 @@ class IconWell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
+    final isPastel = AppColors.isPastelPalette;
     final tint = plateTint(color, dark);
     final tinted = fill(tint, dark);
-    // Measure against the card the plate is composited onto. Dark mode
-    // used to measure against the LIGHT surface token, so the ink was
-    // chosen for a white card that never there.
-    final ink = AppColors.inkOn(tint, tinted, AppColors.glassBase(dark));
+    final pastelPlate = isPastel && borderRadius == null
+        ? Color.alphaBlend(color.withValues(alpha: dark ? 0.28 : 0.22),
+            dark ? AppPastel.darkSurface : Colors.white)
+        : tinted;
+    // Measure against the card the plate is composited onto.
+    final ink = AppColors.inkOn(
+      isPastel && borderRadius == null ? AppPastel.ink : tint,
+      pastelPlate,
+      AppColors.glassBase(dark),
+    );
+    final wellRadius = borderRadius ??
+        BorderRadius.circular(isPastel ? AppRadius.well : AppRadius.sm);
     // UI-003: wells fed a Material [icon] paint its bundled-SVG equivalent
     // where one exists (see `svgForMaterialIcon`); explicit [svgAsset] wins.
     final mapped =
@@ -86,8 +95,8 @@ class IconWell extends StatelessWidget {
       width: AppSpacing.wellSize,
       height: AppSpacing.wellSize,
       decoration: BoxDecoration(
-        color: tinted,
-        borderRadius: borderRadius ?? BorderRadius.circular(AppRadius.sm),
+        color: isPastel && borderRadius == null ? pastelPlate : tinted,
+        borderRadius: wellRadius,
       ),
       child: svgAsset != null
           ? AppSvgIcon(

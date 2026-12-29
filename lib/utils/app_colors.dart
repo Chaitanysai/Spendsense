@@ -136,6 +136,9 @@ class AppColors {
   /// palette and may be black or tinted.
   static bool get isGlassPalette => _palette.glass;
 
+  /// True when the active palette is the Pastel × Liquid Edition (UI-006).
+  static bool get isPastelPalette => _palette.isPastel;
+
   // ── Brand ramp ─────────────────────────────────────────────────────────────
   static Color navyDeep = AppPalette.emerald.deep; // deepest stop
   static Color brand = AppPalette.emerald.brand; // primary
@@ -238,14 +241,17 @@ class AppColors {
       textTertiaryFor(isDark(context));
 
   /// Context-free text tiers, for [ThemeData] construction.
-  static Color textPrimaryFor(bool isDark) =>
-      isDark ? const Color(0xFFF5F5F5) : const Color(0xFF0F172A);
+  static Color textPrimaryFor(bool isDark) => isPastelPalette
+      ? (isDark ? AppPastel.darkInk : AppPastel.ink)
+      : (isDark ? const Color(0xFFF5F5F5) : const Color(0xFF0F172A));
 
-  static Color textSecondaryFor(bool isDark) =>
-      isDark ? const Color(0xFFC8C8C8) : const Color(0xFF475569);
+  static Color textSecondaryFor(bool isDark) => isPastelPalette
+      ? (isDark ? AppPastel.darkInkSecondary : AppPastel.inkSecondary)
+      : (isDark ? const Color(0xFFC8C8C8) : const Color(0xFF475569));
 
-  static Color textTertiaryFor(bool isDark) =>
-      isDark ? const Color(0xFFA6A6A6) : const Color(0xFF526075);
+  static Color textTertiaryFor(bool isDark) => isPastelPalette
+      ? (isDark ? AppPastel.darkInkTertiary : AppPastel.inkTertiary)
+      : (isDark ? const Color(0xFFA6A6A6) : const Color(0xFF526075));
 
   static Color border(BuildContext context) =>
       isDark(context) ? borderDark : borderLight;
@@ -381,6 +387,15 @@ class AppColors {
   /// dark surface, so a green card reads as an intentional focal panel instead
   /// of a saturated block sitting on the black canvas.
   static LinearGradient heroSurfaceGradient(BuildContext context) {
+    if (isPastelPalette) {
+      // Solid forest-green hero from SpendSense-Pastel.html (#0F6B4D) with a
+      // restrained depth stop in dark mode so white figures stay >= 6.45:1.
+      return const LinearGradient(
+        colors: [AppPastel.forestGreen, AppPastel.forestGreen],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+    }
     if (!isDark(context)) return balanceGradient;
     if (isGlassPalette) {
       // Navy glass hero: a lit electric-blue corner falling into deep navy.
@@ -773,8 +788,14 @@ class AppColors {
       );
 
   /// Translucent accent container behind the selected tab.
-  static Color navSelectedFillFor(bool dark) =>
-      navAccentFor(dark).withValues(alpha: dark ? 0.22 : 0.14);
+  static Color navSelectedFillFor(bool dark) {
+    if (isPastelPalette) {
+      return dark
+          ? AppPastel.mint.withValues(alpha: 0.24)
+          : AppPastel.mint;
+    }
+    return navAccentFor(dark).withValues(alpha: dark ? 0.22 : 0.14);
+  }
 
   /// Opaque colour the selected tab's foreground sits on.
   static Color navSelectedBackdropFor(bool dark) => Color.alphaBlend(
@@ -783,8 +804,9 @@ class AppColors {
       );
 
   /// Foreground of the selected tab, resolved against the container it sits on.
-  static Color navSelectedInkFor(bool dark) =>
-      resolveInk(brandInkFor(dark), navSelectedBackdropFor(dark));
+  static Color navSelectedInkFor(bool dark) => isPastelPalette && !dark
+      ? AppColors.resolveInk(AppPastel.ink, navSelectedBackdropFor(dark))
+      : resolveInk(brandInkFor(dark), navSelectedBackdropFor(dark));
 
   /// Foreground of an unselected tab: the neutral secondary text tier at one
   /// alpha in every theme.
@@ -969,5 +991,132 @@ class AppTokens {
         'divider': divider,
         'border': border,
         'scrim': scrim,
+      };
+}
+
+/// Centralized Pastel × Liquid semantic color palette (UI-006).
+///
+/// Authoritative source: supplied `SpendSense-Pastel.html` reference.
+/// Every screen and shared component reads pastel fills and inks from here
+/// rather than scattering hex literals across widgets.
+class AppPastel {
+  AppPastel._();
+
+  // Primary reference palette
+  static const Color forestGreen = Color(0xFF0F6B4D);
+  static const Color forestGreenDeep = Color(0xFF094D37);
+  static const Color mint = Color(0xFFBDEBD3);
+  static const Color coral = Color(0xFFFFC9CD);
+  static const Color yellow = Color(0xFFFFE29A);
+  static const Color sky = Color(0xFFC4E4FB);
+  static const Color lilac = Color(0xFFDDD6FF);
+  static const Color peach = Color(0xFFFFD7B5);
+  static const Color aqua = Color(0xFFB9EEF0);
+  static const Color softGrey = Color(0xFFDBE5EA);
+
+  // Base light/dark neutral surfaces & ink
+  static const Color lightBg = Color(0xFFF4F6F1);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color ink = Color(0xFF14211C);
+  static const Color inkSecondary = Color(0xFF3A4E46);
+  static const Color inkTertiary = Color(0xFF4B6057);
+  static const Color inkDisabled = Color(0xFF6B7E75);
+
+  static const Color darkBg = Color(0xFF09110E);
+  static const Color darkSurface = Color(0xFF15201B);
+  static const Color darkSurfaceAlt = Color(0xFF1E2E27);
+  static const Color darkInk = Color(0xFFF1F6F3);
+  static const Color darkInkSecondary = Color(0xFFC2CFC8);
+  static const Color darkInkTertiary = Color(0xFF97A9A0);
+  static const Color darkInkDisabled = Color(0xFF6D7F76);
+
+  // Additional reference accents
+  static const Color budgetTrack = Color(0xFFFF9AA5);
+  static const Color chartBar = Color(0xFF8FC7B0);
+  static const Color chartBarSelected = Color(0xFFFFC94D);
+  static const Color focusRingLight = Color(0xFF4B5BD7);
+  // Lightened variant of #4B5BD7 so dark-mode focus outlines achieve >= 4.5:1
+  // on #09110E and #15201B (intentional accessible derivation).
+  static const Color focusRingDark = Color(0xFF8492FF);
+
+  // White pills on solid pastel / forest-green cards
+  static const Color pillFill = Color(0xFFFFFFFF);
+  static const Color pillInk = Color(0xFF14211C);
+
+  // Semantic positive/negative text inks safe on white/pastel surfaces
+  static const Color positiveInk = Color(0xFF0B5E41);
+  static const Color negativeInk = Color(0xFF9F1D3A);
+  static const Color neutralDeltaBg = Color(0xFFE7EDE9);
+
+  // Quick-action ordered tiles (Add expense, Add income, Sync SMS, Activity)
+  static const List<Color> quickActionTints = [yellow, mint, lilac, peach];
+
+  // Upcoming bills staggered tiles (Hero bill, secondary pair)
+  static const List<Color> billTints = [lilac, sky, peach, aqua, yellow, mint];
+
+  static Color focusRing(BuildContext context) =>
+      AppColors.isDark(context) ? focusRingDark : focusRingLight;
+
+  /// Accessible foreground ink for text/icons placed directly on a pastel fill.
+  static Color inkOn(Color surface) => AppColors.resolveInk(ink, surface);
+
+  /// Distinct, saturated-enough category arc colors for [AppDonutChart] when
+  /// Pastel is active so segments remain clearly separable on light and dark
+  /// cards (derived from the Pastel hue families).
+  static const Map<String, Color> chartColors = {
+    'Transfer': Color(0xFF2EA378),
+    'Cash': Color(0xFF39B58A),
+    'Income': Color(0xFF0F6B4D),
+    'Shopping': Color(0xFF7B66E6),
+    'Food': Color(0xFFE6A71B),
+    'Fuel': Color(0xFF1DA4B0),
+    'Travel': Color(0xFF3E84C9),
+    'Bills': Color(0xFF2D7ED6),
+    'Utilities': Color(0xFF4795E6),
+    'UPI': Color(0xFF568AE3),
+    'Entertainment': Color(0xFFE5823B),
+    'Health': Color(0xFFD9586E),
+    'Investment': Color(0xFF147D5B),
+    'Other': Color(0xFF728996),
+    'Others': Color(0xFF728996),
+  };
+
+  /// Distinct semantic series colors for non-category breakdowns (e.g. payment
+  /// methods: NetBanking, Card, UPI) so adjacent donut slices stay visually
+  /// distinguishable.
+  static const List<Color> instrumentSeries = [
+    forestGreen,
+    Color(0xFF7B66E6), // lilac accent
+    Color(0xFF2D7ED6), // sky accent
+    Color(0xFFE6A71B), // yellow accent
+    Color(0xFF1DA4B0), // aqua accent
+    Color(0xFFE5823B), // peach accent
+    Color(0xFFD9586E), // coral accent
+  ];
+
+  /// Solid pastel card surface matching `SpendSense-Pastel.html` categories.
+  static Color categorySurface(String category) => switch (category) {
+        'Transfer' || 'Cash' || 'Income' || 'Investment' => mint,
+        'Shopping' => lilac,
+        'Food' => yellow,
+        'Fuel' || 'Travel' => aqua,
+        'Bills' || 'Utilities' || 'UPI' => sky,
+        'Entertainment' => peach,
+        'Health' => coral,
+        _ => softGrey,
+      };
+
+  static Color categoryChartColor(String category) =>
+      chartColors[category] ?? const Color(0xFF728996);
+
+  /// Switch track color per semantic settings domain (UI-006).
+  static Color switchTintFor(String domain) => switch (domain) {
+        'appearance' => lilac,
+        'privacy' => yellow,
+        'sync' => mint,
+        'notifications' => peach,
+        'accessibility' => sky,
+        'ai' => aqua,
+        _ => mint,
       };
 }

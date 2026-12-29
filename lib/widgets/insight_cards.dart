@@ -9,6 +9,9 @@ import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
 import '../utils/period_math.dart';
 import 'app_badge.dart';
+import 'app_compare_bars.dart';
+import 'app_donut_chart.dart';
+import 'app_rolling_number.dart';
 import 'category_spending_bars.dart';
 import 'glass_card.dart';
 
@@ -166,6 +169,18 @@ class _BreakdownCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           if (shares.isEmpty)
             Text('No spending this month yet.', style: AppText.body(context))
+          else if (AppColors.isPastelPalette)
+            AppDonutChart(
+              slices: [
+                for (final s in shares)
+                  DonutCategorySlice(
+                    label: s.category,
+                    amountMinor: s.amountMinor,
+                    color: AppPastel.categoryChartColor(s.category),
+                  ),
+              ],
+              totalLabel: 'This month',
+            )
           else
             CategorySpendingBars(
               totalsMinor: totals,
@@ -242,6 +257,28 @@ class _TrendCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final maxMinor =
         months.fold<int>(0, (m, e) => e.amountMinor > m ? e.amountMinor : m);
+    if (AppColors.isPastelPalette && months.isNotEmpty && maxMinor > 0) {
+      return AppCompareBars(
+        title: 'Spending trend · 6 months',
+        axisLabels: [for (final m in months) DateFormat('MMM').format(m.month)],
+        periods: [
+          CompareBarsPeriod(
+            id: '6m',
+            label: '6 months',
+            valuesMinor: [for (final m in months) m.amountMinor],
+            bucketLabels: [
+              for (final m in months)
+                DateFormat('MMMM yyyy').format(m.month) +
+                    (m.isPartial ? ' (in progress)' : ''),
+            ],
+          ),
+        ],
+        showComparisonOutlines: false,
+        biggestDayLabel: 'Peak month',
+        dailyAverageLabel: 'Monthly avg',
+        goodDirection: RollingDeltaDirection.down,
+      );
+    }
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -10,6 +10,9 @@ import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
 import '../widgets/animated_progress_bar.dart';
 import '../widgets/app_badge.dart';
+import '../widgets/app_donut_chart.dart';
+import '../widgets/app_expanding_search.dart';
+import '../widgets/app_rolling_number.dart';
 import '../widgets/app_states.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
@@ -23,8 +26,16 @@ import '../widgets/section_header.dart';import '../widgets/app_svg_icon.dart';
 /// reports only what the SMS parser and manual entries already record per
 /// transaction: the payment method, the issuing bank, and the account. Nothing
 /// here is a live balance and the screen says so.
-class CardsScreen extends StatelessWidget {
+class CardsScreen extends StatefulWidget {
   const CardsScreen({super.key});
+
+  @override
+  State<CardsScreen> createState() => _CardsScreenState();
+}
+
+class _CardsScreenState extends State<CardsScreen> {
+  String _searchQuery = '';
+  bool _searchExpanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -66,10 +77,27 @@ class CardsScreen extends StatelessWidget {
     // Canonical scope: the same rows and the same filter Home's cycle card
     // uses, so "Total spend" here reconciles with Home by construction rather
     // than by coincidence. See [TransactionProvider.spendingStatsForPeriod].
-    final byMethod =
+    final q = _searchQuery.trim().toLowerCase();
+    final allMethods =
         provider.spendingStatsForPeriod(period, (t) => t.paymentMethod);
-    final byBank = provider.spendingStatsForPeriod(period, (t) => t.bank);
-    final byAccount = provider.spendingStatsForPeriod(period, (t) => t.account);
+    final byMethod = q.isEmpty
+        ? allMethods
+        : Map.fromEntries(
+            allMethods.entries.where((e) => e.key.toLowerCase().contains(q)),
+          );
+    final rawBank = provider.spendingStatsForPeriod(period, (t) => t.bank);
+    final byBank = q.isEmpty
+        ? rawBank
+        : Map.fromEntries(
+            rawBank.entries.where((e) => e.key.toLowerCase().contains(q)),
+          );
+    final rawAccount =
+        provider.spendingStatsForPeriod(period, (t) => t.account);
+    final byAccount = q.isEmpty
+        ? rawAccount
+        : Map.fromEntries(
+            rawAccount.entries.where((e) => e.key.toLowerCase().contains(q)),
+          );
     final totalSpent = provider.spendingTotalForPeriod(period);
     final expenseCount = provider.expensesInPeriod(period).length;
     final periodLabel = _periodLabel(period);
@@ -92,7 +120,44 @@ class CardsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Payment instruments', style: AppText.h1(context)),
+                    SizedBox(
+                      height: 48,
+                      child: Stack(
+                        alignment: Alignment.centerRight,
+                        children: [
+                          Positioned.fill(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 56),
+                                child: AnimatedOpacity(
+                                  duration: const Duration(milliseconds: 160),
+                                  opacity: _searchExpanded ? 0 : 1,
+                                  child: IgnorePointer(
+                                    ignoring: _searchExpanded,
+                                    child: Text(
+                                      'Payment instruments',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppText.h1(context),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          AppExpandingSearch(
+                            query: _searchQuery,
+                            expanded: _searchExpanded,
+                            side: ExpandingSearchSide.end,
+                            placeholder: 'Filter cards…',
+                            onExpandedChanged: (v) =>
+                                setState(() => _searchExpanded = v),
+                            onChanged: (v) => setState(() => _searchQuery = v),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       'Where your money moved, grouped by how you paid',
@@ -102,7 +167,7 @@ class CardsScreen extends StatelessWidget {
                     PageEntrance(
                       child: _HeroSummary(
                         totalSpent: totalSpent,
-                        methodCount: byMethod.length,
+                        methodCount: allMethods.length,
                         transactionCount: expenseCount,
                         periodLabel: periodLabel,
                       ),
@@ -138,6 +203,29 @@ class CardsScreen extends StatelessWidget {
                     ),
                   )
                 else ...[
+                  if (AppColors.isPastelPalette && allMethods.length > 1) ...[
+                    PageEntrance(
+                      index: 1,
+                      child: GlassCard(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: AppDonutChart(
+                          slices: [
+                            for (final (i, entry) in allMethods.entries.indexed)
+                              if (entry.value.spent > 0)
+                                DonutCategorySlice(
+                                  label: entry.key,
+                                  amountMinor: entry.value.spent,
+                                  color: AppPastel.instrumentSeries[
+                                    i % AppPastel.instrumentSeries.length
+                                  ],
+                                ),
+                          ],
+                          totalLabel: 'By method',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                  ],
                   const PageEntrance(
                     index: 1,
                     child: SectionHeader(title: 'By payment method'),
@@ -223,10 +311,13 @@ class _HeroSummary extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              Formatters.currency.format(totalSpent),
-              maxLines: 1,
-              style: AppText.onGradient(size: 34, weight: FontWeight.w800),
+            child: AppRollingNumber(
+              value: totalSpent.toDouble(),
+              format: (v) => Formatters.currency.format(v),
+              color: AppColors.onHero(context),
+              semanticLabel: 'Total spend',
+              style: AppText.onGradient(size: 34, weight: FontWeight.w800)
+                  .copyWith(color: AppColors.onHero(context)),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),

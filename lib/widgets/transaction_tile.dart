@@ -62,13 +62,23 @@ class TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isExpense = transaction.type == TransactionType.expense;
-    final amountColor =
-        isExpense ? AppColors.expenseRed : AppColors.incomeGreen;
+    final isPastel = AppColors.isPastelPalette;
+    final amountColor = isPastel
+        ? (AppColors.isDark(context)
+            ? (isExpense ? const Color(0xFFFF9AA5) : AppPastel.mint)
+            : (isExpense ? AppPastel.negativeInk : AppPastel.positiveInk))
+        : (isExpense ? AppColors.expenseRed : AppColors.incomeGreen);
     final amountPrefix = isExpense ? '−' : '+';
     final catColor = CategoryStyle.color(transaction.category);
     final catSvg = CategoryStyle.svgFor(transaction.category);
-    final radius = BorderRadius.circular(AppRadius.md);
-    final bubble = dense ? 40.0 : 44.0;
+    final wellBg = isPastel
+        ? CategoryStyle.surfaceColor(transaction.category)
+        : AppColors.wash(context, catColor);
+    final wellInk = isPastel
+        ? CategoryStyle.inkOnSurface(transaction.category)
+        : AppColors.inkOnWash(context, catColor);
+    final radius = BorderRadius.circular(isPastel ? AppRadius.tile : AppRadius.md);
+    final bubble = dense ? 40.0 : (isPastel ? 42.0 : 44.0);
 
     final meta = <String>[
       transaction.category,
@@ -109,23 +119,20 @@ class TransactionTile extends StatelessWidget {
                   width: bubble,
                   height: bubble,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.wash(context, catColor),
+                    shape: isPastel ? BoxShape.rectangle : BoxShape.circle,
+                    borderRadius:
+                        isPastel ? BorderRadius.circular(AppRadius.well) : null,
+                    color: wellBg,
                   ),
                   child: catSvg != null
                       ? AppSvgIcon(
                           catSvg,
                           size: bubble * 0.46,
-                          // A same-hue glyph on its own wash collapses the
-                          // hue distance; the ink is resolved against the
-                          // real plate (SVG and Material share this rule).
-                          color: AppColors.inkOnWash(context, catColor),
+                          color: wellInk,
                         )
                       : AppGlyphIcon(
                           CategoryStyle.icon(transaction.category),
-                          // A same-hue glyph on its own wash collapses the hue
-                          // distance; the ink is resolved against the real plate.
-                          color: AppColors.inkOnWash(context, catColor),
+                          color: wellInk,
                           size: bubble * 0.44,
                         ),
                 ),

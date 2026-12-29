@@ -301,10 +301,10 @@ void main() {
 
       final theme = Theme.of(tester.element(find.byType(HomeScreen)));
       expect(theme.brightness, Brightness.dark);
-      // The default identity is Premium Blue, whose dark canvas is tinted on
+      // The default identity is Pastel × Liquid, whose dark canvas is tinted on
       // purpose; the legacy AMOLED palettes keep their #000000 canvas.
-      expect(AppColors.palette, AppPalette.premiumBlue);
-      expect(AppColors.darkBackground, AppPalette.premiumBlue.darkBackground);
+      expect(AppColors.palette, AppPalette.pastel);
+      expect(AppColors.darkBackground, AppPalette.pastel.darkBackground);
       expect(theme.scaffoldBackgroundColor, AppColors.darkBackground);
     });
 

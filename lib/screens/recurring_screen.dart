@@ -12,6 +12,8 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/app_badge.dart';
+import '../widgets/app_expanding_search.dart';
+import '../widgets/app_rolling_number.dart';
 import '../widgets/app_states.dart';
 import '../widgets/category_bubble.dart';
 import '../widgets/gradient_hero_card.dart';
@@ -20,22 +22,38 @@ import '../widgets/plan_editor.dart';
 import '../widgets/section_header.dart';import '../widgets/app_svg_icon.dart';
 
 
-class RecurringScreen extends StatelessWidget {
+class RecurringScreen extends StatefulWidget {
   const RecurringScreen({super.key});
+
+  @override
+  State<RecurringScreen> createState() => _RecurringScreenState();
+}
+
+class _RecurringScreenState extends State<RecurringScreen> {
+  String _searchQuery = '';
 
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<TransactionProvider>(context);
     final planner = context.watch<PlannerProvider>();
     final detector = RecurringDetectorService();
+    final q = _searchQuery.trim().toLowerCase();
     // Only obligations belong on this screen. A repeated grocery, restaurant
     // or fuel merchant is recurring spending, not a bill to plan.
-    final recurring = detector
+    final allRecurring = detector
         .detectRecurring(provider.transactions)
         .where((r) => r.transactions.any(BillClassifier.isBillLike))
         .toList();
+    final recurring = q.isEmpty
+        ? allRecurring
+        : allRecurring
+            .where((r) =>
+                r.merchant.toLowerCase().contains(q) ||
+                r.category.toLowerCase().contains(q))
+            .toList();
     final subscriptions = detector.findSubscriptions(recurring);
-    final monthlyCost = detector.getEstimatedMonthlyCostMinor(subscriptions);
+    final monthlyCost = detector.getEstimatedMonthlyCostMinor(
+        detector.findSubscriptions(allRecurring));
     final others = recurring.where((r) => !subscriptions.contains(r)).toList();
 
     return Scaffold(
@@ -55,7 +73,21 @@ class RecurringScreen extends StatelessWidget {
             AppSpacing.xxl,
           ),
           children: [
-            Text('Recurring', style: AppText.h1(context)),
+            Row(
+              children: [
+                Text('Recurring', style: AppText.h1(context)),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: AppExpandingSearch(
+                    query: _searchQuery,
+                    side: ExpandingSearchSide.end,
+                    placeholder: 'Search recurring…',
+                    resultCount: recurring.length,
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 4),
             Text('Subscriptions and repeating payments',
                 style: AppText.body(context)),
@@ -89,9 +121,16 @@ class RecurringScreen extends StatelessWidget {
                                 style: AppText.onGradient(
                                     size: 12, opacity: 0.85)),
                             const SizedBox(height: 4),
-                            Text(Formatters.currency.format(monthlyCost),
-                                style: AppText.onGradient(
-                                    size: 28, weight: FontWeight.w800)),
+                            AppRollingNumber(
+                              value: monthlyCost.toDouble(),
+                              format: (v) => Formatters.currency.format(v),
+                              color: AppColors.onHero(context),
+                              semanticLabel: 'Estimated monthly cost',
+                              style: AppText.onGradient(
+                                size: 28,
+                                weight: FontWeight.w800,
+                              ).copyWith(color: AppColors.onHero(context)),
+                            ),
                           ],
                         ),
                       ),

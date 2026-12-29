@@ -14,6 +14,7 @@ import '../widgets/animated_progress_bar.dart';
 import '../widgets/app_badge.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/app_page_route.dart';
+import '../widgets/app_rolling_number.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/glass_card.dart';
@@ -207,9 +208,10 @@ class InsightsScreen extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              Formatters.currency.format(metrics.currentTotal),
-              maxLines: 1,
+            child: AppRollingNumber(
+              value: metrics.currentTotal.toDouble(),
+              format: (v) => Formatters.currency.format(v),
+              semanticLabel: 'Monthly spending',
               style: AppText.amount(context, size: 32, weight: FontWeight.w800),
             ),
           ),
@@ -217,7 +219,9 @@ class InsightsScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: dark ? AppColors.darkSurfaceAlt : AppColors.surfaceMuted,
+              color: AppColors.isPastelPalette
+                  ? (dark ? AppPastel.darkSurfaceAlt : AppPastel.lightBg)
+                  : (dark ? AppColors.darkSurfaceAlt : AppColors.surfaceMuted),
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
@@ -226,8 +230,10 @@ class InsightsScreen extends StatelessWidget {
                   child: _cashFlowCell(
                     context,
                     label: 'Income',
-                    value: Formatters.currency.format(metrics.currentIncomeTotal),
-                    color: AppColors.incomeGreen,
+                    numericMinor: metrics.currentIncomeTotal,
+                    color: AppColors.isPastelPalette
+                        ? (dark ? AppPastel.mint : AppPastel.positiveInk)
+                        : AppColors.incomeGreen,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -235,10 +241,16 @@ class InsightsScreen extends StatelessWidget {
                   child: _cashFlowCell(
                     context,
                     label: 'Net flow',
-                    value: Formatters.currency.format(netMinor),
-                    color: netMinor >= 0
-                        ? AppColors.incomeGreen
-                        : AppColors.expenseRed,
+                    numericMinor: netMinor,
+                    color: AppColors.isPastelPalette
+                        ? (netMinor >= 0
+                            ? (dark ? AppPastel.mint : AppPastel.positiveInk)
+                            : (dark
+                                ? const Color(0xFFFF9AA5)
+                                : AppPastel.negativeInk))
+                        : (netMinor >= 0
+                            ? AppColors.incomeGreen
+                            : AppColors.expenseRed),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -292,7 +304,8 @@ class InsightsScreen extends StatelessWidget {
   Widget _cashFlowCell(
     BuildContext context, {
     required String label,
-    required String value,
+    String? value,
+    int? numericMinor,
     required Color color,
   }) =>
       Column(
@@ -300,16 +313,34 @@ class InsightsScreen extends StatelessWidget {
         children: [
           Text(label, style: AppText.caption(context)),
           const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              maxLines: 1,
-              style: AppText.weight(AppText.bodyStrong(context), FontWeight.w700)
-                  .copyWith(color: color),
+          if (numericMinor != null)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: AppRollingNumber(
+                value: numericMinor.toDouble(),
+                format: (v) => Formatters.currency.format(v),
+                announce: false,
+                size: RollingNumberSize.md,
+                style: AppText.amount(
+                  context,
+                  size: 13.5,
+                  weight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            )
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value ?? '—',
+                maxLines: 1,
+                style: AppText.weight(AppText.bodyStrong(context), FontWeight.w700)
+                    .copyWith(color: color),
+              ),
             ),
-          ),
         ],
       );
 
