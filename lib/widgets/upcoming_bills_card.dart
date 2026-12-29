@@ -3,11 +3,13 @@ import 'package:intl/intl.dart';
 
 import '../services/bill_detection_service.dart';
 import '../utils/app_colors.dart';
+import '../utils/app_icons.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/category_style.dart';
 import '../utils/formatters.dart';
 import 'app_badge.dart';
+import 'app_svg_icon.dart';
 import 'glass_card.dart';
 
 /// Compact dashboard card surfacing upcoming / overdue / due-soon bills
@@ -48,9 +50,9 @@ class UpcomingBillsCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: AppColors.wash(context, AppColors.brand),
               ),
-              child: Icon(
-                Icons.event_available_rounded,
-                size: 20,
+              child: AppSvgIcon(
+                AppIcons.calendar,
+                size: AppSpacing.wellGlyph,
                 color: AppColors.inkOnWash(context, AppColors.brand),
               ),
             ),
@@ -71,7 +73,7 @@ class UpcomingBillsCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Icon(
+            AppGlyphIcon(
               Icons.chevron_right_rounded,
               color: AppColors.textTertiary(context),
             ),
@@ -111,6 +113,7 @@ class _UpcomingBillRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = CategoryStyle.color(bill.category);
+    final svg = CategoryStyle.svgFor(bill.category);
     final tone = switch (bill.state) {
       BillState.paid => AppColors.incomeGreen,
       BillState.overdue => AppColors.expenseRed,
@@ -134,11 +137,17 @@ class _UpcomingBillRow extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: AppColors.wash(context, color),
               ),
-              child: Icon(
-                CategoryStyle.icon(bill.category),
-                size: 19,
-                color: AppColors.inkOnWash(context, color),
-              ),
+              child: svg != null
+                  ? AppSvgIcon(
+                      svg,
+                      size: AppSpacing.wellGlyph,
+                      color: AppColors.inkOnWash(context, color),
+                    )
+                  : AppGlyphIcon(
+                      CategoryStyle.icon(bill.category),
+                      size: 19,
+                      color: AppColors.inkOnWash(context, color),
+                    ),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(

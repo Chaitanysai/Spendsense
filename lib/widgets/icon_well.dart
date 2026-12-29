@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
+import 'app_svg_icon.dart';
 
 /// The one tinted plate every leading glyph sits on.
 ///
@@ -14,8 +15,13 @@ import '../utils/app_spacing.dart';
 ///
 /// [color] is a palette role (`AppColors.azure`, `brandBright`, …), not a fixed
 /// hue: it resolves per palette, so check the result in every theme.
+///
+/// UI-001: pass [svgAsset] (an `AppIcons` glyph) instead of [icon] to paint
+/// the bundled SVG family. The plate, size and ink resolution are identical;
+/// only the rasterizer changes.
 class IconWell extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final String? svgAsset;
   final Color color;
 
   /// Corner shape of the plate. Defaults to the squircle used by list rows;
@@ -24,10 +30,14 @@ class IconWell extends StatelessWidget {
 
   const IconWell({
     super.key,
-    required this.icon,
+    this.icon,
     required this.color,
     this.borderRadius,
-  });
+    this.svgAsset,
+  }) : assert(
+          icon != null || svgAsset != null,
+          'IconWell needs a Material icon or an SVG asset',
+        );
 
   /// The well's fill for the current theme. Exposed so a caller that also
   /// tints a neighbouring element matches the plate exactly.
@@ -64,6 +74,14 @@ class IconWell extends StatelessWidget {
     final dark = AppColors.isDark(context);
     final tint = plateTint(color, dark);
     final tinted = fill(tint, dark);
+    // Measure against the card the plate is composited onto. Dark mode
+    // used to measure against the LIGHT surface token, so the ink was
+    // chosen for a white card that never there.
+    final ink = AppColors.inkOn(tint, tinted, AppColors.glassBase(dark));
+    // UI-003: wells fed a Material [icon] paint its bundled-SVG equivalent
+    // where one exists (see `svgForMaterialIcon`); explicit [svgAsset] wins.
+    final mapped =
+        svgAsset == null && icon != null ? svgForMaterialIcon(icon!) : null;
     return Container(
       width: AppSpacing.wellSize,
       height: AppSpacing.wellSize,
@@ -71,14 +89,24 @@ class IconWell extends StatelessWidget {
         color: tinted,
         borderRadius: borderRadius ?? BorderRadius.circular(AppRadius.sm),
       ),
-      child: Icon(
-        icon,
-        size: AppSpacing.wellGlyph,
-        // Measure against the card the plate is composited onto. Dark mode
-        // used to measure against the LIGHT surface token, so the ink was
-        // chosen for a white card that was never there.
-        color: AppColors.inkOn(tint, tinted, AppColors.glassBase(dark)),
-      ),
+      child: svgAsset != null
+          ? AppSvgIcon(
+              svgAsset!,
+              size: AppSpacing.wellGlyph,
+              color: ink,
+            )
+          : mapped != null
+              ? AppSvgIcon(
+                  mapped.asset,
+                  size: AppSpacing.wellGlyph,
+                  color: ink,
+                  rotationDegrees: mapped.rotationDegrees,
+                )
+              : Icon(
+                  icon!,
+                  size: AppSpacing.wellGlyph,
+                  color: ink,
+                ),
     );
   }
 }

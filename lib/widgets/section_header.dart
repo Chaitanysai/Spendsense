@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
+import '../utils/app_icons.dart';
 import '../utils/app_text_styles.dart';
+import 'app_svg_icon.dart';
 import 'pressable.dart';
 
 /// Section header: a bold title with an optional trailing text action.
@@ -80,11 +82,23 @@ class SectionHeader extends StatelessWidget {
                         if (actionIcon != null) ...[
                           if (actionLabel != null)
                             const SizedBox(width: 2),
-                          Icon(
-                            actionIcon,
-                            size: 16,
-                            color: AppColors.brandInk(context),
-                          ),
+                          // UI-003: the ubiquitous trailing chevron paints
+                          // from the bundled SVG family; any other glyph
+                          // keeps its Material rendering (and test address).
+                          if (actionIcon == Icons.chevron_right_rounded ||
+                              actionIcon ==
+                                  Icons.keyboard_arrow_right_rounded)
+                            AppSvgIcon(
+                              AppIcons.cheveronRight,
+                              size: 16,
+                              color: AppColors.brandInk(context),
+                            )
+                          else
+                            AppGlyphIcon(
+                              actionIcon!,
+                              size: 16,
+                              color: AppColors.brandInk(context),
+                            ),
                         ],
                       ],
                     ),

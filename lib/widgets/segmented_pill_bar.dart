@@ -4,7 +4,8 @@ import '../services/sound_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
-import 'pressable.dart';
+import 'pressable.dart';import 'app_svg_icon.dart';
+
 
 class PillSegment<T> {
   final T value;
@@ -70,8 +71,8 @@ class SegmentedPillBar<T> extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (seg.icon != null) ...[
-                  Icon(
-                    seg.icon,
+                  AppGlyphIcon(
+                    seg.icon!,
                     size: 15,
                     color: isSelected
                         ? activeFg

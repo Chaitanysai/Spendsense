@@ -3,6 +3,12 @@ import 'package:flutter/material.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import 'app_svg_icon.dart';
+
+/// Badge glyphs paint via [AppGlyphIcon]: SVG family where an equivalent
+/// exists (directional/verification glyphs), Material otherwise.
+Widget _badgeGlyph(IconData icon, double size, Color color) =>
+    AppGlyphIcon(icon, size: size, color: color);
 
 /// Semantic pill badge with contrast-safe foreground resolved against its wash.
 class AppBadge extends StatelessWidget {
@@ -35,7 +41,7 @@ class AppBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: fontSize + 2, color: ink),
+            _badgeGlyph(icon!, fontSize + 2, ink),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -90,7 +96,7 @@ class TrendBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(resolvedIcon, size: 11, color: fg),
+            _badgeGlyph(resolvedIcon, 11, fg),
             const SizedBox(width: 3),
             Flexible(
               child: Text(

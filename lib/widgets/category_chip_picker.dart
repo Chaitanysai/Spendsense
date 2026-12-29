@@ -5,6 +5,7 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/category_style.dart';
+import 'app_svg_icon.dart';
 import 'pressable.dart';
 
 /// The one category picker: a chip [Wrap], shared by Add and Edit so the same
@@ -34,6 +35,7 @@ class CategoryChipPicker extends StatelessWidget {
       children: CategoryStyle.pickerCategories.map((c) {
         final isSelected = selected == c;
         final color = CategoryStyle.color(c);
+        final svg = CategoryStyle.svgFor(c);
         // The pill's fill at well strength; inkOn measures the glyph against
         // this real composite, exactly as it does for icon wells.
         final dark = AppColors.isDark(context);
@@ -71,11 +73,21 @@ class CategoryChipPicker extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    CategoryStyle.icon(c),
-                    size: 16,
-                    color: isSelected ? ink : AppColors.textSecondary(context),
-                  ),
+                  svg != null
+                      ? AppSvgIcon(
+                          svg,
+                          size: 16,
+                          color: isSelected
+                              ? ink
+                              : AppColors.textSecondary(context),
+                        )
+                      : AppGlyphIcon(
+                          CategoryStyle.icon(c),
+                          size: 16,
+                          color: isSelected
+                              ? ink
+                              : AppColors.textSecondary(context),
+                        ),
                   const SizedBox(width: AppSpacing.xs),
                   Text(
                     c,

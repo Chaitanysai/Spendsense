@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
+import '../utils/app_icons.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
 import 'animated_amount.dart';
 import 'animated_progress_bar.dart';
 import 'app_badge.dart';
+import 'app_svg_icon.dart';
 import 'gradient_hero_card.dart';
 import 'pressable.dart';
 
@@ -133,6 +135,7 @@ class CycleHero extends StatelessWidget {
           child: GradientHeroCard(
             padding: const EdgeInsets.all(AppSpacing.xl),
             radius: AppRadius.xl,
+            sheen: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -152,9 +155,9 @@ class CycleHero extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.calendar_today_rounded,
-                              size: 12,
+                            AppSvgIcon(
+                              AppIcons.calendar,
+                              size: AppSpacing.chipGlyph,
                               color: heroInk,
                             ),
                             const SizedBox(width: 6),
@@ -253,11 +256,13 @@ class CycleHero extends StatelessWidget {
                         child: SizedBox(
                           width: 44,
                           height: 44,
+                          // Intentionally Material: tests and assistive
+                          // expectations address this toggle by icon.
                           child: Icon(
                             visible
                                 ? Icons.visibility_outlined
                                 : Icons.visibility_off_outlined,
-                            size: 20,
+                            size: AppSpacing.heroGlyph,
                             color: mutedInk,
                           ),
                         ),
@@ -297,7 +302,7 @@ class CycleHero extends StatelessWidget {
                 if (ledgerError)
                   Row(
                     children: [
-                      Icon(Icons.gpp_maybe_rounded, size: 18, color: heroInk),
+                      AppGlyphIcon(Icons.gpp_maybe_rounded, size: 18, color: heroInk),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
@@ -322,7 +327,8 @@ class CycleHero extends StatelessWidget {
                           value: visible
                               ? Formatters.currency.format(incomeMinor)
                               : '••••',
-                          icon: Icons.north_east_rounded,
+                          svgAsset: AppIcons.arrowThickUp,
+                          rotationDegrees: 45,
                           iconColor: const Color(0xFF4ADE80),
                           labelColor: mutedInk,
                           valueColor: heroInk,
@@ -340,9 +346,9 @@ class CycleHero extends StatelessWidget {
                                         (budgetMinor - spentMinor).abs(),
                                       )
                                     : '••••',
-                                icon: budgetMinor - spentMinor >= 0
-                                    ? Icons.shield_outlined
-                                    : Icons.warning_amber_rounded,
+                                svgAsset: budgetMinor - spentMinor >= 0
+                                    ? AppIcons.shield
+                                    : AppIcons.exclamationSolid,
                                 iconColor: budgetMinor - spentMinor >= 0
                                     ? const Color(0xFF93C5FD)
                                     : const Color(0xFFFB7185),
@@ -352,7 +358,7 @@ class CycleHero extends StatelessWidget {
                             : _HeroMetricColumn(
                                 label: 'Top category',
                                 value: topCategory.isEmpty ? '—' : topCategory,
-                                icon: Icons.category_outlined,
+                                svgAsset: AppIcons.tag,
                                 iconColor: const Color(0xFF93C5FD),
                                 labelColor: mutedInk,
                                 valueColor: heroInk,
@@ -378,7 +384,11 @@ class CycleHero extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.add_rounded, size: 15, color: heroInk),
+                          AppSvgIcon(
+                            AppIcons.addSolid,
+                            size: AppSpacing.metricGlyph,
+                            color: heroInk,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             'Set a budget',
@@ -404,7 +414,8 @@ class CycleHero extends StatelessWidget {
 class _HeroMetricColumn extends StatelessWidget {
   final String label;
   final String value;
-  final IconData icon;
+  final String svgAsset;
+  final double rotationDegrees;
   final Color iconColor;
   final Color labelColor;
   final Color valueColor;
@@ -412,10 +423,11 @@ class _HeroMetricColumn extends StatelessWidget {
   const _HeroMetricColumn({
     required this.label,
     required this.value,
-    required this.icon,
+    required this.svgAsset,
     required this.iconColor,
     required this.labelColor,
     required this.valueColor,
+    this.rotationDegrees = 0,
   });
 
   @override
@@ -435,7 +447,12 @@ class _HeroMetricColumn extends StatelessWidget {
         const SizedBox(height: 3),
         Row(
           children: [
-            Icon(icon, size: 14, color: iconColor),
+            AppSvgIcon(
+              svgAsset,
+              size: AppSpacing.metricGlyph,
+              color: iconColor,
+              rotationDegrees: rotationDegrees,
+            ),
             const SizedBox(width: 4),
             Flexible(
               child: FittedBox(

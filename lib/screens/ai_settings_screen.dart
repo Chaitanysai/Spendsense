@@ -5,6 +5,7 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_svg_icon.dart';
 
 /// AI Provider Settings screen for runtime API key configuration.
 /// Keys are stored in platform-specific encrypted storage.
@@ -200,7 +201,7 @@ class _AISettingsScreenState extends State<AISettingsScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.shield_outlined,
+                        AppGlyphIcon(Icons.shield_outlined,
                             color: AppColors.brand, size: 20),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
@@ -321,7 +322,7 @@ class _AISettingsScreenState extends State<AISettingsScreen> {
                   const SizedBox(height: AppSpacing.xxl),
                   OutlinedButton.icon(
                     onPressed: _clearAllKeys,
-                    icon: const Icon(Icons.delete_sweep),
+                    icon: const AppGlyphIcon(Icons.delete_sweep),
                     label: const Text('Clear All Keys'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.danger,
@@ -371,7 +372,7 @@ class _AISettingsScreenState extends State<AISettingsScreen> {
             decoration: InputDecoration(
               hintText: 'Enter API key',
               suffixIcon: IconButton(
-                icon: const Icon(Icons.clear, size: 18),
+                icon: const AppGlyphIcon(Icons.clear, size: 18),
                 onPressed: () => controller.clear(),
               ),
             ),
@@ -381,14 +382,14 @@ class _AISettingsScreenState extends State<AISettingsScreen> {
             children: [
               ElevatedButton.icon(
                 onPressed: onSave,
-                icon: const Icon(Icons.save, size: 18),
+                icon: const AppGlyphIcon(Icons.save, size: 18),
                 label: const Text('Save'),
               ),
               const SizedBox(width: AppSpacing.sm),
               if (isConfigured)
                 TextButton.icon(
                   onPressed: onClear,
-                  icon: const Icon(Icons.delete, size: 18),
+                  icon: const AppGlyphIcon(Icons.delete, size: 18),
                   label: const Text('Clear'),
                   style:
                       TextButton.styleFrom(foregroundColor: AppColors.danger),

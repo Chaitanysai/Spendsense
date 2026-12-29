@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../utils/app_colors.dart';
 import '../../../utils/app_spacing.dart';
-import '../../../utils/app_text_styles.dart';
+import '../../../utils/app_text_styles.dart';import '../../../widgets/app_svg_icon.dart';
+
 
 enum AuthNoticeKind { error, success }
 
@@ -49,7 +50,7 @@ class AuthNotice extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: Icon(icon, size: 18, color: ink),
+              child: AppGlyphIcon(icon, size: 18, color: ink),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(

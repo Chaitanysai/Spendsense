@@ -4,6 +4,7 @@ import '../services/sound_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import 'app_svg_icon.dart';
 import 'pressable.dart';
 
 /// One action in the dashboard's quick-action grid.
@@ -12,10 +13,19 @@ class QuickAction {
   final IconData icon;
   final VoidCallback onTap;
 
+  /// Bundled SVG glyph (UI-001); when set it replaces [icon] in the well.
+  /// [icon] stays as the fallback for callers/tests that have not migrated.
+  final String? svgAsset;
+
+  /// Clockwise rotation for [svgAsset] glyphs (dock money arrows: 45).
+  final double rotationDegrees;
+
   const QuickAction({
     required this.label,
     required this.icon,
     required this.onTap,
+    this.svgAsset,
+    this.rotationDegrees = 0,
   });
 }
 
@@ -142,12 +152,20 @@ class QuickActionTile extends StatelessWidget {
                   ),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  action.icon,
-                  size: 19,
-                  // Measured against the plate it sits on, like every well.
-                  color: AppColors.brandWellInk(context),
-                ),
+                child: action.svgAsset != null
+                    ? AppSvgIcon(
+                        action.svgAsset!,
+                        size: AppSpacing.wellGlyph,
+                        // Measured against the plate it sits on, like every well.
+                        color: AppColors.brandWellInk(context),
+                        rotationDegrees: action.rotationDegrees,
+                      )
+                    : Icon(
+                        action.icon,
+                        size: 19,
+                        // Measured against the plate it sits on, like every well.
+                        color: AppColors.brandWellInk(context),
+                      ),
               ),
               const SizedBox(height: AppSpacing.sm),
               // The label always reserves exactly two lines, so a label that

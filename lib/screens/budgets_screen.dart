@@ -21,6 +21,7 @@ import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/page_entry.dart';
 import '../widgets/section_header.dart';
+import '../widgets/app_svg_icon.dart';
 
 /// Overall and per-category budgets for the current salary cycle.
 ///
@@ -211,7 +212,7 @@ class BudgetsScreen extends StatelessWidget {
                 const Text('Every category already has a budget.'),
               for (final n in names)
                 ListTile(
-                  leading: Icon(CategoryStyle.icon(n),
+                  leading: AppGlyphIcon(CategoryStyle.icon(n),
                       color: CategoryStyle.color(n)),
                   title: Text(n),
                   onTap: () => Navigator.pop(ctx, n),
@@ -272,7 +273,7 @@ class _Notice extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, color: tone),
+          AppGlyphIcon(icon, color: tone),
           const SizedBox(width: AppSpacing.md),
           Expanded(child: Text(text, style: AppText.body(context))),
         ],
@@ -338,6 +339,7 @@ class _OverallBudgetHero extends StatelessWidget {
 
     return GradientHeroCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
+      sheen: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -350,7 +352,7 @@ class _OverallBudgetHero extends StatelessWidget {
                   color: AppColors.heroChipFill(context),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: Icon(
+                child: AppGlyphIcon(
                   Icons.savings_rounded,
                   size: 18,
                   color: AppColors.onHero(context),
@@ -473,7 +475,7 @@ class _BudgetRow extends StatelessWidget {
                   color: AppColors.wash(context, color),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: Icon(
+                child: AppGlyphIcon(
                   icon,
                   color: AppColors.inkOnWash(context, color),
                   size: 19,
@@ -513,7 +515,7 @@ class _BudgetRow extends StatelessWidget {
                 IconButton(
                   tooltip: 'Remove $name budget',
                   onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  icon: const AppGlyphIcon(Icons.delete_outline_rounded, size: 18),
                 ),
             ],
           ),

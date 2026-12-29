@@ -8,7 +8,8 @@ import '../utils/app_text_styles.dart';
 import '../utils/app_typography.dart';
 import '../widgets/app_background.dart';
 import '../widgets/glass_card.dart';
-import '../widgets/section_header.dart';
+import '../widgets/section_header.dart';import '../widgets/app_svg_icon.dart';
+
 
 /// Settings → Appearance → Font style.
 ///
@@ -192,7 +193,7 @@ class _PresetCard extends StatelessWidget {
                       padding: const EdgeInsets.only(right: AppSpacing.sm),
                       child: Text('CURRENT', style: AppText.overline(context)),
                     ),
-                  Icon(
+                  AppGlyphIcon(
                     selected
                         ? Icons.check_circle_rounded
                         : Icons.circle_outlined,

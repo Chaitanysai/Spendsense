@@ -14,7 +14,8 @@ import '../widgets/app_states.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/page_entry.dart';
-import '../widgets/section_header.dart';
+import '../widgets/section_header.dart';import '../widgets/app_svg_icon.dart';
+
 
 /// Payment-instrument roll-ups.
 ///
@@ -205,6 +206,7 @@ class _HeroSummary extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.xxl),
       gradient: AppColors.heroSurfaceGradient(context),
       glow: false,
+      sheen: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -263,7 +265,7 @@ class _HeroStat extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.circle,
+        AppGlyphIcon(Icons.circle,
             size: 6, color: AppColors.onHero(context, alpha: 0.7)),
         const SizedBox(width: 6),
         Flexible(
@@ -372,7 +374,7 @@ class _InstrumentRow extends StatelessWidget {
             color: AppColors.wash(context, color),
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
-          child: Icon(
+          child: AppGlyphIcon(
             icon,
             size: 20,
             color: AppColors.inkOnWash(context, color),
@@ -446,7 +448,7 @@ class _SourceNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline_rounded,
+          AppGlyphIcon(Icons.info_outline_rounded,
               size: 17, color: AppColors.textSecondary(context)),
           const SizedBox(width: AppSpacing.md),
           Expanded(

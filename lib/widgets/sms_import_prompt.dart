@@ -10,7 +10,8 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import 'app_button.dart';
 import 'pressable.dart';
-import 'sound_scope.dart';
+import 'sound_scope.dart';import 'app_svg_icon.dart';
+
 
 class SmsImportPrompt {
   static Future<void> show(BuildContext context) {
@@ -85,7 +86,7 @@ class _SmsImportPromptSheetState extends State<_SmsImportPromptSheet> {
                       gradient: AppColors.brandGradient,
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
-                    child: const Icon(Icons.sms_rounded,
+                    child: const AppGlyphIcon(Icons.sms_rounded,
                         color: Colors.white, size: 22),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -120,7 +121,7 @@ class _SmsImportPromptSheetState extends State<_SmsImportPromptSheet> {
                           color: AppColors.brand.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
-                        child: Icon(Icons.calendar_month_rounded,
+                        child: AppGlyphIcon(Icons.calendar_month_rounded,
                             color: AppColors.brand),
                       ),
                       const SizedBox(width: AppSpacing.md),

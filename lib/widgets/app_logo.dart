@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../utils/app_colors.dart';
+import '../utils/app_colors.dart';import 'app_svg_icon.dart';
+
 
 class AppLogo extends StatelessWidget {
   final double size;
@@ -51,7 +52,7 @@ class AppLogo extends StatelessWidget {
                   gradient: AppColors.brandGradient,
                   borderRadius: BorderRadius.circular(size * 0.3),
                 ),
-                child: Icon(
+                child: AppGlyphIcon(
                   Icons.auto_graph_rounded,
                   color: Colors.white,
                   size: size * 0.46,

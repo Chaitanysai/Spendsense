@@ -12,7 +12,8 @@ import '../widgets/app_background.dart';
 import '../widgets/app_button.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/icon_well.dart';
-import '../widgets/page_entry.dart';
+import '../widgets/page_entry.dart';import '../widgets/app_svg_icon.dart';
+
 
 /// Voice payment flow: collects and confirms who, how much and which UPI ID,
 /// then hands a `upi://pay` intent to a UPI app.
@@ -308,7 +309,7 @@ class _CommandCard extends StatelessWidget {
             onSubmitted: (_) => onSubmit(),
             decoration: const InputDecoration(
               hintText: 'e.g. send 500 to Rahul',
-              prefixIcon: Icon(Icons.record_voice_over_outlined),
+              prefixIcon: AppGlyphIcon(Icons.record_voice_over_outlined),
             ),
           ),
           if (c.command.isNotEmpty && !busy) ...[
@@ -455,7 +456,7 @@ class _ContactList extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded),
+                  const AppGlyphIcon(Icons.chevron_right_rounded),
                 ],
               ),
             ),
@@ -703,7 +704,7 @@ class _UpiStatusChip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: ink),
+          AppGlyphIcon(icon, size: 18, color: ink),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(

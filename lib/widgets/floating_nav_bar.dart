@@ -1,15 +1,24 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
 import '../utils/app_colors.dart';
+import '../utils/app_effects.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import 'app_svg_icon.dart';
 import 'pressable.dart';
 
 class NavItem {
   final IconData icon;
   final String label;
-  const NavItem(this.icon, this.label);
+
+  /// Bundled SVG glyph (UI-001); when set it replaces [icon] in the slot.
+  /// [icon] stays as the fallback for callers/tests that have not migrated.
+  final String? svgAsset;
+
+  const NavItem(this.icon, this.label, {this.svgAsset});
 }
 
 /// Floating glass navigation bar with one spring-driven selected pill.
@@ -123,6 +132,12 @@ class _FloatingNavBarState extends State<FloatingNavBar>
     final dark = AppColors.isDark(context);
     final borderRadius = BorderRadius.circular(AppRadius.pill);
 
+    // UI-001 glass: one real backdrop blur on the bar, which floats over
+    // scrolling content and therefore has something to refract. Dropped
+    // entirely when transparency is reduced or the platform requests high
+    // contrast — the fill then returns to the previous opaque surface.
+    final glass = !AppEffectsScope.isReduced(context);
+
     // The shadow sits outside the clip so it is not cut off; the blur, fill,
     // hairline and lit edge all live inside it.
     return SafeArea(
@@ -143,15 +158,30 @@ class _FloatingNavBarState extends State<FloatingNavBar>
             borderRadius: borderRadius,
             child: Stack(
               children: [
+                if (glass)
+                  Positioned.fill(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(
+                        sigmaX: AppColors.glassBlurSigma,
+                        sigmaY: AppColors.glassBlurSigma,
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xs,
                     vertical: AppSpacing.sm,
                   ),
                   decoration: BoxDecoration(
-                    color: dark
-                        ? AppColors.darkSurfaceAlt
-                        : AppColors.surfaceColor(context),
+                    // Glass on (UI-001): the published translucent nav fill
+                    // over the blurred backdrop. Reduced transparency /
+                    // high contrast keep the previous opaque surface.
+                    color: glass
+                        ? AppColors.navFill(context)
+                        : dark
+                            ? AppColors.darkSurfaceAlt
+                            : AppColors.surfaceColor(context),
                     borderRadius: borderRadius,
                     border: Border.all(
                       color: AppColors.border(context),
@@ -275,11 +305,17 @@ class _NavSlot extends StatelessWidget {
                   SizedBox(
                     height: iconBoxHeight,
                     child: Center(
-                      child: Icon(
-                        item.icon,
-                        size: 21,
-                        color: selected ? selectedColor : idleColor,
-                      ),
+                      child: item.svgAsset != null
+                          ? AppSvgIcon(
+                              item.svgAsset!,
+                              size: AppSpacing.navGlyph,
+                              color: selected ? selectedColor : idleColor,
+                            )
+                          : Icon(
+                              item.icon,
+                              size: AppSpacing.navGlyph,
+                              color: selected ? selectedColor : idleColor,
+                            ),
                     ),
                   ),
                   const SizedBox(height: 3),

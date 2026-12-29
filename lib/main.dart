@@ -26,9 +26,12 @@ import 'screens/insights_screen.dart';
 import 'screens/cards_screen.dart';
 
 import 'utils/app_colors.dart';
+import 'utils/app_effects.dart';
+import 'utils/app_icons.dart';
 import 'utils/app_spacing.dart';
 import 'utils/app_typography.dart';
 import 'widgets/app_background.dart';
+import 'widgets/app_svg_icon.dart';
 import 'widgets/fade_indexed_stack.dart';
 import 'widgets/floating_nav_bar.dart';
 import 'widgets/page_entry.dart';
@@ -143,7 +146,12 @@ class SpendSenseApp extends StatelessWidget {
           // under the whole navigator fixes every screen.
           builder: (context, child) => ColoredBox(
             color: AppColors.scaffold(context),
-            child: _withUserTextScale(context, child, theme.fontScale),
+            // UI-001: publish the reduce-transparency preference once, above
+            // the navigator, so glass surfaces can fall back centrally.
+            child: AppEffectsScope(
+              reduceTransparency: theme.reduceTransparency,
+              child: _withUserTextScale(context, child, theme.fontScale),
+            ),
           ),
           // Lets a page replay its entrance when a route pushed above it is
           // popped back to. Without this observer the page state survives but
@@ -489,11 +497,11 @@ class _MainNavigationShellState extends State<MainNavigationShell>
   }
 
   static const List<NavItem> _navItems = [
-    NavItem(Icons.home_rounded, 'HOME'),
-    NavItem(Icons.event_note_rounded, 'BILLS'),
-    NavItem(Icons.insights_rounded, 'INSIGHTS'),
-    NavItem(Icons.credit_card_rounded, 'CARDS'),
-    NavItem(Icons.settings_rounded, 'SETTINGS'),
+    NavItem(Icons.home_rounded, 'HOME', svgAsset: AppIcons.home),
+    NavItem(Icons.event_note_rounded, 'BILLS', svgAsset: AppIcons.calendar),
+    NavItem(Icons.insights_rounded, 'INSIGHTS', svgAsset: AppIcons.chartBar),
+    NavItem(Icons.credit_card_rounded, 'CARDS', svgAsset: AppIcons.creditCard),
+    NavItem(Icons.settings_rounded, 'SETTINGS', svgAsset: AppIcons.cog),
   ];
 
   final List<Widget> _screens = const [
@@ -612,10 +620,10 @@ class _AddFab extends StatelessWidget {
             ),
           ),
           tooltip: 'Add transaction',
-          child: Icon(
-            Icons.add_rounded,
-            color: ink,
+          child: AppSvgIcon(
+            AppIcons.addSolid,
             size: 28,
+            color: ink,
           ),
         ),
       ),

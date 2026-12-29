@@ -5,7 +5,8 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import 'pressable.dart';
-import 'sound_scope.dart';
+import 'sound_scope.dart';import 'app_svg_icon.dart';
+
 
 /// Primary action button — solid high-contrast fill, press feedback and
 /// an inline loading state. Uses a real [Material] + [InkWell] for accessibility.
@@ -77,7 +78,7 @@ class AppPrimaryButton extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (icon != null) ...[
-                            Icon(icon, color: Colors.white, size: 20),
+                            AppGlyphIcon(icon!, color: Colors.white, size: 20),
                             const SizedBox(width: AppSpacing.sm),
                           ],
                           Flexible(
@@ -153,7 +154,7 @@ class AppGhostButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, color: AppColors.brandInk(context), size: 18),
+                    AppGlyphIcon(icon!, color: AppColors.brandInk(context), size: 18),
                     const SizedBox(width: AppSpacing.sm),
                   ],
                   Text(

@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import '../utils/app_icons.dart';
 import '../utils/category_style.dart';
 import '../utils/formatters.dart';
 import 'animated_progress_bar.dart';
+import 'app_svg_icon.dart';
 
 /// Proportional category spending, as one composition plus ranked rows.
 ///
@@ -293,6 +295,7 @@ class _CategoryBarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = CategoryStyle.color(category);
+    final svg = CategoryStyle.svgFor(category);
     final percent = (share * 100).round();
     final dark = AppColors.isDark(context);
 
@@ -321,7 +324,9 @@ class _CategoryBarRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(CategoryStyle.icon(category), size: 15, color: color),
+              svg != null
+                  ? AppSvgIcon(svg, size: 15, color: color)
+                  : AppGlyphIcon(CategoryStyle.icon(category), size: 15, color: color),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 flex: 3,
@@ -411,7 +416,7 @@ class _EmptyBars extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Row(
         children: [
-          Icon(Icons.pie_chart_outline_rounded,
+          AppSvgIcon(AppIcons.chartPie,
               size: 18, color: AppColors.textTertiary(context)),
           const SizedBox(width: AppSpacing.sm),
           Flexible(

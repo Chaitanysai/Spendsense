@@ -9,6 +9,7 @@ import '../utils/category_style.dart';
 import '../utils/formatters.dart';
 import '../screens/transaction_details_screen.dart';
 import 'app_page_route.dart';
+import 'app_svg_icon.dart';
 import 'pressable.dart';
 
 /// A mark for transactions that did *not* arrive from the phone's SMS inbox.
@@ -65,6 +66,7 @@ class TransactionTile extends StatelessWidget {
         isExpense ? AppColors.expenseRed : AppColors.incomeGreen;
     final amountPrefix = isExpense ? '−' : '+';
     final catColor = CategoryStyle.color(transaction.category);
+    final catSvg = CategoryStyle.svgFor(transaction.category);
     final radius = BorderRadius.circular(AppRadius.md);
     final bubble = dense ? 40.0 : 44.0;
 
@@ -110,13 +112,22 @@ class TransactionTile extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: AppColors.wash(context, catColor),
                   ),
-                  child: Icon(
-                    CategoryStyle.icon(transaction.category),
-                    // A same-hue glyph on its own wash collapses the hue
-                    // distance; the ink is resolved against the real plate.
-                    color: AppColors.inkOnWash(context, catColor),
-                    size: bubble * 0.44,
-                  ),
+                  child: catSvg != null
+                      ? AppSvgIcon(
+                          catSvg,
+                          size: bubble * 0.46,
+                          // A same-hue glyph on its own wash collapses the
+                          // hue distance; the ink is resolved against the
+                          // real plate (SVG and Material share this rule).
+                          color: AppColors.inkOnWash(context, catColor),
+                        )
+                      : AppGlyphIcon(
+                          CategoryStyle.icon(transaction.category),
+                          // A same-hue glyph on its own wash collapses the hue
+                          // distance; the ink is resolved against the real plate.
+                          color: AppColors.inkOnWash(context, catColor),
+                          size: bubble * 0.44,
+                        ),
                 ),
                 const SizedBox(width: AppSpacing.md),
 
@@ -239,6 +250,8 @@ class _MetaLine extends StatelessWidget {
     }
     return Row(
       children: [
+        // Deliberately plain Icon: source glyphs are test-addressed
+        // (transaction_source_glyph_test) and stay Material (UI-003).
         Icon(
           icon,
           size: dense ? 11 : 12,

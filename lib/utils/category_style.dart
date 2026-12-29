@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_icons.dart';
 
 /// Single source of truth for category presentation.
 ///
@@ -52,6 +53,29 @@ class CategoryStyle {
 
   static IconData icon(String category) =>
       _icons[category] ?? Icons.account_balance_wallet_rounded;
+
+  /// Bundled SVG glyph for [category] in the UI-001 family, or null where
+  /// the collection has no honest equivalent (unknown categories keep the
+  /// Material fallback from [icon]). Ink still resolves through
+  /// `AppColors` at the call site, against the wash the glyph sits on.
+  static String? svgFor(String category) => _svgIcons[category];
+
+  static const Map<String, String> _svgIcons = {
+    'Food': AppIcons.coffee,
+    'Shopping': AppIcons.shoppingCart,
+    'Fuel': AppIcons.locationGasStation,
+    'Travel': AppIcons.travelCar,
+    'Bills': AppIcons.document,
+    'Transfer': AppIcons.swap,
+    'Cash': AppIcons.currencyDollar,
+    'Entertainment': AppIcons.film,
+    'Health': AppIcons.heart,
+    'Investment': AppIcons.chartPie,
+    'UPI': AppIcons.mobileDevices,
+    'Income': AppIcons.wallet,
+    'Other': AppIcons.tag,
+    'Others': AppIcons.tag,
+  };
 
   static Color color(String category) {
     final base = _colors[category] ?? AppColors.brandBright;

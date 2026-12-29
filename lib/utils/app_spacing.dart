@@ -35,6 +35,13 @@ class AppSpacing {
   static const double wellGlyph = 20;
   static const double wellTouchTarget = 48;
 
+  /// Glyph sizes outside wells (UI-001), so a bare literal at a call site
+  /// cannot drift from the surface that owns the metric.
+  static const double navGlyph = 21;
+  static const double heroGlyph = 20;
+  static const double metricGlyph = 14;
+  static const double chipGlyph = 12;
+
   /// Quick-action tiles: shared metrics so every tile is identical.
   static const double tileGap = sm;
   static const double tileMinHeight = 88;

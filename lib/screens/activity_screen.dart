@@ -21,6 +21,7 @@ import '../widgets/page_entry.dart';
 import '../widgets/pressable.dart';
 import '../widgets/segmented_pill_bar.dart';
 import '../widgets/sms_import_prompt.dart';
+import '../widgets/app_svg_icon.dart';
 
 // ─── Date filter presets ───────────────────────────────────────────────────
 enum _DatePreset { today, thisWeek, thisMonth, last3Months, custom }
@@ -235,7 +236,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                         controller: _searchController,
                         onChanged: (v) => setState(() => _searchQuery = v),
                         decoration: InputDecoration(
-                          icon: Icon(Icons.search_rounded,
+                          icon: AppGlyphIcon(Icons.search_rounded,
                               color: AppColors.textTertiary(context)),
                           hintText: 'Search merchant, category, amount…',
                           border: InputBorder.none,
@@ -507,7 +508,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         ),
         child: Row(
           children: [
-            Icon(icon,
+            AppGlyphIcon(icon,
                 size: 15,
                 color: active
                     ? AppColors.brandInk(context)
@@ -525,7 +526,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
             ),
             if (trailing != null) ...[
               const SizedBox(width: 4),
-              Icon(trailing,
+              AppGlyphIcon(trailing,
                   size: 15,
                   color: active
                       ? AppColors.brandInk(context)
@@ -1000,7 +1001,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
               color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
-            child: Icon(icon, size: 20, color: color),
+            child: AppGlyphIcon(icon, size: 20, color: color),
           ),
           title: Text(title,
               style: AppText.title(context).copyWith(
@@ -1009,7 +1010,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
               ? Text(subtitle, style: AppText.caption(context))
               : null,
           trailing:
-              selected ? Icon(Icons.check_circle_rounded, color: color) : null,
+              selected ? AppGlyphIcon(Icons.check_circle_rounded, color: color) : null,
           onTap: null,
         ),
       ),
@@ -1065,13 +1066,13 @@ class _ActivityScreenState extends State<ActivityScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 13, color: AppColors.brandInk(context)),
+              AppGlyphIcon(icon, size: 13, color: AppColors.brandInk(context)),
               const SizedBox(width: 6),
               Text(label,
                   style: AppText.label(context).copyWith(
                       fontSize: 12, color: AppColors.textPrimary(context))),
               const SizedBox(width: 6),
-              Icon(Icons.close_rounded,
+              AppGlyphIcon(Icons.close_rounded,
                   size: 15, color: AppColors.textTertiary(context)),
             ],
           ),

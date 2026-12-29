@@ -8,7 +8,8 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/app_background.dart';
-import '../widgets/glass_card.dart';
+import '../widgets/glass_card.dart';import '../widgets/app_svg_icon.dart';
+
 
 class AssistantPrivacyScreen extends StatefulWidget {
   final AssistantController? controller;
@@ -151,7 +152,7 @@ class _AssistantPrivacyScreenState extends State<AssistantPrivacyScreen> {
                       children: [
                         Row(
                           children: [
-                            Icon(
+                            AppGlyphIcon(
                               _configured
                                   ? Icons.cloud_done_rounded
                                   : Icons.cloud_off_rounded,
@@ -256,7 +257,7 @@ class _AssistantPrivacyScreenState extends State<AssistantPrivacyScreen> {
                         OutlinedButton.icon(
                           onPressed: _clearingAudit ? null : _clearAudit,
                           icon:
-                              const Icon(Icons.delete_sweep_outlined, size: 18),
+                              const AppGlyphIcon(Icons.delete_sweep_outlined, size: 18),
                           label: Text(_clearingAudit
                               ? 'Clearing…'
                               : 'Clear encrypted assistant audit trail'),
@@ -294,7 +295,7 @@ class _BulletCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 20),
+          AppGlyphIcon(icon, color: color, size: 20),
           const SizedBox(height: AppSpacing.sm),
           for (final item in items)
             Padding(

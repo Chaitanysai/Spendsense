@@ -21,6 +21,7 @@ import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/segmented_pill_bar.dart';
+import '../widgets/app_svg_icon.dart';
 
 enum _SummaryPeriod { thisCycle, lastCycle, thisMonth }
 
@@ -104,6 +105,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
               Text(label(range), style: AppText.body(context)),
               const SizedBox(height: AppSpacing.lg),
               GradientHeroCard(
+                sheen: true,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -145,7 +147,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                                   const EdgeInsets.only(bottom: AppSpacing.sm),
                               child: Row(
                                 children: [
-                                  Icon(CategoryStyle.icon(c.category),
+                                  AppGlyphIcon(CategoryStyle.icon(c.category),
                                       size: 16,
                                       color: CategoryStyle.color(c.category)),
                                   const SizedBox(width: AppSpacing.sm),
@@ -198,7 +200,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
               const SizedBox(height: AppSpacing.xl),
               FilledButton.icon(
                 onPressed: () => _save(context, summary),
-                icon: const Icon(Icons.save_alt_rounded),
+                icon: const AppGlyphIcon(Icons.save_alt_rounded),
                 label: const Text('Save summary to this device'),
               ),
               const SizedBox(height: AppSpacing.sm),

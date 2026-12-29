@@ -7,7 +7,8 @@ import '../utils/app_text_styles.dart';
 import '../widgets/app_background.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/section_header.dart';
-import '../widgets/sound_scope.dart';
+import '../widgets/sound_scope.dart';import '../widgets/app_svg_icon.dart';
+
 
 /// Settings → Sound effects.
 ///
@@ -90,7 +91,7 @@ class SoundSettingsScreen extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline_rounded,
+                    AppGlyphIcon(Icons.info_outline_rounded,
                         size: 18, color: AppColors.textTertiary(context)),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
@@ -156,7 +157,7 @@ class _SoundSwitch extends StatelessWidget {
             color: AppColors.brand.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
-          child: Icon(icon, size: 19, color: AppColors.brand),
+          child: AppGlyphIcon(icon, size: 19, color: AppColors.brand),
         ),
         title: Text(
           title,

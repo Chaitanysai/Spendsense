@@ -18,7 +18,8 @@ import '../widgets/app_sheet.dart';
 import '../widgets/category_chip_picker.dart';
 import '../widgets/pressable.dart';
 import '../widgets/sound_scope.dart';
-import '../widgets/transaction_type_toggle.dart';
+import '../widgets/transaction_type_toggle.dart';import '../widgets/app_svg_icon.dart';
+
 
 /// Presents the shared transaction form as a modal sheet.
 Future<void> showAddTransactionSheet(
@@ -246,7 +247,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     hintText: 'e.g. Swiggy, Uber, Reliance',
-                    prefixIcon: Icon(Icons.storefront_outlined),
+                    prefixIcon: AppGlyphIcon(Icons.storefront_outlined),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -264,7 +265,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       null,
                   decoration: const InputDecoration(
                     hintText: 'Optional note or memo',
-                    prefixIcon: Icon(Icons.notes_rounded),
+                    prefixIcon: AppGlyphIcon(Icons.notes_rounded),
                   ),
                 ),
                 if (!_isIncome) ...[
@@ -439,7 +440,7 @@ class _BudgetAlertBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 17, color: ink),
+          AppGlyphIcon(Icons.info_outline_rounded, size: 17, color: ink),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
@@ -467,7 +468,7 @@ class _BudgetAlertBanner extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.sm),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.xs),
-              child: Icon(
+              child: AppGlyphIcon(
                 Icons.close_rounded,
                 size: 16,
                 color: AppColors.textSecondary(context),
@@ -514,7 +515,7 @@ class _MetaSelectorPill extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(icon, size: 17, color: iconColor),
+              AppGlyphIcon(icon, size: 17, color: iconColor),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
@@ -529,8 +530,8 @@ class _MetaSelectorPill extends StatelessWidget {
               ),
               if (trailingIcon != null) ...[
                 const SizedBox(width: 2),
-                Icon(
-                  trailingIcon,
+                AppGlyphIcon(
+                  trailingIcon!,
                   size: 18,
                   color: AppColors.textTertiary(context),
                 ),
