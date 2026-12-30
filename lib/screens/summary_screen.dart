@@ -73,6 +73,16 @@ class _SummaryScreenState extends State<SummaryScreen> {
       categoryBudgets: planner.categoryBudgets,
     );
 
+    final topSum =
+        summary.topCategories.fold<int>(0, (sum, c) => sum + c.amountMinor);
+    final hasMoreCategories = topSum < summary.expenseMinor;
+    final topLabel = summary.topCategories.length == 1
+        ? 'Top category'
+        : 'Top ${summary.topCategories.length} categories';
+    final donutTotalLabel = summary.topCategories.length == 1
+        ? 'Top category'
+        : 'Top ${summary.topCategories.length} total';
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Financial summary')),
@@ -132,7 +142,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
                     const SizedBox(height: AppSpacing.md),
                     Divider(
                         height: 1,
-                        color: AppColors.onHero(context).withValues(alpha: 0.2)),
+                        color:
+                            AppColors.onHero(context).withValues(alpha: 0.2)),
                     const SizedBox(height: AppSpacing.md),
                     _heroRow(context, 'Income', summary.incomeMinor),
                     _heroRow(context, 'Spent', summary.expenseMinor),
@@ -142,22 +153,41 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              const SectionHeader(title: 'Top categories'),
+              SectionHeader(
+                title:
+                    summary.topCategories.isEmpty ? 'Top categories' : topLabel,
+              ),
               GlassCard(
                 child: summary.topCategories.isEmpty
                     ? Text('No spending in this period.',
                         style: AppText.body(context))
                     : AppColors.isPastelPalette
-                        ? AppDonutChart(
-                            slices: [
-                              for (final c in summary.topCategories)
-                                DonutCategorySlice(
-                                  label: c.category,
-                                  amountMinor: c.amountMinor,
-                                  color: AppPastel.categoryChartColor(c.category),
+                        ? Column(
+                            children: [
+                              AppDonutChart(
+                                slices: [
+                                  for (final c in summary.topCategories)
+                                    DonutCategorySlice(
+                                      label: c.category,
+                                      amountMinor: c.amountMinor,
+                                      color: AppPastel.categoryChartColor(
+                                          c.category),
+                                    ),
+                                ],
+                                totalLabel: donutTotalLabel,
+                              ),
+                              if (hasMoreCategories) ...[
+                                const SizedBox(height: AppSpacing.sm),
+                                Text(
+                                  '${Formatters.currency.format(topSum)} of '
+                                  '${Formatters.currency.format(summary.expenseMinor)} total spent '
+                                  '(${Formatters.currency.format(summary.expenseMinor - topSum)} other). '
+                                  'Percentages show share of top ${summary.topCategories.length}.',
+                                  style: AppText.caption(context),
+                                  textAlign: TextAlign.center,
                                 ),
+                              ],
                             ],
-                            totalLabel: 'Spent',
                           )
                         : Column(
                             children: [
@@ -249,8 +279,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
         children: [
           Expanded(
               child: Text(label,
-                  style: AppText.onGradient(size: 13)
-                      .copyWith(color: AppColors.onHero(context, alpha: 0.82)))),
+                  style: AppText.onGradient(size: 13).copyWith(
+                      color: AppColors.onHero(context, alpha: 0.82)))),
           Text(
             isMoney ? Formatters.currency.format(value) : '$value',
             style: AppText.onGradient(size: 15, weight: FontWeight.w700)

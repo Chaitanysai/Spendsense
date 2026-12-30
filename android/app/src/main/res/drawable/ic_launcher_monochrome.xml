@@ -1,31 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13+ monochrome themed icon silhouette of the Pocket Burst wallet. -->
+<!-- Android 13+ monochrome themed icon silhouette of the Pocket Burst wallet.
+     Uses pure opaque-white geometry with true transparent negative space for
+     the coin separation and clasp notch (no black fillAlpha overlay, which
+     monochrome renderers ignore). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Center coin silhouette peeking above wallet -->
+    <!-- Center coin silhouette with gap above wallet -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,32a11,11 0 1,1 0,22a11,11 0 1,1 0,-22z" />
-    <!-- Left & right small coins -->
+        android:pathData="M54,24.5a10,10 0 1,1 0,20a10,10 0 1,1 0,-20z" />
+    <!-- Left & right small coins with crisp separation from center coin -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M41.5,39a6.8,6.8 0 1,1 0,13.6a6.8,6.8 0 1,1 0,-13.6z" />
+        android:pathData="M37.5,34.5a5.5,5.5 0 1,1 0,11a5.5,5.5 0 1,1 0,-11z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M66.5,39a6.8,6.8 0 1,1 0,13.6a6.8,6.8 0 1,1 0,-13.6z" />
-    <!-- Wallet rounded body -->
+        android:pathData="M70.5,34.5a5.5,5.5 0 1,1 0,11a5.5,5.5 0 1,1 0,-11z" />
+    <!-- Wallet rounded body with true transparent clasp notch on right edge -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M34,47h40a6,6 0 0,1 6,6v15a7,7 0 0,1 -7,7h-38a7,7 0 0,1 -7,-7v-15a6,6 0 0,1 6,-6z" />
-    <!-- Clasp cutout gap rendered using black/transparent stroke ring around button -->
-    <path
-        android:fillColor="#000000"
-        android:fillAlpha="0.35"
-        android:pathData="M69,55.5h13a5.5,5.5 0 0,1 0,11h-13a5.5,5.5 0 0,1 0,-11z" />
+        android:pathData="M34,47h40a6,6 0 0,1 6,6v2.5h-7.5a5.5,5.5 0 0,0 0,11h7.5v1.5a7,7 0 0,1 -7,7h-38a7,7 0 0,1 -7,-7v-15a6,6 0 0,1 6,-6z" />
+    <!-- Clasp button inside the transparent notch -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M72.5,58.5a2.5,2.5 0 1,1 0,5a2.5,2.5 0 1,1 0,-5z" />
+        android:pathData="M72.5,58.4a2.6,2.6 0 1,1 0,5.2a2.6,2.6 0 1,1 0,-5.2z" />
 </vector>
