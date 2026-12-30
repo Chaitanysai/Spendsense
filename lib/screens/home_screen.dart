@@ -26,6 +26,7 @@ import '../widgets/category_breakdown_card.dart';
 import '../widgets/cycle_hero.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/home_action_dock.dart';
+import '../widgets/home_update_banner.dart';
 import '../widgets/icon_well.dart';
 import '../widgets/page_entry.dart';
 import '../widgets/pressable.dart';
@@ -131,86 +132,100 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       extendBody: true,
-      body: AppRefreshIndicator(
-        onRefresh: () => provider.syncFromSms(userInitiated: true),
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: PageEntrance(
-                child: _HeaderSection(
-                  auth: auth,
-                  provider: provider,
-                  balanceVisible: _balanceVisible,
-                  onToggleBalance: () =>
-                      setState(() => _balanceVisible = !_balanceVisible),
-                  onEditDashboard:
-                      prefs == null ? null : () => _startEditing(prefs),
-                ),
-              ),
-            ),
-                          SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.homePage,
-                AppSpacing.homeHeaderGap,
-                AppSpacing.homePage,
-                scrollBottomInset,
-              ),
-              sliver: _editing
-                  ? _editSliver(context)
-                  : SliverList(
-                      delegate: SliverChildListDelegate([
-                        PageEntrance(child: _QuickActions()),
-                        const SizedBox(height: AppSpacing.homeSectionGap),
-                        PageEntrance(
-                          index: 1,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SectionHeader(
-                                title: 'Upcoming bills',
-                                large: true,
-                                actionLabel: 'View all',
-                                actionIcon: Icons.chevron_right_rounded,
-                                onAction: () => Navigator.of(context).push(
-                                  AppPageRoute(
-                                    builder: (_) => const BillsScreen(),
-                                  ),
-                                ),
-                              ),
-                              UpcomingBillsCard(
-                                bills: detectedBills,
-                                onViewAll: () => Navigator.of(context).push(
-                                  AppPageRoute(
-                                    builder: (_) => const BillsScreen(),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.homeSectionGap),
-                            ],
-                          ),
-                        ),
-                        for (final (sectionIndex, id)
-                            in (prefs?.visibleSectionOrder ??
-                                    DashboardSection.ids)
-                                .indexed)
-                          ..._section(
-                            context,
-                            id,
-                            provider,
-                            trackedTransactions,
-                            trackedExpenses,
-                          ).map(
-                            (widget) => PageEntrance(
-                              index: sectionIndex + 2,
-                              fromScale: 0.985,
-                              child: widget,
-                            ),
-                          ),
-                      ]),
+      body: Stack(
+        children: [
+          AppRefreshIndicator(
+            onRefresh: () => provider.syncFromSms(userInitiated: true),
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: PageEntrance(
+                    child: _HeaderSection(
+                      auth: auth,
+                      provider: provider,
+                      balanceVisible: _balanceVisible,
+                      onToggleBalance: () =>
+                          setState(() => _balanceVisible = !_balanceVisible),
+                      onEditDashboard:
+                          prefs == null ? null : () => _startEditing(prefs),
                     ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.homePage,
+                    AppSpacing.homeHeaderGap,
+                    AppSpacing.homePage,
+                    scrollBottomInset,
+                  ),
+                  sliver: _editing
+                      ? _editSliver(context)
+                      : SliverList(
+                          delegate: SliverChildListDelegate([
+                            PageEntrance(child: _QuickActions()),
+                            const SizedBox(height: AppSpacing.homeSectionGap),
+                            PageEntrance(
+                              index: 1,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SectionHeader(
+                                    title: 'Upcoming bills',
+                                    large: true,
+                                    actionLabel: 'View all',
+                                    actionIcon: Icons.chevron_right_rounded,
+                                    onAction: () => Navigator.of(context).push(
+                                      AppPageRoute(
+                                        builder: (_) => const BillsScreen(),
+                                      ),
+                                    ),
+                                  ),
+                                  UpcomingBillsCard(
+                                    bills: detectedBills,
+                                    onViewAll: () => Navigator.of(context).push(
+                                      AppPageRoute(
+                                        builder: (_) => const BillsScreen(),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                      height: AppSpacing.homeSectionGap),
+                                ],
+                              ),
+                            ),
+                            for (final (sectionIndex, id)
+                                in (prefs?.visibleSectionOrder ??
+                                        DashboardSection.ids)
+                                    .indexed)
+                              ..._section(
+                                context,
+                                id,
+                                provider,
+                                trackedTransactions,
+                                trackedExpenses,
+                              ).map(
+                                (widget) => PageEntrance(
+                                  index: sectionIndex + 2,
+                                  fromScale: 0.985,
+                                  child: widget,
+                                ),
+                              ),
+                          ]),
+                        ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: HomeUpdateBanner(),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -582,8 +597,7 @@ class _HeaderSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = auth.greetingName;
     final today = DateFormat('EEE, d MMMM yyyy').format(DateTime.now());
-    final displayGreeting =
-        name.isEmpty ? 'Welcome back' : 'Hi, $name!';
+    final displayGreeting = name.isEmpty ? 'Welcome back' : 'Hi, $name!';
 
     return SafeArea(
       bottom: false,
@@ -653,7 +667,8 @@ class _HeaderSection extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: AppColors.surfaceColor(context),
                             shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.border(context)),
+                            border:
+                                Border.all(color: AppColors.border(context)),
                           ),
                           child: AppSvgIcon(
                             AppIcons.tuning,

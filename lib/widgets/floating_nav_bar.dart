@@ -80,9 +80,20 @@ class _FloatingNavBarState extends State<FloatingNavBar>
   double _travel = 1;
 
   /// Pill metrics, in logical pixels.
-  static const double _pillHeight = 32;
-  static const double _iconBoxHeight = 34;
-  static const double _maxStretch = 16;
+  /// UI-03: the active selection capsule spans the full slot height so both
+  /// the icon and label sit inside one unified capsule with optically balanced
+  /// vertical margins.
+  static const double _iconBoxHeight = 22;
+  static const double _slotMinHeight = 52;
+  static const double _maxStretch = 14;
+
+  /// UI-013A: minimal lower-screen blur (2–3 logical px) so underlying cards,
+  /// charts, and amounts stay clearly recognizable beneath and below the pill.
+  static const double _lowerBlurSigma = 2.5;
+
+  /// UI-02: raised clearance added on top of the Android system bottom inset
+  /// (`AppSpacing.sm` + 16 = 24dp above gesture/3-button inset).
+  static const double bottomClearance = AppSpacing.sm + 16;
 
   @override
   void didChangeDependencies() {
@@ -132,140 +143,153 @@ class _FloatingNavBarState extends State<FloatingNavBar>
     final dark = AppColors.isDark(context);
     final borderRadius = BorderRadius.circular(AppRadius.pill);
 
-    // UI-001 glass: one real backdrop blur on the bar, which floats over
-    // scrolling content and therefore has something to refract. Dropped
-    // entirely when transparency is reduced or the platform requests high
-    // contrast — the fill then returns to the previous opaque surface.
+    // UI-001 / UI-02 glass: ONE bounded backdrop blur across the lower
+    // navigation region (from just above the raised capsule to the bottom
+    // screen edge) masked with a soft vertical fade so scrolling content
+    // underneath and below gently softens while the capsule stays crisp.
+    // Dropped entirely when transparency is reduced or high contrast is on.
     final glass = !AppEffectsScope.isReduced(context);
+    final fadeBase = dark ? AppColors.darkBackground : AppColors.background;
 
-    // The shadow sits outside the clip so it is not cut off; the blur, fill,
-    // hairline and lit edge all live inside it.
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          0,
-          AppSpacing.md,
-          AppSpacing.sm,
-        ),
-        child: DecoratedBox(
+    final capsule = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: AppShadows.floating(context),
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Container(
+          padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
+            color: glass
+                ? AppColors.navFill(context)
+                : dark
+                    ? AppColors.darkSurfaceAlt
+                    : AppColors.surfaceColor(context),
             borderRadius: borderRadius,
-            boxShadow: AppShadows.floating(context),
+            border: Border.all(
+              color: AppColors.border(context),
+              width: 1,
+            ),
           ),
-          child: ClipRRect(
-            borderRadius: borderRadius,
-            child: Stack(
-              children: [
-                if (glass)
-                  Positioned.fill(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(
-                        sigmaX: AppColors.glassBlurSigma,
-                        sigmaY: AppColors.glassBlurSigma,
-                      ),
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: AppSpacing.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    // Glass on (UI-001): the published translucent nav fill
-                    // over the blurred backdrop. Reduced transparency /
-                    // high contrast keep the previous opaque surface.
-                    color: glass
-                        ? AppColors.navFill(context)
-                        : dark
-                            ? AppColors.darkSurfaceAlt
-                            : AppColors.surfaceColor(context),
-                    borderRadius: borderRadius,
-                    border: Border.all(
-                      color: AppColors.border(context),
-                      width: 1,
-                    ),
-                  ),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final slot = constraints.maxWidth / widget.items.length;
-                      return Stack(
-                        children: [
-                          // Painted first so the glyphs and labels sit on top of it.
-                          AnimatedBuilder(
-                            animation: _position,
-                            builder: (context, _) {
-                              final center = _position.value * slot;
-                              final base = (slot - 12).clamp(40.0, 54.0);
-                              final velocity = _position.isAnimating
-                                  ? _position.velocity.abs()
-                                  : 0.0;
-                              final stretch = _reduceMotion
-                                  ? 0
-                                  : (velocity / 10).clamp(0.0, 1.0) *
-                                      (_maxStretch * (0.4 + 0.15 * _travel));
-                              final width = base + stretch;
-                              final left = (center - width / 2)
-                                  .clamp(0.0, constraints.maxWidth - width);
-                              return Positioned(
-                                left: left,
-                                top: (_iconBoxHeight - _pillHeight) / 2,
-                                width: width,
-                                height: _pillHeight,
-                                // The pill is decoration: the slot below carries the
-                                // label, the selected flag and the action.
-                                child: ExcludeSemantics(
-                                  child: DecoratedBox(
-                                    key: const Key('nav-selected-pill'),
-                                    // A translucent accent container: the bar shows
-                                    // through it, so selection reads as a tint on
-                                    // the glass rather than a solid slab.
-                                    decoration: BoxDecoration(
-                                      color: AppColors.navSelectedFill(context),
-                                      borderRadius: BorderRadius.circular(
-                                        AppColors.isPastelPalette
-                                            ? 16
-                                            : AppRadius.pill,
-                                      ),
-                                      border: Border.all(
-                                        color: AppColors.isPastelPalette &&
-                                                !dark
-                                            ? Colors.transparent
-                                            : AppColors.navAccentFor(dark)
-                                                .withValues(
-                                                    alpha: dark ? 0.28 : 0.20),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final slot = constraints.maxWidth / widget.items.length;
+              return Stack(
+                children: [
+                  // Painted first so both glyphs and labels sit on top of it.
+                  AnimatedBuilder(
+                    animation: _position,
+                    builder: (context, _) {
+                      final center = _position.value * slot;
+                      final base = (slot - 4).clamp(44.0, slot);
+                      final velocity = _position.isAnimating
+                          ? _position.velocity.abs()
+                          : 0.0;
+                      final stretch = _reduceMotion
+                          ? 0.0
+                          : (velocity / 12).clamp(0.0, 1.0) *
+                              (_maxStretch * (0.35 + 0.14 * _travel));
+                      final width =
+                          (base + stretch).clamp(44.0, constraints.maxWidth);
+                      final left = (center - width / 2)
+                          .clamp(0.0, constraints.maxWidth - width);
+                      return Positioned(
+                        left: left,
+                        top: 0,
+                        bottom: 0,
+                        width: width,
+                        // Full-height capsule enclosing both icon & label.
+                        child: ExcludeSemantics(
+                          child: DecoratedBox(
+                            key: const Key('nav-selected-pill'),
+                            decoration: BoxDecoration(
+                              color: AppColors.navSelectedFill(context),
+                              borderRadius: borderRadius,
+                              border: Border.all(
+                                color: AppColors.isPastelPalette && !dark
+                                    ? Colors.transparent
+                                    : AppColors.navAccentFor(dark)
+                                        .withValues(alpha: dark ? 0.28 : 0.20),
+                              ),
+                            ),
                           ),
-                          Row(
-                            children: [
-                              for (var i = 0; i < widget.items.length; i++)
-                                Expanded(
-                                  child: _NavSlot(
-                                    item: widget.items[i],
-                                    selected: i == widget.currentIndex,
-                                    onTap: () => widget.onTap(i),
-                                    iconBoxHeight: _iconBoxHeight,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
+                        ),
                       );
                     },
                   ),
-                ),
-              ],
-            ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < widget.items.length; i++)
+                        Expanded(
+                          child: _NavSlot(
+                            item: widget.items[i],
+                            selected: i == widget.currentIndex,
+                            onTap: () => widget.onTap(i),
+                            iconBoxHeight: _iconBoxHeight,
+                            slotMinHeight: _slotMinHeight,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
+    );
+
+    // Note: use ClipRect (not ClipRRect) for the lower blur apron so the
+    // capsule's ClipRRect remains the first ClipRRect inside FloatingNavBar.
+    return Stack(
+      alignment: Alignment.bottomCenter,
+      clipBehavior: Clip.none,
+      children: [
+        if (glass)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: -8,
+            bottom: 0,
+            child: IgnorePointer(
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: _lowerBlurSigma,
+                    sigmaY: _lowerBlurSigma,
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          fadeBase.withValues(alpha: 0.0),
+                          fadeBase.withValues(alpha: dark ? 0.05 : 0.06),
+                          fadeBase.withValues(alpha: dark ? 0.12 : 0.14),
+                        ],
+                        stops: const [0.0, 0.45, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              bottomClearance,
+            ),
+            child: capsule,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -275,12 +299,14 @@ class _NavSlot extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final double iconBoxHeight;
+  final double slotMinHeight;
 
   const _NavSlot({
     required this.item,
     required this.selected,
     required this.onTap,
     required this.iconBoxHeight,
+    required this.slotMinHeight,
   });
 
   @override
@@ -301,9 +327,9 @@ class _NavSlot extends StatelessWidget {
         // never shrink the 48dp minimum or delay the tab switch.
         child: PressFeedback(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: BoxConstraints(minHeight: slotMinHeight),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
@@ -328,13 +354,19 @@ class _NavSlot extends StatelessWidget {
                   AnimatedDefaultTextStyle(
                     duration: duration,
                     curve: AppMotion.easeOut,
+                    textHeightBehavior: const TextHeightBehavior(
+                      applyHeightToFirstAscent: false,
+                      applyHeightToLastDescent: false,
+                      leadingDistribution: TextLeadingDistribution.even,
+                    ),
                     style: AppText.onGradient(
-                      size: 12,
+                      size: 11.0,
                       weight: selected ? FontWeight.w700 : FontWeight.w500,
                     ).copyWith(
                       color: selected ? selectedColor : idleColor,
                       letterSpacing: 0,
-                      height: 1.1,
+                      height: 1.0,
+                      leadingDistribution: TextLeadingDistribution.even,
                     ),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -342,6 +374,12 @@ class _NavSlot extends StatelessWidget {
                         item.label,
                         maxLines: 1,
                         softWrap: false,
+                        textAlign: TextAlign.center,
+                        textHeightBehavior: const TextHeightBehavior(
+                          applyHeightToFirstAscent: false,
+                          applyHeightToLastDescent: false,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
                       ),
                     ),
                   ),

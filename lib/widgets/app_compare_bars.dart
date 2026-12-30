@@ -15,6 +15,7 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
 import 'app_rolling_number.dart';
+import 'segmented_pill_bar.dart';
 
 /// One period series plotted by [AppCompareBars].
 @immutable
@@ -156,8 +157,7 @@ class _AppCompareBarsState extends State<AppCompareBars> {
     }
 
     final period = _activePeriod;
-    final comparison =
-        widget.showComparisonOutlines ? _comparisonPeriod : null;
+    final comparison = widget.showComparisonOutlines ? _comparisonPeriod : null;
     final n = math.min(widget.axisLabels.length, period.valuesMinor.length);
     final values = period.valuesMinor.take(n).toList(growable: false);
     final refValues = comparison == null
@@ -186,7 +186,8 @@ class _AppCompareBarsState extends State<AppCompareBars> {
     }
 
     final selectedIdx = _resolvedSelectedIndex(period);
-    final selectedVal = selectedIdx < values.length ? values[selectedIdx] : null;
+    final selectedVal =
+        selectedIdx < values.length ? values[selectedIdx] : null;
 
     // Peak & daily average computed ONLY over elapsed (non-null) days.
     int? peakIdx;
@@ -197,9 +198,8 @@ class _AppCompareBarsState extends State<AppCompareBars> {
         peakIdx = i;
       }
     }
-    final avgMinor = elapsedIndices.isEmpty
-        ? 0.0
-        : elapsedTotal / elapsedIndices.length;
+    final avgMinor =
+        elapsedIndices.isEmpty ? 0.0 : elapsedTotal / elapsedIndices.length;
 
     // Like-for-like comparison using matching elapsed slot indices only.
     int? comparedTotal;
@@ -238,15 +238,13 @@ class _AppCompareBarsState extends State<AppCompareBars> {
         : (AppColors.palette.id == 'pastel'
             ? const Color(0xFF9AC5F4)
             : AppColors.palette.brand);
-    final selectedBarFill = dark
-        ? AppPalette.darkWarning
-        : AppPastel.chartBarSelected;
+    final selectedBarFill =
+        dark ? AppPalette.darkWarning : AppPastel.chartBarSelected;
     final outlineColor = dark
         ? Colors.white.withValues(alpha: 0.42)
         : AppColors.textSecondary(context).withValues(alpha: 0.55);
-    final stubColor = dark
-        ? AppColors.darkSurfaceElevated
-        : AppColors.border(context);
+    final stubColor =
+        dark ? AppColors.darkSurfaceElevated : AppColors.border(context);
     final tints = AppColors.palette.softTints;
     final statA = dark
         ? null
@@ -260,10 +258,10 @@ class _AppCompareBarsState extends State<AppCompareBars> {
             : tints[1 % tints.length]);
     final reduced = MediaQuery.maybeDisableAnimationsOf(context) == true;
 
-    final dayName = period.bucketLabels != null &&
-            selectedIdx < period.bucketLabels!.length
-        ? period.bucketLabels![selectedIdx]
-        : widget.axisLabels[selectedIdx];
+    final dayName =
+        period.bucketLabels != null && selectedIdx < period.bucketLabels!.length
+            ? period.bucketLabels![selectedIdx]
+            : widget.axisLabels[selectedIdx];
 
     final deltaChipText = _deltaPillText(
       deltaMinor: deltaMinor,
@@ -514,25 +512,15 @@ class _AppCompareBarsState extends State<AppCompareBars> {
     CompareBarsPeriod active,
     bool dark,
   ) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: dark ? AppColors.darkSurfaceElevated : AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.border(context)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final p in widget.periods)
-            _PeriodPill(
-              label: p.label,
-              selected: p.id == active.id,
-              dark: dark,
-              onTap: () => _selectPeriod(p.id),
-            ),
-        ],
-      ),
+    return SegmentedTrackControl<String>(
+      key: const Key('compare-period-toggle'),
+      selected: active.id,
+      onSelect: _selectPeriod,
+      horizontalPadding: 12,
+      segments: [
+        for (final p in widget.periods)
+          PillSegment(value: p.id, label: p.label),
+      ],
     );
   }
 
@@ -558,7 +546,8 @@ class _AppCompareBarsState extends State<AppCompareBars> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: ink, fontWeight: FontWeight.w500),
+            style: TextStyle(
+                fontSize: 11, color: ink, fontWeight: FontWeight.w500),
           ),
         ),
       ],
@@ -574,10 +563,13 @@ class _AppCompareBarsState extends State<AppCompareBars> {
     required int? selectedVal,
     required double avgMinor,
   }) {
-    if (deltaMinor != null && comparedTotal != null && comparisonLabel != null) {
+    if (deltaMinor != null &&
+        comparedTotal != null &&
+        comparisonLabel != null) {
       if (deltaMinor == 0) return 'Same as $comparisonLabel';
       final sign = deltaMinor > 0 ? '+' : '−';
-      final scope = isPartial ? 'same ${elapsedCount}d' : comparisonLabel.toLowerCase();
+      final scope =
+          isPartial ? 'same ${elapsedCount}d' : comparisonLabel.toLowerCase();
       return '$sign${_fmt(deltaMinor.abs().toDouble())} vs $scope';
     }
     if (selectedVal != null && avgMinor > 0 && elapsedCount > 1) {
@@ -586,57 +578,6 @@ class _AppCompareBarsState extends State<AppCompareBars> {
       return '${diffPct.abs()}% ${diffPct < 0 ? 'below' : 'above'} average';
     }
     return null;
-  }
-}
-
-class _PeriodPill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final bool dark;
-  final VoidCallback onTap;
-
-  const _PeriodPill({
-    required this.label,
-    required this.selected,
-    required this.dark,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = selected
-        ? (dark ? AppColors.navSelectedFillFor(true) : AppColors.surfaceColor(context))
-        : Colors.transparent;
-    final fg = selected
-        ? (dark ? AppColors.navSelectedInkFor(true) : AppColors.textPrimary(context))
-        : AppColors.textSecondary(context);
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 34),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              color: fg,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -904,7 +845,9 @@ class _StatTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 11.5, color: muted),
           ),
-          if (comparisonLabel != null && comparisonMinor != null && !hidden) ...[
+          if (comparisonLabel != null &&
+              comparisonMinor != null &&
+              !hidden) ...[
             const SizedBox(height: 6),
             Text(
               '$comparisonLabel: ${format(comparisonMinor!)}',
