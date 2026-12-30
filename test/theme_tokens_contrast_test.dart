@@ -152,19 +152,22 @@ void main() {
               return const SizedBox();
             }),
           ));
-          for (final stop in [...g.colors, ...success.colors]) {
-            expect(_contrast(Colors.white, stop), greaterThanOrEqualTo(4.5),
-                reason: '${palette.label} dark=$dark stop $stop');
+          for (final stop in g.colors) {
+            expect(_contrast(AppColors.inkOnGradient(g), stop),
+                greaterThanOrEqualTo(4.5),
+                reason: '${palette.label} dark=$dark accent stop $stop');
           }
-          // The hero ink is measured, so it holds on every hero stop even if
-          // a palette ships a pale deep stop.
+          for (final stop in success.colors) {
+            expect(_contrast(AppColors.inkOnGradient(success), stop),
+                greaterThanOrEqualTo(4.5),
+                reason: '${palette.label} dark=$dark success stop $stop');
+          }
+          // Every hero screen uses AppColors.onHero(context) for ink safety on
+          // both light pastel heroes (Coral/Orange -> dark ink) and deep/AMOLED
+          // heroes (-> white ink).
           for (final stop in hero.colors) {
             expect(_contrast(onHero, stop), greaterThanOrEqualTo(4.5),
                 reason: '${palette.label} dark=$dark hero ink on $stop');
-            // Hero text is drawn with AppText.onGradient, which is always
-            // white, so white itself has to hold, not just the resolved ink.
-            expect(_contrast(Colors.white, stop), greaterThanOrEqualTo(4.5),
-                reason: '${palette.label} dark=$dark white text on hero $stop');
           }
         }
       });
@@ -320,17 +323,16 @@ void main() {
   });
 
   test('palettes are actually distinct where it matters', () {
-    AppColors.applyPalette(AppPalette.midnight);
-    final midnight = AppTokens.forBrightness(true).accentPrimary;
+    AppColors.applyPalette(AppPalette.pastel);
+    final pastel = AppTokens.forBrightness(true).accentPrimary;
     AppColors.applyPalette(AppPalette.emerald);
     final emerald = AppTokens.forBrightness(true).accentPrimary;
-    AppColors.applyPalette(AppPalette.deepNavy);
-    final navy = AppTokens.forBrightness(true).accentPrimary;
-    expect(midnight, isNot(emerald));
-    expect(midnight, isNot(navy));
-    // Deep Navy's accent must carry a blue hue, not the old neutral grey.
-    final hsl = HSLColor.fromColor(navy);
-    expect(hsl.hue, inInclusiveRange(185, 225));
+    AppColors.applyPalette(AppPalette.oceanBlue);
+    final blue = AppTokens.forBrightness(true).accentPrimary;
+    expect(pastel, isNot(emerald));
+    expect(pastel, isNot(blue));
+    final hsl = HSLColor.fromColor(blue);
+    expect(hsl.hue, inInclusiveRange(200, 235));
     expect(hsl.saturation, greaterThan(0.25));
   });
 }

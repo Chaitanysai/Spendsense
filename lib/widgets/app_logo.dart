@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../utils/app_colors.dart';import 'app_svg_icon.dart';
+import '../utils/app_colors.dart';
+import 'pocket_burst_mark.dart';
 
-
+/// Canonical SpendSense emblem — Pocket Burst 5E resting composition (UI-009).
 class AppLogo extends StatelessWidget {
   final double size;
   final bool showWordmark;
@@ -20,71 +21,62 @@ class AppLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final badge = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: PocketBurstPalette.background,
+        borderRadius: BorderRadius.circular(size * 0.28),
+        border: Border.all(
+          color: AppColors.isDark(context)
+              ? Colors.white.withValues(alpha: 0.12)
+              : Colors.black.withValues(alpha: 0.08),
+          width: 1,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: size * 0.88,
+          height: size * 0.74,
+          child: const CustomPaint(
+            painter: PocketBurstPainter(timeMs: 2900),
+          ),
+        ),
+      ),
+    );
+
+    if (!showWordmark) return badge;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: size,
-          height: size,
-          // The canonical logo asset, so every screen shows the same mark as
-          // the launcher icon. Decoded at display size to keep memory small.
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(size * 0.3),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.brand.withValues(alpha: 0.28),
-                  blurRadius: 14,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+        badge,
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'SpendSense',
+              style: titleStyle ??
+                  theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
             ),
-            child: Image.asset(
-              'assets/icons/app_icon.png',
-              width: size,
-              height: size,
-              cacheWidth: (size * 3).round(),
-              fit: BoxFit.contain,
-              excludeFromSemantics: true,
-              errorBuilder: (_, __, ___) => DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: AppColors.brandGradient,
-                  borderRadius: BorderRadius.circular(size * 0.3),
-                ),
-                child: AppGlyphIcon(
-                  Icons.auto_graph_rounded,
-                  color: Colors.white,
-                  size: size * 0.46,
-                ),
-              ),
+            Text(
+              'SMART MONEY PILOT',
+              style: subtitleStyle ??
+                  theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary(context),
+                    fontSize: 9.5,
+                    letterSpacing: 1.6,
+                    fontWeight: FontWeight.w600,
+                  ),
             ),
-          ),
+          ],
         ),
-        if (showWordmark) ...[
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'SpendSense',
-                style: titleStyle ??
-                    theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-              Text(
-                'Smart money copilot',
-                style: subtitleStyle ??
-                    theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary(context),
-                      letterSpacing: 0.2,
-                    ),
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }

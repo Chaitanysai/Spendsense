@@ -241,7 +241,7 @@ class ThemeProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Restores Premium Blue and the light appearance.
+  /// Restores Pastel (default) and the light appearance.
   Future<void> resetToDefaults() async {
     AppColors.applyPalette(AppPalette.defaultPalette);
     _palette = AppPalette.defaultPalette;

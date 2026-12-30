@@ -217,9 +217,12 @@ class _ActivityScreenState extends State<ActivityScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 9),
                               decoration: BoxDecoration(
-                                color: AppColors.isPastelPalette
-                                    ? AppPastel.coral
-                                    : AppColors.brand.withValues(alpha: 0.12),
+                                color: AppColors.isDark(context)
+                                    ? AppColors.expenseColorFor(true)
+                                        .withValues(alpha: 0.16)
+                                    : (AppColors.palette.id == 'pastel'
+                                        ? AppPastel.coral
+                                        : AppColors.brand.withValues(alpha: 0.12)),
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.pill),
                               ),
@@ -227,9 +230,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                   style: AppText.weight(AppText.label(context),
                                           FontWeight.w700)
                                       .copyWith(
-                                          color: AppColors.isPastelPalette
-                                              ? AppPastel.ink
-                                              : AppColors.brandInk(context))),
+                                          color: AppColors.isDark(context)
+                                              ? AppColors.expenseColorFor(true)
+                                              : (AppColors.palette.id == 'pastel'
+                                                  ? AppColors.palette.inkLight
+                                                  : AppColors.brandInk(context)))),
                             ),
                           ),
                         ],

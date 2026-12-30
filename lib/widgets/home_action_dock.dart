@@ -39,7 +39,7 @@ class HomeActionDock extends StatelessWidget {
   /// actually paints. The first version of that test carried its own copy, and
   /// when this alpha was tuned the test kept measuring the old constant and
   /// reported numbers that no longer matched the screen.
-  static double primaryWashAlpha(bool isDark) => isDark ? 0.12 : 0.16;
+  static double primaryWashAlpha(bool isDark) => isDark ? 0.08 : 0.16;
 
   /// One surface step off the dock, behind a quiet glyph.
   static Color quietPlate(BuildContext context, bool isDark) => isDark
@@ -387,7 +387,14 @@ class _PastelQuickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = AppPastel.inkOn(surface);
+    final dark = AppColors.isDark(context);
+    final ink = dark ? AppColors.textPrimary(context) : AppPastel.inkOn(surface);
+    final iconWellBg = dark
+        ? Color.alphaBlend(surface.withValues(alpha: 0.18), AppColors.darkSurfaceElevated)
+        : Colors.transparent;
+    final iconInk = dark
+        ? AppColors.resolveInk(surface, iconWellBg)
+        : ink;
     return Semantics(
       button: true,
       label: action.label,
@@ -400,20 +407,40 @@ class _PastelQuickTile extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 74),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
           decoration: BoxDecoration(
-            color: surface,
+            color: dark ? AppColors.darkSurfaceAlt : surface,
             borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: dark ? Border.all(color: AppColors.borderDark) : null,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              action.svgAsset != null
-                  ? AppSvgIcon(
-                      action.svgAsset!,
-                      size: 22,
-                      color: ink,
-                      rotationDegrees: action.rotationDegrees,
+              dark
+                  ? Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: iconWellBg,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Center(
+                        child: action.svgAsset != null
+                            ? AppSvgIcon(
+                                action.svgAsset!,
+                                size: 18,
+                                color: iconInk,
+                                rotationDegrees: action.rotationDegrees,
+                              )
+                            : Icon(action.icon, size: 18, color: iconInk),
+                      ),
                     )
-                  : Icon(action.icon, size: 22, color: ink),
+                  : (action.svgAsset != null
+                      ? AppSvgIcon(
+                          action.svgAsset!,
+                          size: 22,
+                          color: iconInk,
+                          rotationDegrees: action.rotationDegrees,
+                        )
+                      : Icon(action.icon, size: 22, color: iconInk)),
               const SizedBox(height: 6),
               Text(
                 action.label,

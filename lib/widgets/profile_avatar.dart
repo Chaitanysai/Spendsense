@@ -21,13 +21,26 @@ class ProfileAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasImage = imageBytes != null && imageBytes!.isNotEmpty;
     if (AppColors.isPastelPalette) {
+      final dark = AppColors.isDark(context);
       final size = radius * 2;
+      final bg = dark
+          ? Color.alphaBlend(
+              AppColors.brandBright.withValues(alpha: 0.22),
+              AppColors.darkSurfaceElevated,
+            )
+          : (AppColors.palette.id == 'pastel'
+              ? AppPastel.yellow
+              : AppColors.palette.softTints.first);
+      final fg = dark
+          ? AppColors.resolveInk(AppColors.brandBright, bg)
+          : AppPastel.inkOn(bg);
       return Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: AppPastel.yellow,
+          color: bg,
           borderRadius: BorderRadius.circular(AppRadius.well),
+          border: dark ? Border.all(color: AppColors.borderDark) : null,
           image: hasImage
               ? DecorationImage(
                   image: MemoryImage(imageBytes!),
@@ -41,7 +54,7 @@ class ProfileAvatar extends StatelessWidget {
             : Text(
                 _initials(name),
                 style: TextStyle(
-                  color: AppPastel.ink,
+                  color: fg,
                   fontWeight: FontWeight.w800,
                   fontSize: radius * 0.85,
                 ),

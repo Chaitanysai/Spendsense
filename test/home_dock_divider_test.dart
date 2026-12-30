@@ -13,7 +13,7 @@ import 'package:spendsense/widgets/quick_action_tile.dart';
 /// 2x2 layout used at large text scale the lines appeared to slice through the
 /// circles. The rule is now the bottom-most child of each slot's own stack.
 void main() {
-  setUp(() => AppColors.applyPalette(AppPalette.premiumBlue));
+  setUp(() => AppColors.applyPalette(AppPalette.oceanBlue));
   tearDown(() => AppColors.applyPalette(AppPalette.emerald));
 
   Future<void> pump(WidgetTester tester, {required double scale}) async {

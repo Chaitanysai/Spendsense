@@ -291,9 +291,8 @@ class _Overview extends StatelessWidget {
             style: AppText.onGradient(
               size: 10,
               weight: FontWeight.w700,
-              opacity: 0.76,
               letterSpacing: 1.3,
-            ),
+            ).copyWith(color: AppColors.onHero(context, alpha: 0.78)),
           ),
           const SizedBox(height: AppSpacing.md),
           FittedBox(
@@ -349,7 +348,8 @@ class _HeroStat extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.onGradient(size: 12, weight: FontWeight.w600),
+            style: AppText.onGradient(size: 12, weight: FontWeight.w600)
+                .copyWith(color: AppColors.onHero(context)),
           ),
         ),
       ],

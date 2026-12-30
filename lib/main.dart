@@ -607,18 +607,20 @@ class _AddFab extends StatelessWidget {
     final highContrast = MediaQuery.highContrastOf(context);
     final isPastel = AppColors.isPastelPalette;
     final fill = highContrast
-        ? (isPastel ? AppPastel.forestGreen : AppColors.overlaySurfaceFor(dark))
-        : (isPastel ? AppPastel.forestGreen : AppColors.fabFillFor(dark));
+        ? AppColors.overlaySurfaceFor(dark)
+        : AppColors.fabFillFor(dark);
     final ink = highContrast
-        ? (isPastel ? Colors.white : AppColors.textPrimaryFor(dark))
-        : (isPastel ? Colors.white : AppColors.fabInkFor(dark));
+        ? AppColors.textPrimaryFor(dark)
+        : AppColors.fabInkFor(dark);
     final fabShape = isPastel
         ? RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.fab),
             side: BorderSide(
               color: highContrast
-                  ? (dark ? Colors.white : AppPastel.ink)
-                  : Colors.white.withValues(alpha: dark ? 0.14 : 0.22),
+                  ? (dark ? Colors.white : AppColors.textPrimaryFor(false))
+                  : (dark
+                      ? Colors.white.withValues(alpha: 0.16)
+                      : Colors.black.withValues(alpha: 0.08)),
               width: highContrast ? 2 : 1,
             ),
           )

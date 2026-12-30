@@ -244,14 +244,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           style: AppText.onGradient(
                             size: 18,
                             weight: FontWeight.w700,
-                          ),
+                          ).copyWith(color: AppColors.onHero(context)),
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           auth.email,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppText.onGradient(size: 12, opacity: 0.88),
+                          style: AppText.onGradient(size: 12).copyWith(
+                              color: AppColors.onHero(context, alpha: 0.85)),
                         ),
                       ],
                     ),

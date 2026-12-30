@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../services/bill_detection_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_icons.dart';
+import '../utils/app_palette.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/category_style.dart';
@@ -40,28 +41,54 @@ class UpcomingBillsCard extends StatelessWidget {
 
     if (shown.isEmpty) {
       if (AppColors.isPastelPalette) {
+        final dark = AppColors.isDark(context);
+        final tints = AppColors.palette.softTints;
+        final leadTint = AppColors.palette.id == 'pastel'
+            ? AppPastel.lilac
+            : tints[2 % tints.length];
+        final cardBg = dark ? AppColors.darkSurfaceAlt : leadTint;
+        final ink =
+            dark ? AppColors.textPrimary(context) : AppPastel.inkOn(leadTint);
+        final subInk = dark
+            ? AppColors.textSecondary(context)
+            : ink.withValues(alpha: 0.78);
+        final iconColor = dark ? AppColors.brandBright : ink;
         return GestureDetector(
           onTap: onViewAll,
           child: Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              color: AppPastel.lilac,
+              color: cardBg,
               borderRadius: BorderRadius.circular(AppRadius.card),
+              border: dark ? Border.all(color: AppColors.borderDark) : null,
             ),
             child: Row(
               children: [
-                const AppSvgIcon(AppIcons.calendar, size: 22, color: AppPastel.ink),
+                if (dark)
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBright.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(AppRadius.well),
+                    ),
+                    child: Center(
+                      child: AppSvgIcon(AppIcons.calendar, size: 20, color: iconColor),
+                    ),
+                  )
+                else
+                  AppSvgIcon(AppIcons.calendar, size: 22, color: iconColor),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'No upcoming bills due',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppPastel.ink,
+                          color: ink,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -71,13 +98,13 @@ class UpcomingBillsCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppPastel.ink.withValues(alpha: 0.78),
+                          color: subInk,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: AppPastel.ink),
+                Icon(Icons.chevron_right_rounded, color: dark ? subInk : ink),
               ],
             ),
           ),
@@ -159,12 +186,17 @@ class UpcomingBillsCard extends StatelessWidget {
   Widget _buildPastelGrid(BuildContext context, List<BillView> shown) {
     final first = shown.first;
     final rest = shown.skip(1).toList(growable: false);
+    final tints = AppColors.palette.softTints;
+    final isPastelId = AppColors.palette.id == 'pastel';
+    final leadTint = isPastelId ? AppPastel.lilac : tints[2 % tints.length];
+    final sideA = isPastelId ? AppPastel.sky : tints[4 % tints.length];
+    final sideB = isPastelId ? AppPastel.peach : tints[3 % tints.length];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _PastelBillCard(
           bill: first,
-          surface: AppPastel.lilac,
+          surface: leadTint,
           wide: true,
           onTap: onViewAll,
         ),
@@ -179,7 +211,7 @@ class UpcomingBillsCard extends StatelessWidget {
                   Expanded(
                     child: _PastelBillCard(
                       bill: rest[i],
-                      surface: i == 0 ? AppPastel.sky : AppPastel.peach,
+                      surface: i == 0 ? sideA : sideB,
                       wide: false,
                       onTap: onViewAll,
                     ),
@@ -209,11 +241,24 @@ class _PastelBillCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = AppPastel.inkOn(surface);
+    final dark = AppColors.isDark(context);
+    final cardBg = dark ? AppColors.darkSurfaceAlt : surface;
+    final ink = dark ? AppColors.textPrimary(context) : AppPastel.inkOn(surface);
+    final muted = dark ? AppColors.textSecondary(context) : ink.withValues(alpha: 0.8);
+    final catColor = CategoryStyle.color(bill.category);
+    final iconColor = dark
+        ? AppColors.resolveInk(catColor, AppColors.darkSurfaceElevated)
+        : ink;
     final svg = CategoryStyle.svgFor(bill.category);
     final pillText = bill.state == BillState.paid
         ? _UpcomingBillRow._dueMeta(bill)
         : bill.state.label;
+    final statusAccent = switch (bill.state) {
+      BillState.paid => AppColors.incomeColor(context),
+      BillState.overdue => AppColors.expenseColor(context),
+      BillState.dueSoon => AppColors.warningColor(context),
+      BillState.upcoming => AppColors.infoColor(context),
+    };
 
     return Semantics(
       button: true,
@@ -221,8 +266,11 @@ class _PastelBillCard extends StatelessWidget {
           '${_UpcomingBillRow._dueMeta(bill)}',
       excludeSemantics: true,
       child: Material(
-        color: surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: cardBg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          side: dark ? const BorderSide(color: AppPalette.amoledBorder) : BorderSide.none,
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.card),
           onTap: onTap,
@@ -233,15 +281,36 @@ class _PastelBillCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    if (svg != null)
-                      AppSvgIcon(svg, size: 17, color: ink)
-                    else
-                      AppGlyphIcon(
-                        CategoryStyle.icon(bill.category),
-                        size: 17,
-                        color: ink,
-                      ),
-                    const SizedBox(width: 6),
+                    if (dark)
+                      Container(
+                        width: 28,
+                        height: 28,
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                          color: catColor.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Center(
+                          child: svg != null
+                              ? AppSvgIcon(svg, size: 15, color: iconColor)
+                              : AppGlyphIcon(
+                                  CategoryStyle.icon(bill.category),
+                                  size: 15,
+                                  color: iconColor,
+                                ),
+                        ),
+                      )
+                    else ...[
+                      if (svg != null)
+                        AppSvgIcon(svg, size: 17, color: ink)
+                      else
+                        AppGlyphIcon(
+                          CategoryStyle.icon(bill.category),
+                          size: 17,
+                          color: ink,
+                        ),
+                      const SizedBox(width: 6),
+                    ],
                     Expanded(
                       child: Text(
                         bill.title,
@@ -262,17 +331,19 @@ class _PastelBillCard extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppPastel.pillFill,
+                          color: dark
+                              ? statusAccent.withValues(alpha: 0.16)
+                              : AppPastel.pillFill,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                         child: Text(
                           pillText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: AppPastel.pillInk,
+                            color: dark ? statusAccent : AppPastel.pillInk,
                           ),
                         ),
                       ),
@@ -302,7 +373,7 @@ class _PastelBillCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: ink.withValues(alpha: 0.8),
+                      color: muted,
                     ),
                   ),
                 ],

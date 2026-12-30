@@ -311,10 +311,15 @@ class _ModeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
     final bg = selected
-        ? AppPastel.forestGreen
+        ? (dark ? AppColors.navSelectedFillFor(true) : AppColors.filledBrand)
         : AppColors.surfaceColor(context);
-    final fg = selected ? Colors.white : AppColors.textSecondary(context);
+    final fg = selected
+        ? (dark
+            ? AppColors.navSelectedInkFor(true)
+            : AppColors.resolveInk(Colors.white, bg))
+        : AppColors.textSecondary(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -328,9 +333,13 @@ class _ModeChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: selected
+            border: selected && !dark
                 ? null
-                : Border.all(color: AppColors.border(context)),
+                : Border.all(
+                    color: selected && dark
+                        ? AppColors.brandBright.withValues(alpha: 0.35)
+                        : AppColors.border(context),
+                  ),
           ),
           child: Text(
             label,
@@ -363,8 +372,22 @@ class _PastelCategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surface = AppPastel.categorySurface(category);
-    final ink = AppPastel.inkOn(surface);
+    final dark = AppColors.isDark(context);
+    final surface = dark
+        ? AppColors.darkSurfaceAlt
+        : AppPastel.categorySurface(category);
+    final ink = dark ? AppColors.textPrimary(context) : AppPastel.inkOn(surface);
+    final labelInk = dark
+        ? AppColors.textSecondary(context)
+        : ink.withValues(alpha: 0.9);
+    final wellBg = AppPastel.categoryDarkWell(category);
+    final wellInk = dark
+        ? AppColors.resolveInk(
+            Color.lerp(AppPastel.categoryChartColor(category), Colors.white, 0.25) ??
+                Colors.white,
+            wellBg,
+          )
+        : ink;
     final svg = CategoryStyle.svgFor(category);
     final pct = totalMinor > 0 ? amountMinor * 100.0 / totalMinor : 0.0;
     final pctLabel = hidden ? '••%' : (pct > 0 && pct < 1 ? '<1%' : '${pct.round()}%');
@@ -377,7 +400,10 @@ class _PastelCategoryCard extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          side: dark ? BorderSide(color: AppColors.borderDark) : BorderSide.none,
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.card),
           onTap: onTap,
@@ -388,7 +414,25 @@ class _PastelCategoryCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    if (svg != null)
+                    if (dark)
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: wellBg,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Center(
+                          child: svg != null
+                              ? AppSvgIcon(svg, size: 18, color: wellInk)
+                              : AppGlyphIcon(
+                                  CategoryStyle.icon(category),
+                                  size: 18,
+                                  color: wellInk,
+                                ),
+                        ),
+                      )
+                    else if (svg != null)
                       AppSvgIcon(svg, size: 22, color: ink)
                     else
                       AppGlyphIcon(
@@ -403,16 +447,20 @@ class _PastelCategoryCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppPastel.pillFill,
+                        color: dark
+                            ? AppColors.darkSurfaceElevated
+                            : AppPastel.pillFill,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
                       child: Text(
                         pctLabel,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppPastel.pillInk,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          color: dark
+                              ? AppColors.textPrimary(context)
+                              : AppPastel.pillInk,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
@@ -426,7 +474,7 @@ class _PastelCategoryCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: ink.withValues(alpha: 0.9),
+                    color: labelInk,
                   ),
                 ),
                 const SizedBox(height: 2),

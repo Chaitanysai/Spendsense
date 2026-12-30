@@ -140,6 +140,18 @@ class _SoundSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
+    final leadBg = dark
+        ? Color.alphaBlend(
+            AppColors.brandBright.withValues(alpha: 0.16),
+            AppColors.darkSurfaceElevated,
+          )
+        : (AppColors.palette.id == 'pastel'
+            ? AppPastel.peach
+            : AppColors.palette.softTints[3 % AppColors.palette.softTints.length]);
+    final leadInk = dark
+        ? AppColors.brandInk(context)
+        : AppPastel.inkOn(leadBg);
     return AppSquishSwitchTile(
       domain: 'notifications',
       contentPadding: const EdgeInsets.symmetric(
@@ -150,9 +162,7 @@ class _SoundSwitch extends StatelessWidget {
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: AppColors.isPastelPalette
-              ? AppPastel.peach
-              : AppColors.brand.withValues(alpha: 0.12),
+          color: leadBg,
           borderRadius: BorderRadius.circular(
             AppColors.isPastelPalette ? AppRadius.well : AppRadius.sm,
           ),
@@ -160,7 +170,7 @@ class _SoundSwitch extends StatelessWidget {
         child: AppGlyphIcon(
           icon,
           size: 19,
-          color: AppColors.isPastelPalette ? AppPastel.ink : AppColors.brand,
+          color: leadInk,
         ),
       ),
       title: title,

@@ -107,7 +107,8 @@ class _RecurringScreenState extends State<RecurringScreen> {
                       const SizedBox(width: AppSpacing.sm),
                       Text('Subscription overview',
                           style: AppText.onGradient(
-                              size: 13, weight: FontWeight.w600)),
+                                  size: 13, weight: FontWeight.w600)
+                              .copyWith(color: AppColors.onHero(context))),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -118,8 +119,9 @@ class _RecurringScreenState extends State<RecurringScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Monthly cost',
-                                style: AppText.onGradient(
-                                    size: 12, opacity: 0.85)),
+                                style: AppText.onGradient(size: 12).copyWith(
+                                    color:
+                                        AppColors.onHero(context, alpha: 0.85))),
                             const SizedBox(height: 4),
                             AppRollingNumber(
                               value: monthlyCost.toDouble(),
@@ -138,12 +140,14 @@ class _RecurringScreenState extends State<RecurringScreen> {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text('Active subs',
-                              style:
-                                  AppText.onGradient(size: 12, opacity: 0.85)),
+                              style: AppText.onGradient(size: 12).copyWith(
+                                  color:
+                                      AppColors.onHero(context, alpha: 0.85))),
                           const SizedBox(height: 4),
                           Text('${subscriptions.length}',
                               style: AppText.onGradient(
-                                  size: 28, weight: FontWeight.w800)),
+                                      size: 28, weight: FontWeight.w800)
+                                  .copyWith(color: AppColors.onHero(context))),
                         ],
                       ),
                     ],

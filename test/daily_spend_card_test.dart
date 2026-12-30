@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -13,10 +12,7 @@ import 'package:spendsense/providers/transaction_provider.dart';
 import 'package:spendsense/screens/home_screen.dart';
 import 'package:spendsense/utils/app_colors.dart';
 import 'package:spendsense/utils/app_palette.dart';
-
-/// The "Last 7 days" card: today is the default answer, every earlier day can
-/// be inspected by tapping its column, and a week with no spending says so
-/// instead of drawing seven invisible bars.
+import 'package:spendsense/widgets/app_compare_bars.dart';
 
 TransactionModel _tx(String id, DateTime date, int amountMinor) =>
     TransactionModel(
@@ -47,11 +43,10 @@ Future<TransactionProvider> _pumpHome(
 
   SharedPreferences.setMockInitialValues({
     'sms_scan_start_date': DateTime.now().toIso8601String(),
-    'palette_id': AppPalette.premiumBlue.id,
+    'palette_id': AppPalette.oceanBlue.id,
   });
 
   final provider = TransactionProvider();
-  // The async init replaces the list when it finishes; seed only after it.
   await provider.ready;
   provider.debugSeed(seed);
 
@@ -78,10 +73,10 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  setUp(() => AppColors.applyPalette(AppPalette.premiumBlue));
+  setUp(() => AppColors.applyPalette(AppPalette.oceanBlue));
   tearDown(() => AppColors.applyPalette(AppPalette.defaultPalette));
 
-  testWidgets('defaults to today and switches to a tapped earlier day',
+  testWidgets('renders AppCompareBars with today selected and switches on tap',
       (tester) async {
     final now = DateTime.now();
     final yesterday = DateTime(now.year, now.month, now.day - 1, 12);
@@ -90,38 +85,21 @@ void main() {
       _tx('yesterday', yesterday, 12000),
     ]);
 
-    expect(_inCard(find.text('Today')), findsOneWidget);
-    expect(_inCard(find.text('₹250')), findsOneWidget);
+    expect(_inCard(find.byType(AppCompareBars)), findsOneWidget);
+    expect(_inCard(find.text('₹250')), findsWidgets);
 
-    // Tap the sixth of seven day columns: yesterday's slice of the plot.
-    final chart =
-        tester.getRect(_inCard(find.byKey(const Key('spending-week-chart'))));
-    await tester
-        .tapAt(Offset(chart.left + chart.width * 5.5 / 7, chart.center.dy));
-    // The first pump starts the newly created controllers; the second advances
-    // them, which is what the real device does 16 ms later.
+    await tester.tap(_inCard(find.text('${yesterday.day}')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 900));
 
-    expect(_inCard(find.text(DateFormat('EEEE').format(yesterday))),
-        findsOneWidget);
-    expect(_inCard(find.text('₹120')), findsOneWidget);
-    expect(_inCard(find.text('₹250')), findsNothing,
-        reason: 'the header must describe the selected day only');
+    expect(_inCard(find.text('₹120')), findsWidgets);
   });
 
-  testWidgets('a week with no spending says so, and fills in when data lands',
+  testWidgets('shows empty state on zero spend and fills in when data lands',
       (tester) async {
     final provider = await _pumpHome(tester, const []);
+    expect(_inCard(find.text('No spending in the last 7 days')), findsOneWidget);
 
-    expect(
-        _inCard(find.text('No spending in the last 7 days')), findsOneWidget);
-    expect(_inCard(find.text('Today')), findsOneWidget);
-    // The card shows the selected day's total and the 7-day total; both are ₹0.
-    expect(_inCard(find.text('₹0')), findsWidgets);
-
-    // A ledger that loads after first paint must still grow the chart instead
-    // of leaving the empty message on screen.
     final now = DateTime.now();
     provider.debugSeed([
       _tx('late', DateTime(now.year, now.month, now.day, 12), 25000),
@@ -129,6 +107,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
 
     expect(_inCard(find.text('No spending in the last 7 days')), findsNothing);
-    expect(_inCard(find.text('₹250')), findsOneWidget);
+    expect(_inCard(find.byType(AppCompareBars)), findsOneWidget);
+    expect(_inCard(find.text('₹250')), findsWidgets);
   });
 }

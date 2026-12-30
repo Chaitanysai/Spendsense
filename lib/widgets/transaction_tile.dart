@@ -62,20 +62,19 @@ class TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isExpense = transaction.type == TransactionType.expense;
+    final dark = AppColors.isDark(context);
     final isPastel = AppColors.isPastelPalette;
-    final amountColor = isPastel
-        ? (AppColors.isDark(context)
-            ? (isExpense ? const Color(0xFFFF9AA5) : AppPastel.mint)
-            : (isExpense ? AppPastel.negativeInk : AppPastel.positiveInk))
-        : (isExpense ? AppColors.expenseRed : AppColors.incomeGreen);
+    final amountColor = isExpense
+        ? AppColors.expenseColorFor(dark)
+        : AppColors.incomeColorFor(dark);
     final amountPrefix = isExpense ? '−' : '+';
     final catColor = CategoryStyle.color(transaction.category);
     final catSvg = CategoryStyle.svgFor(transaction.category);
     final wellBg = isPastel
-        ? CategoryStyle.surfaceColor(transaction.category)
+        ? CategoryStyle.surfaceColor(transaction.category, dark: dark)
         : AppColors.wash(context, catColor);
     final wellInk = isPastel
-        ? CategoryStyle.inkOnSurface(transaction.category)
+        ? CategoryStyle.inkOnSurface(transaction.category, dark: dark)
         : AppColors.inkOnWash(context, catColor);
     final radius = BorderRadius.circular(isPastel ? AppRadius.tile : AppRadius.md);
     final bubble = dense ? 40.0 : (isPastel ? 42.0 : 44.0);

@@ -191,7 +191,7 @@ import '../utils/app_icons.dart';
     Icons.account_balance_wallet_rounded ||
     Icons.account_balance_wallet_outlined =>
       (asset: AppIcons.wallet, rotationDegrees: 0.0),
-    Icons.attach_money_rounded || Icons.currency_rupee_rounded =>
+    Icons.attach_money_rounded =>
       (asset: AppIcons.currencyDollar, rotationDegrees: 0.0),
     Icons.swap_horiz_rounded || Icons.swap_vert_rounded || Icons.repeat_rounded || Icons.repeat_outlined =>
       (asset: AppIcons.swap, rotationDegrees: 0.0),

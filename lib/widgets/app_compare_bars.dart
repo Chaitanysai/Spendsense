@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../utils/app_colors.dart';
+import '../utils/app_palette.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
@@ -228,25 +229,35 @@ class _AppCompareBarsState extends State<AppCompareBars> {
         ? null
         : refElapsed.fold<int>(0, (s, v) => s + v) / refElapsed.length;
 
-    final isPastel = AppColors.isPastelPalette;
     final dark = AppColors.isDark(context);
-    final cardBg = isPastel
-        ? AppPastel.forestGreen
-        : AppColors.surfaceColor(context);
-    final primaryInk =
-        isPastel ? Colors.white : AppColors.textPrimary(context);
-    final mutedInk = isPastel
-        ? Colors.white.withValues(alpha: 0.82)
-        : AppColors.textSecondary(context);
-    final barFill = isPastel ? AppPastel.chartBar : AppColors.brand;
-    final selectedBarFill =
-        isPastel ? AppPastel.chartBarSelected : AppColors.lime;
-    final outlineColor = isPastel
-        ? Colors.white.withValues(alpha: 0.72)
+    final cardBg = AppColors.surfaceColor(context);
+    final primaryInk = AppColors.textPrimary(context);
+    final mutedInk = AppColors.textSecondary(context);
+    final barFill = dark
+        ? AppColors.resolveInk(AppColors.brandBright, cardBg)
+        : (AppColors.palette.id == 'pastel'
+            ? const Color(0xFF9AC5F4)
+            : AppColors.palette.brand);
+    final selectedBarFill = dark
+        ? AppPalette.darkWarning
+        : AppPastel.chartBarSelected;
+    final outlineColor = dark
+        ? Colors.white.withValues(alpha: 0.42)
         : AppColors.textSecondary(context).withValues(alpha: 0.55);
-    final stubColor = isPastel
-        ? Colors.white.withValues(alpha: 0.22)
+    final stubColor = dark
+        ? AppColors.darkSurfaceElevated
         : AppColors.border(context);
+    final tints = AppColors.palette.softTints;
+    final statA = dark
+        ? null
+        : (AppColors.palette.id == 'pastel'
+            ? AppPastel.yellow
+            : tints[0 % tints.length]);
+    final statB = dark
+        ? null
+        : (AppColors.palette.id == 'pastel'
+            ? AppPastel.mint
+            : tints[1 % tints.length]);
     final reduced = MediaQuery.maybeDisableAnimationsOf(context) == true;
 
     final dayName = period.bucketLabels != null &&
@@ -272,9 +283,7 @@ class _AppCompareBarsState extends State<AppCompareBars> {
           decoration: BoxDecoration(
             color: cardBg,
             borderRadius: BorderRadius.circular(AppRadius.card),
-            border: isPastel
-                ? null
-                : Border.all(color: AppColors.border(context)),
+            border: Border.all(color: AppColors.border(context)),
             boxShadow: AppShadows.card(context),
           ),
           child: Column(
@@ -307,7 +316,7 @@ class _AppCompareBarsState extends State<AppCompareBars> {
                     ],
                   ),
                   if (widget.periods.length > 1)
-                    _buildPeriodSwitcher(context, period, isPastel),
+                    _buildPeriodSwitcher(context, period, dark),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
@@ -361,12 +370,13 @@ class _AppCompareBarsState extends State<AppCompareBars> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: isPastel
-                            ? AppPastel.pillFill
-                            : (dark
-                                ? AppColors.darkSurfaceAlt
-                                : AppColors.surfaceMuted),
+                        color: dark
+                            ? AppColors.darkSurfaceElevated
+                            : AppColors.surfaceMuted,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
+                        border: dark
+                            ? Border.all(color: AppColors.borderDark)
+                            : null,
                       ),
                       child: Text(
                         deltaChipText,
@@ -377,9 +387,7 @@ class _AppCompareBarsState extends State<AppCompareBars> {
                           FontWeight.w700,
                         ).copyWith(
                           fontSize: 11.5,
-                          color: isPastel
-                              ? AppPastel.pillInk
-                              : AppColors.textPrimary(context),
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                     ),
@@ -470,7 +478,8 @@ class _AppCompareBarsState extends State<AppCompareBars> {
                           : widget.axisLabels[peakIdx]),
                   comparisonLabel: comparison?.label,
                   comparisonMinor: refPeak?.toDouble(),
-                  background: isPastel ? AppPastel.yellow : null,
+                  background: statA,
+                  accent: dark ? AppColors.warningColor(context) : null,
                   hidden: widget.hidden,
                   format: _fmt,
                 ),
@@ -487,7 +496,8 @@ class _AppCompareBarsState extends State<AppCompareBars> {
                           : 'over ${elapsedIndices.length} days'),
                   comparisonLabel: comparison?.label,
                   comparisonMinor: refAvg,
-                  background: isPastel ? AppPastel.mint : null,
+                  background: statB,
+                  accent: dark ? AppColors.incomeColor(context) : null,
                   hidden: widget.hidden,
                   format: _fmt,
                 ),
@@ -502,15 +512,14 @@ class _AppCompareBarsState extends State<AppCompareBars> {
   Widget _buildPeriodSwitcher(
     BuildContext context,
     CompareBarsPeriod active,
-    bool isPastel,
+    bool dark,
   ) {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: isPastel
-            ? Colors.black.withValues(alpha: 0.18)
-            : AppColors.surfaceAlt(context),
+        color: dark ? AppColors.darkSurfaceElevated : AppColors.surfaceMuted,
         borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.border(context)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -519,7 +528,7 @@ class _AppCompareBarsState extends State<AppCompareBars> {
             _PeriodPill(
               label: p.label,
               selected: p.id == active.id,
-              isPastel: isPastel,
+              dark: dark,
               onTap: () => _selectPeriod(p.id),
             ),
         ],
@@ -583,26 +592,24 @@ class _AppCompareBarsState extends State<AppCompareBars> {
 class _PeriodPill extends StatelessWidget {
   final String label;
   final bool selected;
-  final bool isPastel;
+  final bool dark;
   final VoidCallback onTap;
 
   const _PeriodPill({
     required this.label,
     required this.selected,
-    required this.isPastel,
+    required this.dark,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final bg = selected
-        ? (isPastel ? Colors.white : AppColors.surfaceColor(context))
+        ? (dark ? AppColors.navSelectedFillFor(true) : AppColors.surfaceColor(context))
         : Colors.transparent;
     final fg = selected
-        ? (isPastel ? AppPastel.ink : AppColors.textPrimary(context))
-        : (isPastel
-            ? Colors.white.withValues(alpha: 0.88)
-            : AppColors.textSecondary(context));
+        ? (dark ? AppColors.navSelectedInkFor(true) : AppColors.textPrimary(context))
+        : AppColors.textSecondary(context);
 
     return Semantics(
       button: true,
@@ -798,6 +805,7 @@ class _StatTile extends StatelessWidget {
   final String? comparisonLabel;
   final double? comparisonMinor;
   final Color? background;
+  final Color? accent;
   final bool hidden;
   final String Function(double) format;
 
@@ -808,13 +816,16 @@ class _StatTile extends StatelessWidget {
     this.comparisonLabel,
     this.comparisonMinor,
     this.background,
+    this.accent,
     required this.hidden,
     required this.format,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bg = background ?? AppColors.surfaceColor(context);
+    final dark = AppColors.isDark(context);
+    final bg = background ??
+        (dark ? AppColors.darkSurfaceAlt : AppColors.surfaceColor(context));
     final ink = background != null
         ? AppPastel.inkOn(background!)
         : AppColors.textPrimary(context);
@@ -834,15 +845,32 @@ class _StatTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: muted,
-            ),
+          Row(
+            children: [
+              if (accent != null) ...[
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: muted,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           if (valueMinor == null)

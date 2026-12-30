@@ -366,18 +366,23 @@ class _AppDonutChartState extends State<AppDonutChart> {
             vertical: AppSpacing.sm,
           ),
           decoration: BoxDecoration(
-            color: AppColors.isPastelPalette
-                ? AppPastel.yellow
-                : AppColors.wash(context, AppColors.warning),
+            color: AppColors.isDark(context)
+                ? AppColors.warningColor(context).withValues(alpha: 0.16)
+                : AppPastel.yellow,
             borderRadius: BorderRadius.circular(AppRadius.md),
+            border: AppColors.isDark(context)
+                ? Border.all(
+                    color: AppColors.warningColor(context).withValues(alpha: 0.35),
+                  )
+                : null,
           ),
           child: Text(
             'Includes refunds or negative adjustments — shown as net values '
             'instead of a proportional donut.',
             style: AppText.caption(context).copyWith(
-              color: AppColors.isPastelPalette
-                  ? AppPastel.ink
-                  : AppColors.inkOnWash(context, AppColors.warning),
+              color: AppColors.isDark(context)
+                  ? AppColors.warningColor(context)
+                  : AppPastel.ink,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -394,7 +399,7 @@ class _AppDonutChartState extends State<AppDonutChart> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: s.amountMinor < 0
-                        ? AppColors.expenseRed
+                        ? AppColors.expenseColor(context)
                         : (s.color ?? CategoryStyle.color(s.label)),
                   ),
                 ),
@@ -413,7 +418,7 @@ class _AppDonutChartState extends State<AppDonutChart> {
                     context,
                     size: 13.5,
                     color: s.amountMinor < 0
-                        ? AppColors.incomeGreen
+                        ? AppColors.incomeColor(context)
                         : AppColors.textPrimary(context),
                   ),
                 ),

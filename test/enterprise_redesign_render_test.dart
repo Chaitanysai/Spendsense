@@ -114,7 +114,7 @@ Future<_Harness> _pumpApp(
   SharedPreferences.setMockInitialValues({
     'sms_scan_start_date': now.toIso8601String(),
     'theme_mode': dark ? 'dark' : 'light',
-    'palette_id': AppPalette.premiumBlue.id,
+    'palette_id': AppPalette.pastel.id,
     'salary_day_setup': true,
     'salary_day': 1,
     'name': 'Asha',
@@ -422,7 +422,7 @@ void main() {
     // AuthScreen (standalone light)
     await tester.pumpWidget(const SizedBox());
     final authBoundary = GlobalKey();
-    AppColors.applyPalette(AppPalette.premiumBlue);
+    AppColors.applyPalette(AppPalette.pastel);
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2;
     await tester.pumpWidget(

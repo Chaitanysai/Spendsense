@@ -13,7 +13,7 @@ import 'package:spendsense/widgets/amount_hero_field.dart';
 /// entered" and "zero rupees entered" were the same string, and the empty form
 /// looked like it already held a committed amount.
 void main() {
-  setUp(() => AppColors.applyPalette(AppPalette.premiumBlue));
+  setUp(() => AppColors.applyPalette(AppPalette.oceanBlue));
   tearDown(() => AppColors.applyPalette(AppPalette.emerald));
 
   Future<List<String>> texts(WidgetTester tester, String initial) async {

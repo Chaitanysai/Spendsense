@@ -18,7 +18,7 @@ import 'package:spendsense/utils/app_palette.dart';
 /// `getRect` then measured the unconstrained widget and reported the keyboard
 /// boundary as satisfied even with the fix reverted — a vacuous pass.
 void main() {
-  setUp(() => AppColors.applyPalette(AppPalette.premiumBlue));
+  setUp(() => AppColors.applyPalette(AppPalette.oceanBlue));
   tearDown(() => AppColors.applyPalette(AppPalette.emerald));
 
   const screen = Size(411, 914); // OnePlus 7T logical size

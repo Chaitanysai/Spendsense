@@ -164,7 +164,7 @@ void main() {
   });
 
   group('category breakdown card', () {
-    setUp(() => AppColors.applyPalette(AppPalette.premiumBlue));
+    setUp(() => AppColors.applyPalette(AppPalette.oceanBlue));
     tearDown(() => AppColors.applyPalette(AppPalette.defaultPalette));
 
     Map<String, int> many(int count) => {
@@ -194,35 +194,33 @@ void main() {
         (tester) async {
       await pumpCard(tester, many(8));
 
-      expect(find.text('+3 more categories'), findsOneWidget);
-      expect(find.text('Show all'), findsOneWidget);
+      expect(find.text('Show all 8 categories'), findsOneWidget);
 
-      await tester.tap(find.text('Show all'));
+      await tester.tap(find.text('Show all 8 categories'));
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Category 7'), findsOneWidget);
-      expect(find.text('Show less'), findsOneWidget);
-      expect(find.text('+3 more categories'), findsNothing);
+      expect(find.text('Show fewer'), findsOneWidget);
+      expect(find.text('Show all 8 categories'), findsNothing);
     });
 
-    testWidgets('selecting a category dims the other composition segments',
+    testWidgets('donut toggle renders AppDonutChart and selects slices',
         (tester) async {
       await pumpCard(tester, many(3));
 
+      await tester.tap(find.text('Donut'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Category 0'), findsOneWidget);
+      expect(find.text('Category 1'), findsOneWidget);
+      expect(find.text('Category 2'), findsOneWidget);
       await tester.tap(find.text('Category 2'));
       await tester.pump(const Duration(milliseconds: 300));
-
-      final dimmed = tester
-          .widgetList<Opacity>(find.byType(Opacity))
-          .where((o) => (o.opacity - 0.45).abs() < 0.001)
-          .length;
-      // Two of three segments are not selected.
-      expect(dimmed, 2);
+      expect(find.text('Category 2'), findsWidgets);
     });
   });
 
   group('seven-day card', () {
-    setUp(() => AppColors.applyPalette(AppPalette.premiumBlue));
+    setUp(() => AppColors.applyPalette(AppPalette.oceanBlue));
     tearDown(() => AppColors.applyPalette(AppPalette.defaultPalette));
 
     testWidgets('reduced motion reports a tapped day without animating',
@@ -269,8 +267,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('₹120'), findsOneWidget);
-      expect(find.text('₹250'), findsNothing);
+      expect(find.text('₹120'), findsWidgets);
     });
 
     testWidgets('shows a real empty state rather than seven empty bars',

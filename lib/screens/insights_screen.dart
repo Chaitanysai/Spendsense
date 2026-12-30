@@ -219,10 +219,9 @@ class InsightsScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: AppColors.isPastelPalette
-                  ? (dark ? AppPastel.darkSurfaceAlt : AppPastel.lightBg)
-                  : (dark ? AppColors.darkSurfaceAlt : AppColors.surfaceMuted),
+              color: dark ? AppColors.darkSurfaceAlt : AppColors.surfaceMuted,
               borderRadius: BorderRadius.circular(AppRadius.md),
+              border: dark ? Border.all(color: AppColors.borderDark) : null,
             ),
             child: Row(
               children: [
@@ -231,9 +230,7 @@ class InsightsScreen extends StatelessWidget {
                     context,
                     label: 'Income',
                     numericMinor: metrics.currentIncomeTotal,
-                    color: AppColors.isPastelPalette
-                        ? (dark ? AppPastel.mint : AppPastel.positiveInk)
-                        : AppColors.incomeGreen,
+                    color: AppColors.incomeColorFor(dark),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -242,15 +239,9 @@ class InsightsScreen extends StatelessWidget {
                     context,
                     label: 'Net flow',
                     numericMinor: netMinor,
-                    color: AppColors.isPastelPalette
-                        ? (netMinor >= 0
-                            ? (dark ? AppPastel.mint : AppPastel.positiveInk)
-                            : (dark
-                                ? const Color(0xFFFF9AA5)
-                                : AppPastel.negativeInk))
-                        : (netMinor >= 0
-                            ? AppColors.incomeGreen
-                            : AppColors.expenseRed),
+                    color: netMinor >= 0
+                        ? AppColors.incomeColorFor(dark)
+                        : AppColors.expenseColorFor(dark),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -372,14 +363,15 @@ class InsightsScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text('Tap to open',
-                    style:
-                        AppText.onGradient(size: 11, weight: FontWeight.w700)),
+                    style: AppText.onGradient(size: 11, weight: FontWeight.w700)
+                        .copyWith(color: AppColors.onHero(context))),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
           Text('Ask SpendSense AI',
-              style: AppText.onGradient(size: 24, weight: FontWeight.w800)),
+              style: AppText.onGradient(size: 24, weight: FontWeight.w800)
+                  .copyWith(color: AppColors.onHero(context))),
           const SizedBox(height: AppSpacing.sm),
           // `height: 1.4` was the clipping cause: a 1.4x line box over two
           // lines needs 2.8 * fontSize of vertical space, which overran the
@@ -392,7 +384,8 @@ class InsightsScreen extends StatelessWidget {
             'calculated on-device, with optional Gemini assistance.',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppText.onGradient(size: 13, opacity: 0.9),
+            style: AppText.onGradient(size: 13)
+                .copyWith(color: AppColors.onHero(context, alpha: 0.88)),
           ),
         ],
       ),

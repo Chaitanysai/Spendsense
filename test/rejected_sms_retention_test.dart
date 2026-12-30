@@ -229,13 +229,11 @@ void main() {
     });
 
     test('malformed entries are ignored rather than crashing init', () async {
+      final recent =
+          DateTime.now().subtract(const Duration(days: 10)).toIso8601String();
       SharedPreferences.setMockInitialValues({
         'tx_rejected_ids': jsonEncode([
-          {
-            'id': 'ok',
-            'reason': 'PROMO',
-            'firstSeen': '2026-10-01T00:00:00.000'
-          },
+          {'id': 'ok', 'reason': 'PROMO', 'firstSeen': recent},
           {'no_id': true},
           42,
           null,
@@ -246,7 +244,7 @@ void main() {
       // string to be sure the parser is defensive.
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('tx_rejected_ids',
-          '[{"id":"ok","reason":"PROMO","firstSeen":"2026-10-01T00:00:00.000"},{"no_id":true},42,null,""]');
+          '[{"id":"ok","reason":"PROMO","firstSeen":"$recent"},{"no_id":true},42,null,""]');
       SharedPreferences.resetStatic();
       final cache = await _service();
       expect(cache.rejectedCount, 1);

@@ -29,7 +29,7 @@ Future<void> _underBrightness(
       theme: ThemeData(
         brightness: dark ? Brightness.dark : Brightness.light,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: AppPalette.premiumBlue.brand,
+          seedColor: AppPalette.oceanBlue.brand,
           brightness: dark ? Brightness.dark : Brightness.light,
         ),
       ),
@@ -89,11 +89,11 @@ void main() {
 
   group('inkOn', () {
     test('lifts a glyph that would match its own tinted well', () {
-      // Paper's ultramarine on a 12% ultramarine well is the worst case.
-      final tint = AppPalette.paper.brand;
+      // Graphite's slate on a 12% tinted well on dark surface is a tough case.
+      final tint = AppPalette.graphite.brand;
       final well = tint.withValues(alpha: 0.12);
-      final blended = Color.alphaBlend(well, AppPalette.paper.darkSurface);
-      final ink = AppColors.inkOn(tint, well, AppPalette.paper.darkSurface);
+      final blended = Color.alphaBlend(well, AppPalette.graphite.darkSurface);
+      final ink = AppColors.inkOn(tint, well, AppPalette.graphite.darkSurface);
       expect(_contrast(ink, blended), greaterThanOrEqualTo(4.5));
     });
 
@@ -118,8 +118,8 @@ void main() {
       }
     });
 
-    test('Paper enables the glass path so dark mode has glassmorphism', () {
-      expect(AppPalette.paper.glass, isTrue);
+    test('Graphite enables the glass path so dark mode retains Liquid Glass', () {
+      expect(AppPalette.graphite.glass, isTrue);
     });
   });
 }

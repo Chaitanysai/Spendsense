@@ -164,18 +164,10 @@ void main() {
         .setMockMethodCallHandler(connectivity, null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(secureStorage, null);
-    AppColors.applyPalette(AppPalette.premiumBlue);
+    AppColors.applyPalette(AppPalette.pastel);
   });
 
-  final palettes = [
-    AppPalette.premiumBlue,
-    AppPalette.deepNavy,
-    AppPalette.softPastelTeal,
-    AppPalette.plumBlush,
-    // Paper is flat (no glass or gradients) with its own highlight ink, so it
-    // must render every screen rather than being assumed similar.
-    AppPalette.paper,
-  ];
+  final palettes = AppPalette.all;
 
   for (final palette in palettes) {
     for (final dark in [false, true]) {

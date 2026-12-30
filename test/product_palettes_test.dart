@@ -6,52 +6,45 @@ import 'package:spendsense/providers/theme_provider.dart';
 import 'package:spendsense/utils/app_colors.dart';
 import 'package:spendsense/utils/app_palette.dart';
 
-/// The six palettes the product owner specified by name and colour.
-///
-/// The pairs below are the requirements, not a description of the code: a
-/// Primary and a light neutral per theme. `brand` and `background` must equal
-/// them byte for byte. Everything else in each palette is derived, so it is
-/// left to the contrast suites to police — but these two values are the brief
-/// and a drifted hex is a defect no contrast test would notice.
-///
-/// Names are asserted verbatim, including `WineRed, UnlightSand`, which reads
-/// unusually but was supplied that way and must not be "corrected".
-const _brief = <({String id, String label, Color brand, Color neutral})>[
+/// UI-009 Pocket Edition six approved palettes:
+/// exact order, default Pastel, preserved Orange + Milk, true pure-black AMOLED
+/// dark canvas, persistence, and palette-invariant financial semantics.
+const _approved = <({String id, String label, Color brand, Color neutral})>[
   (
-    id: 'royal_blue_cream',
-    label: 'Royal Blue + Light Cream',
-    brand: Color(0xFF014BAA),
-    neutral: Color(0xFFF8F3F0),
-  ),
-  (
-    id: 'wine_sand',
-    label: 'WineRed, UnlightSand',
-    brand: Color(0xFF7F011F),
-    neutral: Color(0xFFF5EBD0),
+    id: 'pastel',
+    label: 'Pastel',
+    brand: Color(0xFFFF9F8F),
+    neutral: Color(0xFFF8F7F5),
   ),
   (
     id: 'orange_milk',
-    label: 'Orange + milk',
-    brand: Color(0xFFEC5E27),
-    neutral: Color(0xFFFDFDF1),
+    label: 'Orange + Milk',
+    brand: Color(0xFFFF884D),
+    neutral: Color(0xFFFFF9ED),
   ),
   (
-    id: 'plum_milk',
-    label: 'Plum + milk',
-    brand: Color(0xFF381932),
-    neutral: Color(0xFFFFF3E6),
+    id: 'ocean_blue',
+    label: 'Ocean Blue',
+    brand: Color(0xFF3978E8),
+    neutral: Color(0xFFF5F8FC),
   ),
   (
     id: 'midnight_indigo_vanilla',
-    label: 'Midnight, Indigo, Vanilla',
-    brand: Color(0xFF282B4A),
-    neutral: Color(0xFFEEEBDA),
+    label: 'Midnight Indigo',
+    brand: Color(0xFF5558B8),
+    neutral: Color(0xFFF7F7FC),
   ),
   (
-    id: 'cherry_alabaster',
-    label: 'Cherry and alabaster',
-    brand: Color(0xFF890149),
-    neutral: Color(0xFFF3F3E7),
+    id: 'emerald',
+    label: 'Emerald',
+    brand: Color(0xFF13856B),
+    neutral: Color(0xFFF4F8F6),
+  ),
+  (
+    id: 'graphite',
+    label: 'Graphite',
+    brand: Color(0xFF515761),
+    neutral: Color(0xFFF6F7F8),
   ),
 ];
 
@@ -59,96 +52,81 @@ void main() {
   setUp(() => AppColors.applyPalette(AppPalette.defaultPalette));
   tearDown(() => AppColors.applyPalette(AppPalette.defaultPalette));
 
-  group('product-owner palettes', () {
-    for (final spec in _brief) {
-      test('${spec.label}: exact name, primary and light neutral', () {
-        final palette = AppPalette.all.firstWhere(
-          (p) => p.id == spec.id,
-          orElse: () => fail('palette "${spec.id}" is missing'),
-        );
+  group('UI-009 approved six palettes', () {
+    test('ships exactly six palettes in the approved order', () {
+      expect(AppPalette.all.map((p) => p.id).toList(),
+          _approved.map((s) => s.id).toList());
+      expect(AppPalette.all.map((p) => p.label).toList(),
+          _approved.map((s) => s.label).toList());
+    });
+
+    for (final spec in _approved) {
+      test('${spec.label}: exact id, label, primary and light background', () {
+        final palette = AppPalette.all.firstWhere((p) => p.id == spec.id);
         expect(palette.label, spec.label);
-        expect(palette.brand.toARGB32(), spec.brand.toARGB32(),
-            reason: 'primary drifted from the supplied value');
-        expect(palette.background.toARGB32(), spec.neutral.toARGB32(),
-            reason: 'light neutral drifted from the supplied value');
+        expect(palette.brand.toARGB32(), spec.brand.toARGB32());
+        expect(palette.background.toARGB32(), spec.neutral.toARGB32());
       });
 
-      test('${spec.label}: dark mode is a tinted glass canvas', () {
+      test('${spec.label}: true pure-black AMOLED dark foundation + Liquid Glass',
+          () {
         final palette = AppPalette.all.firstWhere((p) => p.id == spec.id);
-        // A glass palette ships designed dark surfaces; without the flag they
-        // would be re-tinted on top, which is the saturation bug
-        // dark_surface_tones_test.dart guards against.
         expect(palette.glass, isTrue);
-        // Hue-tinted near-black rather than the shared AMOLED black, so the
-        // theme is visible in dark mode and not just in light mode.
-        expect(palette.isAmoled, isFalse,
-            reason: 'dark canvas should carry the palette hue');
-        expect(palette.darkBackground.computeLuminance(), lessThan(0.02),
-            reason: 'dark canvas should stay dark');
+        expect(palette.isAmoled, isTrue);
+        expect(palette.darkBackground, const Color(0xFF000000));
+        expect(palette.darkSurface, const Color(0xFF121212));
+        expect(palette.darkSurfaceAlt, const Color(0xFF1C1C1E));
+        expect(palette.darkSurfaceElevated, const Color(0xFF242426));
+        expect(palette.dividerDark, const Color(0xFF292929));
+        expect(palette.borderDark, const Color(0xFF303033));
       });
     }
 
-    test('every brief palette is selectable and stored by id', () async {
-      for (final spec in _brief) {
+    test('every approved palette is selectable and persisted by id', () async {
+      for (final spec in _approved) {
         SharedPreferences.setMockInitialValues({'palette_id': spec.id});
         final provider = ThemeProvider();
         await Future<void>.delayed(const Duration(milliseconds: 10));
 
-        expect(provider.palette.id, spec.id,
-            reason: '${spec.id} did not survive a restart');
-        // The mirrored tokens must follow the palette, not the previous one.
+        expect(provider.palette.id, spec.id);
         expect(AppColors.palette.id, spec.id);
         expect(AppColors.brand, provider.palette.brand);
         expect(AppColors.background, provider.palette.background);
       }
     });
 
-    test('selecting a brief palette persists it for the next launch', () async {
-      SharedPreferences.setMockInitialValues({});
-      final provider = ThemeProvider();
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-
-      final target =
-          AppPalette.all.firstWhere((p) => p.id == 'midnight_indigo_vanilla');
-      await provider.setPalette(target);
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('palette_id'), 'midnight_indigo_vanilla');
-
-      // A fresh provider reads the same selection back.
-      final reloaded = ThemeProvider();
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      expect(reloaded.palette.id, 'midnight_indigo_vanilla');
-    });
-
     test('appearance mode does not disturb the selected palette', () async {
       SharedPreferences.setMockInitialValues({});
       final provider = ThemeProvider();
       await Future<void>.delayed(const Duration(milliseconds: 10));
-      await provider.setPalette(AppPalette.cherryAlabaster);
+      await provider.setPalette(AppPalette.orangeMilk);
 
       for (final mode in ThemeMode.values) {
         await provider.setThemeMode(mode);
-        expect(provider.palette.id, 'cherry_alabaster',
+        expect(provider.palette.id, 'orange_milk',
             reason: 'switching to $mode changed the palette');
       }
     });
 
-    test('money semantics stay identical across the brief palettes', () {
-      for (final spec in _brief) {
+    test('financial semantics remain identical across all six palettes', () {
+      for (final spec in _approved) {
         final palette = AppPalette.all.firstWhere((p) => p.id == spec.id);
-        expect(palette.chartPalette, contains(AppPalette.expenseRed));
-        expect(palette.chartPalette, contains(AppPalette.incomeGreen));
+        expect(palette.chartPalette, contains(AppPalette.lightExpense));
+        expect(palette.chartPalette, contains(AppPalette.lightIncome));
       }
+      expect(AppColors.incomeColorFor(true), const Color(0xFF61D6A0));
+      expect(AppColors.expenseColorFor(true), const Color(0xFFFF8993));
+      expect(AppColors.warningColorFor(true), const Color(0xFFFFD166));
+      expect(AppColors.infoColorFor(true), const Color(0xFF82BDFF));
     });
 
-    test('the default identity is unchanged by the additions', () {
+    test('default identity is Pastel', () {
       expect(AppPalette.defaultPalette.id, 'pastel');
       expect(AppPalette.byId(null).id, 'pastel');
       expect(AppPalette.byId('no_such_palette').id, 'pastel');
     });
 
-    test('every brief palette id is unique across the whole set', () {
+    test('every palette id is unique', () {
       final ids = AppPalette.all.map((p) => p.id).toList();
       expect(ids.toSet(), hasLength(ids.length));
     });
