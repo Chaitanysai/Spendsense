@@ -81,13 +81,15 @@ class _FloatingNavBarState extends State<FloatingNavBar>
 
   /// Pill metrics, in logical pixels.
   /// UI-03: the active selection capsule spans the full slot height so both
-  /// the icon and label sit inside one unified capsule.
-  static const double _iconBoxHeight = 24;
+  /// the icon and label sit inside one unified capsule with optically balanced
+  /// vertical margins.
+  static const double _iconBoxHeight = 22;
   static const double _slotMinHeight = 52;
   static const double _maxStretch = 14;
 
-  /// UI-02: restrained lower-screen blur strength (4–8 logical px).
-  static const double _lowerBlurSigma = 7.0;
+  /// UI-013A: minimal lower-screen blur (2–3 logical px) so underlying cards,
+  /// charts, and amounts stay clearly recognizable beneath and below the pill.
+  static const double _lowerBlurSigma = 2.5;
 
   /// UI-02: raised clearance added on top of the Android system bottom inset
   /// (`AppSpacing.sm` + 16 = 24dp above gesture/3-button inset).
@@ -207,8 +209,8 @@ class _FloatingNavBarState extends State<FloatingNavBar>
                               border: Border.all(
                                 color: AppColors.isPastelPalette && !dark
                                     ? Colors.transparent
-                                    : AppColors.navAccentFor(dark).withValues(
-                                        alpha: dark ? 0.28 : 0.20),
+                                    : AppColors.navAccentFor(dark)
+                                        .withValues(alpha: dark ? 0.28 : 0.20),
                               ),
                             ),
                           ),
@@ -264,10 +266,10 @@ class _FloatingNavBarState extends State<FloatingNavBar>
                         end: Alignment.bottomCenter,
                         colors: [
                           fadeBase.withValues(alpha: 0.0),
-                          fadeBase.withValues(alpha: dark ? 0.36 : 0.42),
-                          fadeBase.withValues(alpha: dark ? 0.72 : 0.78),
+                          fadeBase.withValues(alpha: dark ? 0.05 : 0.06),
+                          fadeBase.withValues(alpha: dark ? 0.12 : 0.14),
                         ],
-                        stops: const [0.0, 0.38, 1.0],
+                        stops: const [0.0, 0.45, 1.0],
                       ),
                     ),
                   ),
@@ -327,7 +329,7 @@ class _NavSlot extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: slotMinHeight),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
@@ -348,17 +350,23 @@ class _NavSlot extends StatelessWidget {
                             ),
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   AnimatedDefaultTextStyle(
                     duration: duration,
                     curve: AppMotion.easeOut,
+                    textHeightBehavior: const TextHeightBehavior(
+                      applyHeightToFirstAscent: false,
+                      applyHeightToLastDescent: false,
+                      leadingDistribution: TextLeadingDistribution.even,
+                    ),
                     style: AppText.onGradient(
-                      size: 11.5,
+                      size: 11.0,
                       weight: selected ? FontWeight.w700 : FontWeight.w500,
                     ).copyWith(
                       color: selected ? selectedColor : idleColor,
                       letterSpacing: 0,
-                      height: 1.15,
+                      height: 1.0,
+                      leadingDistribution: TextLeadingDistribution.even,
                     ),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -367,6 +375,11 @@ class _NavSlot extends StatelessWidget {
                         maxLines: 1,
                         softWrap: false,
                         textAlign: TextAlign.center,
+                        textHeightBehavior: const TextHeightBehavior(
+                          applyHeightToFirstAscent: false,
+                          applyHeightToLastDescent: false,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
                       ),
                     ),
                   ),

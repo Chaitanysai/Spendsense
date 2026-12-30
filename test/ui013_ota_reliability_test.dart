@@ -205,7 +205,8 @@ void main() {
   });
 
   group('OTA-01 UpdateService HTTP & encoding handling', () {
-    test('requests Accept-Encoding: identity and tracks exact chunks', () async {
+    test('requests Accept-Encoding: identity and tracks exact chunks',
+        () async {
       final chunks = [
         List<int>.filled(300, 1),
         <int>[], // empty chunk ignored
@@ -235,15 +236,18 @@ void main() {
 
       expect(client.seenAcceptEncoding, 'identity');
       expect(events.first.receivedBytes, 0);
-      expect(events.any((e) => e.receivedBytes == 300 && e.percent == 30), isTrue);
-      expect(events.any((e) => e.receivedBytes == 700 && e.percent == 70), isTrue);
+      expect(
+          events.any((e) => e.receivedBytes == 300 && e.percent == 30), isTrue);
+      expect(
+          events.any((e) => e.receivedBytes == 700 && e.percent == 70), isTrue);
       expect(events.last.receivedBytes, 1000);
       expect(events.last.isComplete, isTrue);
       expect(events.last.percent, 100);
       expect(verifyingCalls, 1);
     });
 
-    test('ignores compressed Content-Length when server returns gzip', () async {
+    test('ignores compressed Content-Length when server returns gzip',
+        () async {
       final bytes = List<int>.generate(2000, (i) => i % 256);
       final sha = sha256.convert(bytes).toString();
       final client = _CustomResponseClient(
@@ -355,7 +359,8 @@ void main() {
       expect(provider.canInstall, isTrue);
     });
 
-    test('verification failure never reaches readyToInstall and clears progress',
+    test(
+        'verification failure never reaches readyToInstall and clears progress',
         () async {
       final bytes = List<int>.generate(512, (i) => i % 256);
       final states = <UpdateUiState>[];
@@ -508,9 +513,11 @@ void main() {
   });
 
   group('OTA-02 HomeUpdateBanner lifecycle and dismissal', () {
-    testWidgets('shows optional update, dismisses, and reappears for newer build',
+    testWidgets(
+        'shows optional update, dismisses, and reappears for newer build',
         (tester) async {
-      final transport = _FakeTransport(_manifestJson(version: '2.3.1', build: 58));
+      final transport =
+          _FakeTransport(_manifestJson(version: '2.3.1', build: 58));
       final provider = UpdateProvider(
         service: UpdateService(
           config: _config,
@@ -531,20 +538,23 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.byKey(const Key('home-update-banner')), findsOneWidget);
       expect(find.text('Update available · v2.3.1'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('home-update-dismiss')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(provider.isBannerDismissed, isTrue);
       expect(provider.showHomeBanner, isFalse);
 
       // Newer version must reappear automatically.
       transport.body = _manifestJson(version: '2.3.2', build: 59);
       await provider.check();
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(provider.isBannerDismissed, isFalse);
       expect(provider.showHomeBanner, isTrue);
       expect(find.text('Update available · v2.3.2'), findsOneWidget);
@@ -552,7 +562,8 @@ void main() {
       // Up-to-date removes banner and clears persisted dismissal.
       provider.installed = AppVersion.tryParse('2.3.2', buildNumber: 59)!;
       await provider.check();
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(provider.showHomeBanner, isFalse);
     });
 

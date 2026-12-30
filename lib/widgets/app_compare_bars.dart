@@ -157,8 +157,7 @@ class _AppCompareBarsState extends State<AppCompareBars> {
     }
 
     final period = _activePeriod;
-    final comparison =
-        widget.showComparisonOutlines ? _comparisonPeriod : null;
+    final comparison = widget.showComparisonOutlines ? _comparisonPeriod : null;
     final n = math.min(widget.axisLabels.length, period.valuesMinor.length);
     final values = period.valuesMinor.take(n).toList(growable: false);
     final refValues = comparison == null
@@ -187,7 +186,8 @@ class _AppCompareBarsState extends State<AppCompareBars> {
     }
 
     final selectedIdx = _resolvedSelectedIndex(period);
-    final selectedVal = selectedIdx < values.length ? values[selectedIdx] : null;
+    final selectedVal =
+        selectedIdx < values.length ? values[selectedIdx] : null;
 
     // Peak & daily average computed ONLY over elapsed (non-null) days.
     int? peakIdx;
@@ -198,9 +198,8 @@ class _AppCompareBarsState extends State<AppCompareBars> {
         peakIdx = i;
       }
     }
-    final avgMinor = elapsedIndices.isEmpty
-        ? 0.0
-        : elapsedTotal / elapsedIndices.length;
+    final avgMinor =
+        elapsedIndices.isEmpty ? 0.0 : elapsedTotal / elapsedIndices.length;
 
     // Like-for-like comparison using matching elapsed slot indices only.
     int? comparedTotal;
@@ -239,15 +238,13 @@ class _AppCompareBarsState extends State<AppCompareBars> {
         : (AppColors.palette.id == 'pastel'
             ? const Color(0xFF9AC5F4)
             : AppColors.palette.brand);
-    final selectedBarFill = dark
-        ? AppPalette.darkWarning
-        : AppPastel.chartBarSelected;
+    final selectedBarFill =
+        dark ? AppPalette.darkWarning : AppPastel.chartBarSelected;
     final outlineColor = dark
         ? Colors.white.withValues(alpha: 0.42)
         : AppColors.textSecondary(context).withValues(alpha: 0.55);
-    final stubColor = dark
-        ? AppColors.darkSurfaceElevated
-        : AppColors.border(context);
+    final stubColor =
+        dark ? AppColors.darkSurfaceElevated : AppColors.border(context);
     final tints = AppColors.palette.softTints;
     final statA = dark
         ? null
@@ -261,10 +258,10 @@ class _AppCompareBarsState extends State<AppCompareBars> {
             : tints[1 % tints.length]);
     final reduced = MediaQuery.maybeDisableAnimationsOf(context) == true;
 
-    final dayName = period.bucketLabels != null &&
-            selectedIdx < period.bucketLabels!.length
-        ? period.bucketLabels![selectedIdx]
-        : widget.axisLabels[selectedIdx];
+    final dayName =
+        period.bucketLabels != null && selectedIdx < period.bucketLabels!.length
+            ? period.bucketLabels![selectedIdx]
+            : widget.axisLabels[selectedIdx];
 
     final deltaChipText = _deltaPillText(
       deltaMinor: deltaMinor,
@@ -519,8 +516,7 @@ class _AppCompareBarsState extends State<AppCompareBars> {
       key: const Key('compare-period-toggle'),
       selected: active.id,
       onSelect: _selectPeriod,
-      horizontalPadding: 11,
-      minSegmentHeight: 34,
+      horizontalPadding: 12,
       segments: [
         for (final p in widget.periods)
           PillSegment(value: p.id, label: p.label),
@@ -550,7 +546,8 @@ class _AppCompareBarsState extends State<AppCompareBars> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: ink, fontWeight: FontWeight.w500),
+            style: TextStyle(
+                fontSize: 11, color: ink, fontWeight: FontWeight.w500),
           ),
         ),
       ],
@@ -566,10 +563,13 @@ class _AppCompareBarsState extends State<AppCompareBars> {
     required int? selectedVal,
     required double avgMinor,
   }) {
-    if (deltaMinor != null && comparedTotal != null && comparisonLabel != null) {
+    if (deltaMinor != null &&
+        comparedTotal != null &&
+        comparisonLabel != null) {
       if (deltaMinor == 0) return 'Same as $comparisonLabel';
       final sign = deltaMinor > 0 ? '+' : '−';
-      final scope = isPartial ? 'same ${elapsedCount}d' : comparisonLabel.toLowerCase();
+      final scope =
+          isPartial ? 'same ${elapsedCount}d' : comparisonLabel.toLowerCase();
       return '$sign${_fmt(deltaMinor.abs().toDouble())} vs $scope';
     }
     if (selectedVal != null && avgMinor > 0 && elapsedCount > 1) {
@@ -845,7 +845,9 @@ class _StatTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 11.5, color: muted),
           ),
-          if (comparisonLabel != null && comparisonMinor != null && !hidden) ...[
+          if (comparisonLabel != null &&
+              comparisonMinor != null &&
+              !hidden) ...[
             const SizedBox(height: 6),
             Text(
               '$comparisonLabel: ${format(comparisonMinor!)}',

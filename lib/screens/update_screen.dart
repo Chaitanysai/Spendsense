@@ -9,8 +9,8 @@ import '../utils/app_text_styles.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_button.dart';
 import '../widgets/glass_card.dart';
-import '../widgets/section_header.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/section_header.dart';
+import '../widgets/app_svg_icon.dart';
 
 /// Settings → Software update.
 ///
@@ -231,18 +231,36 @@ class _StatusPill extends StatelessWidget {
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
+      constraints: const BoxConstraints(minHeight: 30),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: color.withValues(alpha: 0.35), width: 1),
       ),
-      child: Text(
-        label,
-        style: AppText.label(context).copyWith(color: color),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            textAlign: TextAlign.center,
+            textHeightBehavior: const TextHeightBehavior(
+              applyHeightToFirstAscent: false,
+              applyHeightToLastDescent: false,
+              leadingDistribution: TextLeadingDistribution.even,
+            ),
+            style: AppText.label(context).copyWith(
+              color: color,
+              fontSize: 12.5,
+              height: 1.0,
+              leadingDistribution: TextLeadingDistribution.even,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -353,7 +371,8 @@ class _StatusBody extends StatelessWidget {
           body: _progressBody(prog),
           progress: fraction,
           indeterminateBar: fraction == null,
-          progressHeaderLeft: prog?.percent != null ? '${prog!.percent}%' : null,
+          progressHeaderLeft:
+              prog?.percent != null ? '${prog!.percent}%' : null,
           progressHeaderRight: _progressSizeLabel(prog),
           action: AppGhostButton(
             label: 'Cancel download',
@@ -511,7 +530,8 @@ class _RequiredNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppGlyphIcon(Icons.shield_outlined, size: 18, color: AppColors.danger),
+          const AppGlyphIcon(Icons.shield_outlined,
+              size: 18, color: AppColors.danger),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
@@ -711,8 +731,8 @@ class _SmoothDownloadBarState extends State<_SmoothDownloadBar>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
-        final raw =
-            _from + (_to - _from) * Curves.easeOutCubic.transform(_controller.value);
+        final raw = _from +
+            (_to - _from) * Curves.easeOutCubic.transform(_controller.value);
         // Never animate beyond the measured target value.
         final value = raw > _to ? _to : raw.clamp(0.0, 1.0);
         return ClipRRect(

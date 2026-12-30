@@ -5,8 +5,8 @@ import '../utils/app_colors.dart';
 import '../utils/app_palette.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
-import 'pressable.dart';import 'app_svg_icon.dart';
-
+import 'pressable.dart';
+import 'app_svg_icon.dart';
 
 class PillSegment<T> {
   final T value;
@@ -61,10 +61,10 @@ class SegmentedPillBar<T> extends StatelessWidget {
             duration: AppMotion.respect(context, AppMotion.fast),
             curve: AppMotion.easeOut,
             alignment: Alignment.center,
-            constraints: const BoxConstraints(minHeight: 40),
+            constraints: const BoxConstraints(minHeight: 38, minWidth: 60),
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
+              vertical: 8,
             ),
             decoration: BoxDecoration(
               color: isSelected ? activeBg : AppColors.surfaceColor(context),
@@ -94,10 +94,16 @@ class SegmentedPillBar<T> extends StatelessWidget {
                   maxLines: 1,
                   softWrap: false,
                   textAlign: TextAlign.center,
+                  textHeightBehavior: const TextHeightBehavior(
+                    applyHeightToFirstAscent: false,
+                    applyHeightToLastDescent: false,
+                    leadingDistribution: TextLeadingDistribution.even,
+                  ),
                   style: AppText.weight(AppText.label(context), FontWeight.w600)
                       .copyWith(
                     fontSize: 12.5,
-                    height: 1.15,
+                    height: 1.0,
+                    leadingDistribution: TextLeadingDistribution.even,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                     color: isSelected
                         ? activeFg
@@ -162,11 +168,11 @@ class SegmentedTrackControl<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     if (segments.isEmpty) return const SizedBox.shrink();
     final dark = AppColors.isDark(context);
-    final selectedIndex =
-        segments.indexWhere((s) => s.value == selected).clamp(0, segments.length - 1);
-    final trackBg = dark
-        ? AppColors.darkSurfaceElevated
-        : AppColors.surfaceMuted;
+    final selectedIndex = segments
+        .indexWhere((s) => s.value == selected)
+        .clamp(0, segments.length - 1);
+    final trackBg =
+        dark ? AppColors.darkSurfaceElevated : AppColors.surfaceMuted;
     final pillBg = dark
         ? AppColors.navSelectedFillFor(true)
         : AppColors.surfaceColor(context);
@@ -177,7 +183,8 @@ class SegmentedTrackControl<T> extends StatelessWidget {
         ? AppColors.navSelectedInkFor(true)
         : AppColors.textPrimary(context);
     final idleFg = AppColors.textSecondary(context);
-    final duration = AppMotion.respect(context, const Duration(milliseconds: 220));
+    final duration =
+        AppMotion.respect(context, const Duration(milliseconds: 220));
     final alignX = segments.length <= 1
         ? 0.0
         : -1.0 + (2.0 * selectedIndex / (segments.length - 1));
@@ -251,6 +258,12 @@ class SegmentedTrackControl<T> extends StatelessWidget {
                             child: AnimatedDefaultTextStyle(
                               duration: duration,
                               curve: AppMotion.easeOut,
+                              textHeightBehavior: const TextHeightBehavior(
+                                applyHeightToFirstAscent: false,
+                                applyHeightToLastDescent: false,
+                                leadingDistribution:
+                                    TextLeadingDistribution.even,
+                              ),
                               style: AppText.weight(
                                 AppText.label(context),
                                 seg.value == selected
@@ -258,10 +271,11 @@ class SegmentedTrackControl<T> extends StatelessWidget {
                                     : FontWeight.w600,
                               ).copyWith(
                                 fontSize: 12,
-                                height: 1.15,
-                                color: seg.value == selected
-                                    ? selectedFg
-                                    : idleFg,
+                                height: 1.0,
+                                leadingDistribution:
+                                    TextLeadingDistribution.even,
+                                color:
+                                    seg.value == selected ? selectedFg : idleFg,
                               ),
                               child: Text(
                                 seg.label,
@@ -269,6 +283,12 @@ class SegmentedTrackControl<T> extends StatelessWidget {
                                 softWrap: false,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
+                                textHeightBehavior: const TextHeightBehavior(
+                                  applyHeightToFirstAscent: false,
+                                  applyHeightToLastDescent: false,
+                                  leadingDistribution:
+                                      TextLeadingDistribution.even,
+                                ),
                               ),
                             ),
                           ),
