@@ -50,11 +50,17 @@ void main() {
         .ancestor(
           of: find.text(label),
           matching: find.byWidgetPredicate(
-            (w) => w is Container && w.decoration is BoxDecoration,
+            (w) =>
+                (w is Container && w.decoration is BoxDecoration) ||
+                (w is AnimatedContainer && w.decoration is BoxDecoration),
           ),
         )
         .first;
-    return (tester.widget<Container>(box).decoration as BoxDecoration).color;
+    final widget = tester.widget(box);
+    final dec = widget is Container
+        ? widget.decoration as BoxDecoration
+        : (widget as AnimatedContainer).decoration as BoxDecoration;
+    return dec.color;
   }
 
   for (final dark in [true, false]) {

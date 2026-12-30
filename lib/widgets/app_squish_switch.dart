@@ -218,28 +218,26 @@ class _AppSquishSwitchState extends State<AppSquishSwitch>
   @override
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
-    final isPastel = AppColors.isPastelPalette;
 
     final trackOn = widget.activeTrackColor ??
-        (isPastel
-            ? (dark ? AppPastel.forestGreen : AppPastel.switchTintFor(widget.domain))
-            : AppColors.switchTrackOnBackdropFor(dark));
+        (dark
+            ? AppColors.switchTrackOnFor(true)
+            : (AppColors.palette.id == 'pastel'
+                ? AppPastel.switchTintFor(widget.domain)
+                : AppColors.switchTrackOnFor(false)));
     final trackOff = widget.inactiveTrackColor ??
-        (isPastel
-            ? (dark ? const Color(0xFF283630) : const Color(0xFFD5DED9))
-            : (dark ? const Color(0xFF2B3548) : const Color(0xFFCBD5E1)));
+        (dark ? AppColors.darkSurfaceElevated : const Color(0xFFDAD7D2));
 
     final thumbOn = widget.activeThumbColor ??
-        (isPastel
-            ? (dark ? AppPastel.mint : AppPastel.forestGreen)
-            : AppColors.switchThumbOnFor(dark));
+        (dark
+            ? AppColors.switchThumbOnFor(true)
+            : (AppColors.palette.id == 'pastel'
+                ? AppColors.palette.inkLight
+                : Colors.white));
     final thumbOff = widget.inactiveThumbColor ??
-        (isPastel
-            ? (dark ? const Color(0xFF9EB0A7) : Colors.white)
-            : (dark ? const Color(0xFF9AA5B8) : Colors.white));
+        (dark ? AppColors.textSecondary(context) : Colors.white);
 
-    final focusColor =
-        isPastel ? AppPastel.focusRing(context) : AppColors.brandInk(context);
+    final focusColor = AppPastel.focusRing(context);
 
     final colorDuration = _reduceMotion
         ? Duration.zero
@@ -393,7 +391,7 @@ class AppSquishSwitchTile extends StatelessWidget {
     this.domain = 'general',
     this.contentPadding = const EdgeInsets.symmetric(
       horizontal: AppSpacing.lg,
-      vertical: AppSpacing.xs,
+      vertical: AppSpacing.sm,
     ),
   });
 

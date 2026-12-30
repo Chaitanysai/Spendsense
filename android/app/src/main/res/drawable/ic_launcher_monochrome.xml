@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ monochrome themed icon silhouette of the Pocket Burst wallet. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Center coin silhouette peeking above wallet -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,32a11,11 0 1,1 0,22a11,11 0 1,1 0,-22z" />
+    <!-- Left & right small coins -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41.5,39a6.8,6.8 0 1,1 0,13.6a6.8,6.8 0 1,1 0,-13.6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M66.5,39a6.8,6.8 0 1,1 0,13.6a6.8,6.8 0 1,1 0,-13.6z" />
+    <!-- Wallet rounded body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,47h40a6,6 0 0,1 6,6v15a7,7 0 0,1 -7,7h-38a7,7 0 0,1 -7,-7v-15a6,6 0 0,1 6,-6z" />
+    <!-- Clasp cutout gap rendered using black/transparent stroke ring around button -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.35"
+        android:pathData="M69,55.5h13a5.5,5.5 0 0,1 0,11h-13a5.5,5.5 0 0,1 0,-11z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M72.5,58.5a2.5,2.5 0 1,1 0,5a2.5,2.5 0 1,1 0,-5z" />
+</vector>

@@ -111,9 +111,9 @@ void main() {
   tearDown(() => AppColors.applyPalette(AppPalette.defaultPalette));
 
   final cases = {
-    'midnight': AppPalette.midnight,
-    'plum-blush': AppPalette.plumBlush,
-    'deep-navy': AppPalette.deepNavy,
+    'pastel': AppPalette.pastel,
+    'orange-milk': AppPalette.orangeMilk,
+    'ocean-blue': AppPalette.oceanBlue,
   };
 
   for (final entry in cases.entries) {

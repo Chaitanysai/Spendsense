@@ -40,15 +40,15 @@ class CategoryChipPicker extends StatelessWidget {
         // this real composite, exactly as it does for icon wells.
         final isPastel = AppColors.isPastelPalette;
         final dark = AppColors.isDark(context);
-        final pastelBg = AppPastel.categorySurface(c);
+        final catSurface = CategoryStyle.surfaceColor(c, dark: dark);
         final tinted = color.withValues(alpha: dark ? 0.22 : 0.18);
         final chipBg = isSelected
             ? (isPastel
-                ? pastelBg
+                ? catSurface
                 : Color.alphaBlend(tinted, AppColors.surfaceColor(context)))
             : AppColors.surfaceColor(context);
         final ink = isSelected && isPastel
-            ? AppPastel.inkOn(pastelBg)
+            ? CategoryStyle.inkOnSurface(c, dark: dark)
             : AppColors.inkOn(color, tinted, AppColors.surfaceColor(context));
         return Semantics(
           button: true,
@@ -74,7 +74,11 @@ class CategoryChipPicker extends StatelessWidget {
                 border: Border.all(
                   width: isSelected ? 1.5 : 1,
                   color: isSelected
-                      ? (isPastel ? AppPastel.ink.withValues(alpha: 0.28) : color)
+                      ? (dark
+                          ? color.withValues(alpha: 0.65)
+                          : (isPastel
+                              ? AppColors.palette.inkLight.withValues(alpha: 0.28)
+                              : color))
                       : AppColors.border(context),
                 ),
               ),

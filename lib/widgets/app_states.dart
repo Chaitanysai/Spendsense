@@ -48,21 +48,33 @@ class AppEmptyState extends StatelessWidget {
                 borderRadius: AppColors.isPastelPalette
                     ? BorderRadius.circular(AppRadius.card)
                     : null,
-                color: AppColors.isPastelPalette
-                    ? AppPastel.lilac
-                    : AppColors.brand.withValues(alpha: 0.09),
-                border: AppColors.isPastelPalette
-                    ? null
-                    : Border.all(
-                        color: AppColors.brand.withValues(alpha: 0.16),
-                      ),
+                color: AppColors.isDark(context)
+                    ? Color.alphaBlend(
+                        AppColors.brandBright.withValues(alpha: 0.16),
+                        AppColors.darkSurfaceAlt,
+                      )
+                    : (AppColors.isPastelPalette
+                        ? (AppColors.palette.id == 'pastel'
+                            ? AppPastel.lilac
+                            : AppColors.palette.softTints[2 %
+                                AppColors.palette.softTints.length])
+                        : AppColors.brand.withValues(alpha: 0.09)),
+                border: AppColors.isDark(context)
+                    ? Border.all(color: AppColors.borderDark)
+                    : (AppColors.isPastelPalette
+                        ? null
+                        : Border.all(
+                            color: AppColors.brand.withValues(alpha: 0.16),
+                          )),
               ),
               child: AppGlyphIcon(
                 icon,
                 size: 36,
-                color: AppColors.isPastelPalette
-                    ? AppPastel.ink
-                    : AppColors.brandInk(context),
+                color: AppColors.isDark(context)
+                    ? AppColors.brandInk(context)
+                    : (AppColors.isPastelPalette
+                        ? AppColors.palette.inkLight
+                        : AppColors.brandInk(context)),
               ),
             ),
             const SizedBox(height: AppSpacing.xl),

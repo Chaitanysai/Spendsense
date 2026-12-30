@@ -112,7 +112,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Net cash flow',
-                        style: AppText.onGradient(size: 13, opacity: 0.85)),
+                        style: AppText.onGradient(size: 13).copyWith(
+                            color: AppColors.onHero(context, alpha: 0.85))),
                     const SizedBox(height: 4),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -248,10 +249,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
         children: [
           Expanded(
               child: Text(label,
-                  style: AppText.onGradient(size: 13, opacity: 0.82))),
+                  style: AppText.onGradient(size: 13)
+                      .copyWith(color: AppColors.onHero(context, alpha: 0.82)))),
           Text(
             isMoney ? Formatters.currency.format(value) : '$value',
-            style: AppText.onGradient(size: 15, weight: FontWeight.w700),
+            style: AppText.onGradient(size: 15, weight: FontWeight.w700)
+                .copyWith(color: AppColors.onHero(context)),
           ),
         ],
       ),

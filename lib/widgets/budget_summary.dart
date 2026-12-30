@@ -177,11 +177,9 @@ class _UsageBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
     final isPastel = AppColors.isPastelPalette;
-    final track = isPastel
-        ? (dark ? const Color(0xFF2B3D34) : AppPastel.softGrey)
-        : (dark
-            ? Colors.white.withValues(alpha: 0.10)
-            : AppColors.surfaceMuted);
+    final track = dark
+        ? AppColors.darkSurfaceElevated
+        : (isPastel ? AppPastel.softGrey : AppColors.surfaceMuted);
 
     return AnimatedProgressBar(
       fraction: fraction.isNaN ? 0 : fraction,

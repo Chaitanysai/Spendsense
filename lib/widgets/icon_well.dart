@@ -76,12 +76,16 @@ class IconWell extends StatelessWidget {
     final tint = plateTint(color, dark);
     final tinted = fill(tint, dark);
     final pastelPlate = isPastel && borderRadius == null
-        ? Color.alphaBlend(color.withValues(alpha: dark ? 0.28 : 0.22),
-            dark ? AppPastel.darkSurface : Colors.white)
+        ? Color.alphaBlend(
+            color.withValues(alpha: dark ? 0.18 : 0.22),
+            dark ? AppColors.darkSurfaceElevated : Colors.white,
+          )
         : tinted;
     // Measure against the card the plate is composited onto.
     final ink = AppColors.inkOn(
-      isPastel && borderRadius == null ? AppPastel.ink : tint,
+      isPastel && borderRadius == null
+          ? (dark ? tint : AppColors.palette.inkLight)
+          : tint,
       pastelPlate,
       AppColors.glassBase(dark),
     );

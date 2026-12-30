@@ -83,10 +83,10 @@ void main() {
       expect(_contrast(rawEmeraldBrand, Colors.white), lessThan(4.5));
       expect(_contrast(const Color(0xFF12A150), Colors.white),
           closeTo(3.37, 0.08));
-      // Derived filledBrand must pass.
+      // Derived filledBrand must pass for Emerald and Graphite.
       expect(_contrast(AppPalette.emerald.filledBrand, Colors.white),
           greaterThanOrEqualTo(4.5));
-      expect(_contrast(AppPalette.teal.filledBrand, Colors.white),
+      expect(_contrast(AppPalette.graphite.filledBrand, Colors.white),
           greaterThanOrEqualTo(4.5));
     });
   });

@@ -68,9 +68,14 @@ class AuthModeToggle extends StatelessWidget {
     required bool selected,
     required VoidCallback? onTap,
   }) {
-    final isPastel = AppColors.isPastelPalette;
+    final dark = AppColors.isDark(context);
+    final selectedBg = dark
+        ? AppColors.navSelectedFillFor(true)
+        : (AppColors.palette.id == 'pastel'
+            ? AppPastel.mint
+            : AppColors.navSelectedFillFor(false));
     final ink = selected
-        ? (isPastel ? AppPastel.ink : AppColors.brandInk(context))
+        ? (dark ? AppColors.navSelectedInkFor(true) : AppPastel.inkOn(selectedBg))
         : AppColors.textTertiary(context);
 
     return Semantics(
@@ -90,11 +95,7 @@ class AuthModeToggle extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: selected
-                  ? (isPastel
-                      ? AppPastel.mint
-                      : AppColors.brand.withValues(alpha: 0.12))
-                  : Colors.transparent,
+              color: selected ? selectedBg : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Text(

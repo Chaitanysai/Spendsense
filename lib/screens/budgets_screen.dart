@@ -346,13 +346,15 @@ class _OverallBudgetHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final crossed = progress.crossedThreshold(thresholds);
+    final dark = AppColors.isDark(context);
+    final heroInk = AppColors.onHero(context);
     final fillColor = !progress.hasBudget
-        ? Colors.white.withValues(alpha: 0.7)
+        ? heroInk.withValues(alpha: 0.65)
         : progress.isOver
-            ? AppColors.expenseRed
+            ? AppColors.expenseColorFor(dark)
             : (crossed != null && crossed >= 80)
-                ? AppColors.warning
-                : const Color(0xFF4ADE80);
+                ? AppColors.warningColorFor(dark)
+                : (dark ? AppColors.incomeColorFor(true) : heroInk);
     final status = !progress.hasBudget
         ? 'No monthly budget set yet'
         : progress.isOver
@@ -361,7 +363,7 @@ class _OverallBudgetHero extends StatelessWidget {
 
     return GradientHeroCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      sheen: true,
+      sheen: !dark,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -377,14 +379,15 @@ class _OverallBudgetHero extends StatelessWidget {
                 child: AppGlyphIcon(
                   Icons.savings_rounded,
                   size: 18,
-                  color: AppColors.onHero(context),
+                  color: heroInk,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   'Monthly budget',
-                  style: AppText.onGradient(size: 16, weight: FontWeight.w700),
+                  style: AppText.onGradient(size: 16, weight: FontWeight.w700)
+                      .copyWith(color: heroInk),
                 ),
               ),
               if (progress.hasBudget) ...[
@@ -404,7 +407,7 @@ class _OverallBudgetHero extends StatelessWidget {
                 icon: Icon(
                   Icons.edit_rounded,
                   size: 18,
-                  color: AppColors.onHero(context),
+                  color: heroInk,
                 ),
               ),
             ],
@@ -420,32 +423,31 @@ class _OverallBudgetHero extends StatelessWidget {
                       AppRollingNumber(
                         value: progress.spentMinor.toDouble(),
                         format: (v) => Formatters.currency.format(v),
-                        color: AppColors.onHero(context),
+                        color: heroInk,
                         semanticLabel: 'Budget spent',
                         style: AppText.onGradient(
                           size: 24,
                           weight: FontWeight.w800,
-                        ).copyWith(color: AppColors.onHero(context)),
+                        ).copyWith(color: heroInk),
                       ),
                       Text(
                         ' of ${Formatters.currency.format(progress.budgetMinor)}',
                         style: AppText.onGradient(
                           size: 20,
                           weight: FontWeight.w700,
-                          opacity: 0.85,
-                        ),
+                        ).copyWith(color: AppColors.onHero(context, alpha: 0.85)),
                       ),
                     ],
                   )
                 : AppRollingNumber(
                     value: progress.spentMinor.toDouble(),
                     format: (v) => 'Spent ${Formatters.currency.format(v)}',
-                    color: AppColors.onHero(context),
+                    color: heroInk,
                     semanticLabel: 'Total spent',
                     style: AppText.onGradient(
                       size: 24,
                       weight: FontWeight.w800,
-                    ).copyWith(color: AppColors.onHero(context)),
+                    ).copyWith(color: heroInk),
                   ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -453,13 +455,16 @@ class _OverallBudgetHero extends StatelessWidget {
             fraction: progress.ringFraction,
             height: 8,
             color: fillColor,
-            trackColor: Colors.white.withValues(alpha: 0.18),
+            trackColor: dark
+                ? Colors.white.withValues(alpha: 0.12)
+                : heroInk.withValues(alpha: 0.22),
             semanticLabel: 'Monthly budget used',
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             status,
-            style: AppText.onGradient(size: 12.5, opacity: 0.85),
+            style: AppText.onGradient(size: 12.5)
+                .copyWith(color: AppColors.onHero(context, alpha: 0.85)),
           ),
         ],
       ),

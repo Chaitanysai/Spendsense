@@ -228,10 +228,10 @@ void main() {
   });
 
   final cases = <String, (AppPalette, bool)>{
-    'midnight': (AppPalette.midnight, true),
-    'plum-blush': (AppPalette.plumBlush, true),
-    'deep-navy': (AppPalette.deepNavy, true),
-    'premium-blue-light': (AppPalette.premiumBlue, false),
+    'pastel': (AppPalette.pastel, true),
+    'orange-milk': (AppPalette.orangeMilk, true),
+    'ocean-blue': (AppPalette.oceanBlue, true),
+    'pastel-light': (AppPalette.pastel, false),
   };
 
   for (final entry in cases.entries) {
@@ -264,8 +264,8 @@ void main() {
   }
 
   testWidgets('add button never overlaps the navigation bar', (tester) async {
-    final h = await _pumpApp(tester, AppPalette.midnight, dark: true);
-    expect(h.theme.palette.id, 'midnight');
+    final h = await _pumpApp(tester, AppPalette.pastel, dark: true);
+    expect(h.theme.palette.id, 'pastel');
     final fab = tester.getRect(find.byType(FloatingActionButton));
     final bar = tester.getRect(find.byType(FloatingNavBar));
     expect(fab.bottom, lessThanOrEqualTo(bar.top),
@@ -279,7 +279,7 @@ void main() {
       tester.view.padding = FakeViewPadding(bottom: bottomInset * 2);
       tester.view.viewPadding = FakeViewPadding(bottom: bottomInset * 2);
       addTearDown(tester.view.resetPadding);
-      await _pumpApp(tester, AppPalette.midnight, dark: true);
+      await _pumpApp(tester, AppPalette.pastel, dark: true);
 
       // The widget's own rect includes its SafeArea, so measure the pill.
       final bar = tester.getRect(find
@@ -310,16 +310,16 @@ void main() {
   testWidgets('theme switch leaves no widget on the old palette',
       (tester) async {
     // A → B through the real provider path.
-    final h = await _pumpApp(tester, AppPalette.midnight, dark: true);
-    await h.theme.setPalette(AppPalette.plumBlush);
+    final h = await _pumpApp(tester, AppPalette.pastel, dark: true);
+    await h.theme.setPalette(AppPalette.oceanBlue);
     await _settle(tester);
     final switched = await _capture(tester, h);
-    await _savePng(tester, switched, 'switch-midnight-to-plum-home');
+    await _savePng(tester, switched, 'switch-pastel-to-ocean-home');
     final switchedBytes = await _rgba(tester, switched);
 
     // Fresh B, same pump schedule.
     await tester.pumpWidget(const SizedBox());
-    final fresh = await _pumpApp(tester, AppPalette.plumBlush, dark: true);
+    final fresh = await _pumpApp(tester, AppPalette.oceanBlue, dark: true);
     final freshImage = await _capture(tester, fresh);
     final freshBytes = await _rgba(tester, freshImage);
 

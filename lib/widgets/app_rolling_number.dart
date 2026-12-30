@@ -338,29 +338,29 @@ class _AppRollingNumberState extends State<AppRollingNumber>
     final Color bg;
     final Color fg;
     if (widget.pillOnColor) {
-      bg = AppPastel.pillFill;
+      bg = dark ? AppColors.darkSurfaceElevated : AppPastel.pillFill;
       fg = favorable == null
-          ? AppPastel.pillInk
+          ? (dark ? AppColors.textPrimary(context) : AppPastel.pillInk)
           : favorable
-              ? AppPastel.positiveInk
-              : AppPastel.negativeInk;
+              ? AppColors.incomeColorFor(dark)
+              : AppColors.expenseColorFor(dark);
     } else if (favorable == null) {
       bg = dark ? AppColors.darkSurfaceAlt : AppPastel.neutralDeltaBg;
       fg = AppColors.textSecondary(context);
     } else if (favorable) {
-      bg = AppColors.isPastelPalette
-          ? AppPastel.mint
-          : AppColors.wash(context, AppColors.incomeGreen);
-      fg = AppColors.isPastelPalette
-          ? AppPastel.positiveInk
-          : AppColors.inkOnWash(context, AppColors.incomeGreen);
+      bg = dark
+          ? AppColors.incomeColorFor(true).withValues(alpha: 0.16)
+          : (AppColors.palette.id == 'pastel'
+              ? AppPastel.mint
+              : AppColors.wash(context, AppColors.incomeColorFor(false)));
+      fg = AppColors.incomeColorFor(dark);
     } else {
-      bg = AppColors.isPastelPalette
-          ? AppPastel.coral
-          : AppColors.wash(context, AppColors.expenseRed);
-      fg = AppColors.isPastelPalette
-          ? AppPastel.negativeInk
-          : AppColors.inkOnWash(context, AppColors.expenseRed);
+      bg = dark
+          ? AppColors.expenseColorFor(true).withValues(alpha: 0.16)
+          : (AppColors.palette.id == 'pastel'
+              ? AppPastel.coral
+              : AppColors.wash(context, AppColors.expenseColorFor(false)));
+      fg = AppColors.expenseColorFor(dark);
     }
 
     return Container(

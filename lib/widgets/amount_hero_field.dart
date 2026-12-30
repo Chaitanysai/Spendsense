@@ -5,7 +5,7 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
 import '../utils/money_parser.dart';
-import 'glass_card.dart';import 'app_svg_icon.dart';
+import 'glass_card.dart';
 
 
 /// Amount-first entry surface, shared by Add and Edit.
@@ -120,7 +120,7 @@ class AmountHeroField extends StatelessWidget {
                 horizontal: AppSpacing.lg,
                 vertical: AppSpacing.md,
               ),
-              prefixIcon: AppGlyphIcon(
+              prefixIcon: Icon(
                 Icons.currency_rupee_rounded,
                 size: 19,
                 color: AppColors.textSecondary(context),

@@ -159,7 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ? _editSliver(context)
                   : SliverList(
                       delegate: SliverChildListDelegate([
-                        const PageEntrance(child: _QuickActions()),
+                        PageEntrance(child: _QuickActions()),
                         const SizedBox(height: AppSpacing.homeSectionGap),
                         PageEntrance(
                           index: 1,
@@ -950,79 +950,107 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Subscribe so switching palettes live updates quick-action tints and the
+    // Prepare-a-payment card immediately without any stale cached hue.
+    context.watch<ThemeProvider?>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _dock(context),
         const SizedBox(height: AppSpacing.sm),
         AppColors.isPastelPalette
-            ? Material(
-                color: AppPastel.sky,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                  onTap: () => AppPageRoute.pushOnce(
-                    context,
-                    name: VoicePaymentScreen.routeName,
-                    builder: (_) => const VoicePaymentScreen(),
+            ? Builder(builder: (context) {
+                final dark = AppColors.isDark(context);
+                final tints = AppColors.palette.softTints;
+                final lightBg = AppColors.palette.id == 'pastel'
+                    ? AppPastel.sky
+                    : tints[4 % tints.length];
+                final cardBg = dark ? AppColors.darkSurfaceAlt : lightBg;
+                final ink = dark
+                    ? AppColors.textPrimary(context)
+                    : AppPastel.inkOn(lightBg);
+                final subInk = dark
+                    ? AppColors.textSecondary(context)
+                    : ink.withValues(alpha: 0.78);
+                return Material(
+                  color: cardBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                    side: dark
+                        ? BorderSide(color: AppColors.borderDark)
+                        : BorderSide.none,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.md + 2,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                    onTap: () => AppPageRoute.pushOnce(
+                      context,
+                      name: VoicePaymentScreen.routeName,
+                      builder: (_) => const VoicePaymentScreen(),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: AppPastel.pillFill,
-                            borderRadius: BorderRadius.circular(AppRadius.well),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md + 2,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: dark
+                                  ? AppColors.infoColorFor(true)
+                                      .withValues(alpha: 0.16)
+                                  : AppPastel.pillFill,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.well),
+                            ),
+                            child: AppSvgIcon(
+                              AppIcons.creditCard,
+                              size: 20,
+                              color: dark
+                                  ? AppColors.infoColorFor(true)
+                                  : AppPastel.pillInk,
+                            ),
                           ),
-                          child: const AppSvgIcon(
-                            AppIcons.creditCard,
-                            size: 20,
-                            color: AppPastel.ink,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Prepare a payment',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppPastel.ink,
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Prepare a payment',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: ink,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                'Verify recipient & UPI ID before paying',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppPastel.ink.withValues(alpha: 0.78),
+                                Text(
+                                  'Verify recipient & UPI ID before paying',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: subInk,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        const AppGlyphIcon(
-                          Icons.chevron_right_rounded,
-                          color: AppPastel.ink,
-                        ),
-                      ],
+                          const SizedBox(width: AppSpacing.sm),
+                          AppGlyphIcon(
+                            Icons.chevron_right_rounded,
+                            color: dark ? subInk : ink,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              )
+                );
+              })
             : GlassCard(
                 radius: AppRadius.lg,
                 sheen: true,

@@ -130,10 +130,35 @@ class CycleHero extends StatelessWidget {
   }
 
   Widget _buildPastelHero(BuildContext context) {
-    const heroInk = Colors.white;
-    final mutedInk = Colors.white.withValues(alpha: 0.86);
+    final dark = AppColors.isDark(context);
+    final heroInk = AppColors.onHero(context);
+    final mutedInk = AppColors.onHero(context, alpha: dark ? 0.76 : 0.84);
     final diffMinor = budgetMinor - spentMinor;
     final over = _hasBudget && diffMinor < 0;
+    final tints = AppColors.palette.softTints;
+    final incomeBg = dark
+        ? AppColors.darkSurfaceAlt
+        : (AppColors.palette.id == 'pastel' ? AppPastel.mint : tints[1 % tints.length]);
+    final statusBg = dark
+        ? AppColors.darkSurfaceAlt
+        : (over
+            ? AppPastel.coral
+            : (AppColors.palette.id == 'pastel'
+                ? AppPastel.aqua
+                : tints[4 % tints.length]));
+    final topCatBg = dark
+        ? AppColors.darkSurfaceAlt
+        : (AppColors.palette.id == 'pastel'
+            ? AppPastel.softGrey
+            : tints[0 % tints.length]);
+    final progressFill = _over
+        ? AppColors.expenseColor(context)
+        : (dark
+            ? AppColors.resolveInk(AppColors.brandBright, AppColors.darkSurface)
+            : heroInk);
+    final progressTrack = dark
+        ? Colors.white.withValues(alpha: 0.12)
+        : heroInk.withValues(alpha: 0.22);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -144,13 +169,21 @@ class CycleHero extends StatelessWidget {
           child: GradientHeroCard(
             padding: const EdgeInsets.all(AppSpacing.lg + 2),
             radius: AppRadius.hero,
-            sheen: true,
-            gradient: const LinearGradient(
-              colors: [AppPastel.forestGreen, AppPastel.forestGreen],
-            ),
+            sheen: !dark,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (dark) ...[
+                  Container(
+                    width: 28,
+                    height: 3,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBright,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                  ),
+                ],
                 Row(
                   children: [
                     Flexible(
@@ -236,16 +269,16 @@ class CycleHero extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 AnimatedProgressBar(
                   fraction: _fraction,
-                  height: 12,
-                  color: _over ? AppPastel.budgetTrack : Colors.white,
-                  trackColor: Colors.white.withValues(alpha: 0.28),
+                  height: 10,
+                  color: progressFill,
+                  trackColor: progressTrack,
                   semanticLabel: 'Budget used',
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 if (ledgerError)
                   Row(
                     children: [
-                      const AppGlyphIcon(
+                      AppGlyphIcon(
                         Icons.gpp_maybe_rounded,
                         size: 18,
                         color: heroInk,
@@ -280,11 +313,13 @@ class CycleHero extends StatelessWidget {
                       const SizedBox(width: AppSpacing.sm),
                       Text(
                         visible ? '$_percentUsed% used' : '••% used',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
-                          color: heroInk,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          color: _over && dark
+                              ? AppColors.expenseColor(context)
+                              : heroInk,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -308,7 +343,8 @@ class CycleHero extends StatelessWidget {
             children: [
               Expanded(
                 child: _PastelSummaryBox(
-                  surface: AppPastel.mint,
+                  surface: incomeBg,
+                  accent: AppColors.incomeColor(context),
                   svgAsset: AppIcons.arrowThickUp,
                   rotationDegrees: 45,
                   label: 'Cycle income',
@@ -320,7 +356,10 @@ class CycleHero extends StatelessWidget {
               Expanded(
                 child: _hasBudget
                     ? _PastelSummaryBox(
-                        surface: over ? AppPastel.coral : AppPastel.aqua,
+                        surface: statusBg,
+                        accent: over
+                            ? AppColors.expenseColor(context)
+                            : AppColors.infoColor(context),
                         svgAsset: over
                             ? AppIcons.exclamationSolid
                             : AppIcons.shield,
@@ -331,7 +370,10 @@ class CycleHero extends StatelessWidget {
                         hidden: !visible,
                       )
                     : _PastelSummaryBox(
-                        surface: AppPastel.softGrey,
+                        surface: topCatBg,
+                        accent: dark
+                            ? AppColors.brandBright
+                            : AppColors.palette.inkLight,
                         svgAsset: AppIcons.tag,
                         label: 'Top category',
                         textValue: topCategory.isEmpty ? '—' : topCategory,
@@ -637,17 +679,27 @@ class _WhitePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
+    final fill = dark
+        ? AppColors.darkSurfaceElevated
+        : AppColors.heroChipFill(context);
+    final ink = dark ? AppColors.textPrimary(context) : AppPastel.pillInk;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4.5),
       decoration: BoxDecoration(
-        color: AppPastel.pillFill,
+        color: fill,
         borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: dark ? Border.all(color: AppColors.borderDark) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            AppSvgIcon(icon!, size: 12, color: AppPastel.pillInk),
+            AppSvgIcon(
+              icon!,
+              size: 12,
+              color: dark ? AppColors.brandBright : ink,
+            ),
             const SizedBox(width: 5),
           ],
           Flexible(
@@ -655,10 +707,10 @@ class _WhitePill extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppPastel.pillInk,
+                color: ink,
               ),
             ),
           ),
@@ -670,6 +722,7 @@ class _WhitePill extends StatelessWidget {
 
 class _PastelSummaryBox extends StatelessWidget {
   final Color surface;
+  final Color accent;
   final String svgAsset;
   final double rotationDegrees;
   final String label;
@@ -679,6 +732,7 @@ class _PastelSummaryBox extends StatelessWidget {
 
   const _PastelSummaryBox({
     required this.surface,
+    required this.accent,
     required this.svgAsset,
     this.rotationDegrees = 0,
     required this.label,
@@ -689,25 +743,51 @@ class _PastelSummaryBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = AppPastel.inkOn(surface);
+    final dark = AppColors.isDark(context);
+    final ink = dark ? AppColors.textPrimary(context) : AppPastel.inkOn(surface);
+    final labelInk = dark
+        ? AppColors.textSecondary(context)
+        : ink.withValues(alpha: 0.86);
+    final iconColor = dark ? accent : ink;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
+        border: dark ? Border.all(color: AppColors.borderDark) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              AppSvgIcon(
-                svgAsset,
-                size: 13,
-                color: ink,
-                rotationDegrees: rotationDegrees,
-              ),
-              const SizedBox(width: 5),
+              if (dark)
+                Container(
+                  width: 24,
+                  height: 24,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Center(
+                    child: AppSvgIcon(
+                      svgAsset,
+                      size: 13,
+                      color: iconColor,
+                      rotationDegrees: rotationDegrees,
+                    ),
+                  ),
+                )
+              else ...[
+                AppSvgIcon(
+                  svgAsset,
+                  size: 13,
+                  color: iconColor,
+                  rotationDegrees: rotationDegrees,
+                ),
+                const SizedBox(width: 5),
+              ],
               Expanded(
                 child: Text(
                   label,
@@ -716,7 +796,7 @@ class _PastelSummaryBox extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: ink.withValues(alpha: 0.86),
+                    color: labelInk,
                   ),
                 ),
               ),

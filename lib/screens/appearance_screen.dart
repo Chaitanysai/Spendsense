@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/theme_provider.dart';
+import '../services/sound_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_palette.dart';
 import '../utils/app_spacing.dart';
@@ -10,19 +11,24 @@ import '../utils/dashboard_sections.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/app_squish_switch.dart';
+import '../widgets/app_svg_icon.dart';
 import '../widgets/glass_card.dart';
-import '../widgets/section_header.dart';
 import '../widgets/pressable.dart';
-import '../services/sound_service.dart';
+import '../widgets/section_header.dart';
 import '../widgets/sound_scope.dart';
-import 'typography_screen.dart';import '../widgets/app_svg_icon.dart';
+import 'typography_screen.dart';
 
-
-/// Settings → Appearance: theme colours, light/dark/system, and reset.
+/// Settings → Appearance (**SpendSense — Pocket Edition**, UI-009).
 ///
-/// Every control writes straight through [ThemeProvider]; the tokens are
-/// re-resolved on the next build, so changes are visible immediately without
-/// leaving this screen.
+/// Compact, scannable layout:
+/// 1. Appearance mode (`System` / `Light` / `Dark`)
+/// 2. Colour palette — **2-column × 3-row** (1-col at narrow widths / large
+///    accessibility text) grid of **miniature dashboard preview cards** built
+///    directly from each palette's real light or true-AMOLED dark tokens
+/// 3. Typography (5 OFL fonts + scale)
+/// 4. Accessibility & Effects (`Reduce transparency` toggle)
+/// 5. Dashboard sections (all existing configurable toggles preserved)
+/// 6. Reset to default (`Pastel · Light`)
 class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key});
 
@@ -35,9 +41,7 @@ class AppearanceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>();
-    // The Theme colours list is grouped once per build from the registry order
-    // alone, so the sections can never disagree with [AppPalette.all].
-    final paletteGroups = _paletteGroups();
+    final dark = AppColors.isDark(context);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -60,9 +64,6 @@ class AppearanceScreen extends StatelessWidget {
               GlassCard(
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 child: IntrinsicHeight(
-                  // Equal widths come from `Expanded`; equal heights need the
-                  // row to measure its tallest child and stretch the rest to it,
-                  // so no pill can be shorter than its neighbour.
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -83,34 +84,73 @@ class AppearanceScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xl),
               SectionHeader(
-                title: 'Theme colours',
-                actionLabel: 'Tap to apply',
+                title: 'Colour palette',
+                actionLabel: '${AppPalette.all.length} themes',
               ),
               const SizedBox(height: AppSpacing.md),
-              GlassCard(
-                // Slightly tighter than the default card inset: nineteen rows
-                // behind a 20dp gutter read as a narrow, unfocused list, and
-                // the longest supplied names need the extra width.
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.sm,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var g = 0; g < paletteGroups.length; g++) ...[
-                      if (g > 0) const SizedBox(height: AppSpacing.md),
-                      _PaletteSection(
-                        group: paletteGroups[g],
-                        selectedId: theme.palette.id,
-                        onSelect: theme.setPalette,
-                      ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final textScale =
+                      MediaQuery.textScalerOf(context).scale(14) / 14;
+                  final twoCols =
+                      constraints.maxWidth >= 290 && textScale <= 1.55;
+                  final palettes = AppPalette.all;
+
+                  if (!twoCols) {
+                    return Column(
+                      children: [
+                        for (var i = 0; i < palettes.length; i++) ...[
+                          if (i > 0) const SizedBox(height: AppSpacing.md),
+                          _PalettePreviewCard(
+                            palette: palettes[i],
+                            selected: theme.palette.id == palettes[i].id,
+                            previewDark: dark,
+                            onTap: () => theme.setPalette(palettes[i]),
+                          ),
+                        ],
+                      ],
+                    );
+                  }
+
+                  return Column(
+                    children: [
+                      for (var i = 0; i < palettes.length; i += 2) ...[
+                        if (i > 0) const SizedBox(height: AppSpacing.md),
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: _PalettePreviewCard(
+                                  palette: palettes[i],
+                                  selected: theme.palette.id == palettes[i].id,
+                                  previewDark: dark,
+                                  onTap: () => theme.setPalette(palettes[i]),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: i + 1 < palettes.length
+                                    ? _PalettePreviewCard(
+                                        palette: palettes[i + 1],
+                                        selected: theme.palette.id ==
+                                            palettes[i + 1].id,
+                                        previewDark: dark,
+                                        onTap: () =>
+                                            theme.setPalette(palettes[i + 1]),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
+                  );
+                },
               ),
               const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(title: 'Font style'),
+              const SectionHeader(title: 'Typography'),
               const SizedBox(height: AppSpacing.md),
               GlassCard(
                 onTap: () => Navigator.push(
@@ -134,13 +174,15 @@ class AppearanceScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    AppGlyphIcon(Icons.chevron_right_rounded,
-                        color: AppColors.textTertiary(context)),
+                    AppGlyphIcon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textTertiary(context),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(title: 'Effects'),
+              const SectionHeader(title: 'Accessibility & effects'),
               const SizedBox(height: AppSpacing.md),
               GlassCard(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
@@ -165,7 +207,8 @@ class AppearanceScreen extends StatelessWidget {
                       AppSquishSwitchTile(
                         domain: 'appearance',
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg),
+                          horizontal: AppSpacing.lg,
+                        ),
                         title: DashboardSection.label(id),
                         value: theme.isSectionVisible(id),
                         onChanged: (on) => theme.setSectionVisible(id, on),
@@ -251,6 +294,13 @@ class _ModeChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
+    final selectedBg = AppColors.pillSelectedFillFor(dark);
+    final selectedEdge = dark ? AppColors.brandBright : AppColors.filledBrand;
+    final selectedInk = dark
+        ? AppColors.textPrimary(context)
+        : AppColors.resolveInk(AppColors.palette.inkLight, selectedBg);
+
     return Semantics(
       button: true,
       selected: selected,
@@ -265,42 +315,22 @@ class _ModeChoice extends StatelessWidget {
         },
         sound: null,
         child: ConstrainedBox(
-          // Every pill must be the same box, in both axes.
-          //
-          // Height: without a floor the container shrink-wrapped its content, so
-          // "System" and "Light" (y/g descenders) came out taller than "Dark".
-          // Width: `Expanded` sizes the *slot* equally, but a loose ConstrainedBox
-          // hands the child loose constraints, so the container shrink-wrapped
-          // its label instead and the three pills painted at 91.5 / 79.3 / 67.0.
-          // `stretch` passes the slot's tight width down, and the centred column
-          // keeps the glyph pair centred inside it.
           constraints: const BoxConstraints(
             minHeight: AppSpacing.wellTouchTarget + AppSpacing.xl,
             minWidth: double.infinity,
           ),
-          child: Container(
+          child: AnimatedContainer(
+            duration: AppMotion.respect(context, AppMotion.fast),
+            curve: AppMotion.easeOut,
             padding: const EdgeInsets.symmetric(
               vertical: AppSpacing.sm,
               horizontal: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              // Selection must read as *more* present than an unselected pill in
-              // both themes. In light mode a 12% brand wash is darker than the
-              // white card and reads correctly. In dark mode it is not: the card
-              // is already dark, so washing the (also dark) brand over it landed
-              // *below* the unselected pill — measured #1F2E38 selected against
-              // #23313D unselected, i.e. selection looked switched off. Dark mode
-              // lightens instead, and the border carries the brand hue.
-              color: !selected
-                  ? Colors.transparent
-                  : AppColors.pillSelectedFillFor(AppColors.isDark(context)),
+              color: selected ? selectedBg : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(
-                // A constant width keeps the three boxes identical: a 1.5dp
-                // selected border used to change the content box by 0.5dp,
-                // which was enough to shift the label relative to its
-                // neighbours.
-                color: selected ? AppColors.brand : AppColors.border(context),
+                color: selected ? selectedEdge : AppColors.border(context),
                 width: 1,
               ),
             ),
@@ -310,11 +340,8 @@ class _ModeChoice extends StatelessWidget {
                 AppGlyphIcon(
                   _icons[mode]!,
                   size: 20,
-                  // Selected sits on a 12%-brand capsule, not the canvas, so the
-                  // glyph uses capsule-aware ink; navSelected measured against
-                  // the canvas was too dim there.
                   color: selected
-                      ? AppColors.brandWellInk(context)
+                      ? selectedInk
                       : AppColors.textSecondary(context),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -327,7 +354,7 @@ class _ModeChoice extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: selected
-                        ? AppColors.brandWellInk(context)
+                        ? selectedInk
                         : AppColors.textSecondary(context),
                   ),
                 ),
@@ -340,23 +367,34 @@ class _ModeChoice extends StatelessWidget {
   }
 }
 
-class _PaletteRow extends StatelessWidget {
+/// Interactive palette card displaying a miniature SpendSense dashboard built
+/// directly from [palette]'s own light or true-AMOLED dark tokens.
+class _PalettePreviewCard extends StatelessWidget {
   final AppPalette palette;
   final bool selected;
+  final bool previewDark;
   final VoidCallback onTap;
 
-  const _PaletteRow({
+  const _PalettePreviewCard({
     required this.palette,
     required this.selected,
+    required this.previewDark,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final activeDark = AppColors.isDark(context);
+    final isDefault = palette.id == AppPalette.defaultPalette.id;
+    final cardSurface = AppColors.surfaceColor(context);
+    final edgeColor = selected
+        ? (activeDark ? palette.bright : palette.filledBrand)
+        : AppColors.border(context);
+
     return Semantics(
       button: true,
       selected: selected,
-      label: palette.label,
+      label: '${palette.label}${isDefault ? ', default' : ''}',
       excludeSemantics: true,
       child: Pressable(
         onTap: () {
@@ -366,80 +404,74 @@ class _PaletteRow extends StatelessWidget {
           onTap();
         },
         sound: null,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.sm,
+        child: AnimatedContainer(
+          duration: AppMotion.respect(context, AppMotion.fast),
+          curve: AppMotion.easeOut,
+          padding: const EdgeInsets.all(AppSpacing.sm + 2),
+          decoration: BoxDecoration(
+            color: cardSurface,
+            borderRadius: BorderRadius.circular(AppRadius.card - 2),
+            border: Border.all(
+              color: edgeColor,
+              width: selected ? 2.0 : 1.0,
             ),
-            child: Row(
-              children: [
-                // The preview shows the palette's own ramp, canvas and
-                // highlight — never the active tokens — so a row keeps showing
-                // the theme it names whatever is currently applied.
-                _PalettePreview(palette: palette),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
+            boxShadow: selected ? AppShadows.card(context) : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _MiniDashboardPreview(
+                palette: palette,
+                dark: previewDark,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
                           palette.label,
-                          // Two lines so the longest supplied names
-                          // ("Midnight, Indigo, Vanilla", "Royal Blue + Light
-                          // Cream") survive a narrow phone and a large text
-                          // scale instead of being clipped to an ellipsis.
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppText.title(context),
+                          style: AppText.label(context).copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary(context),
+                          ),
                         ),
-                      ),
-                      // The chip is a fixed-size marker, not flexible content:
-                      // as a `Flexible` sibling it competed with the name for
-                      // the same space, so "Premium Blue" ellipsised to
-                      // "Premium Bl…" while the chip still needed its room.
-                      // Letting the name take the remaining width only — and
-                      // the chip keep its intrinsic size — keeps both intact.
-                      if (palette.id == AppPalette.defaultPalette.id) ...[
-                        const SizedBox(width: AppSpacing.sm),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.xs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.brand.withValues(alpha: 0.12),
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.sm / 2),
-                          ),
-                          child: Text(
+                        if (isDefault) ...[
+                          const SizedBox(height: 1),
+                          Text(
                             'DEFAULT',
                             maxLines: 1,
-                            softWrap: false,
-                            // 8.5 was below the legibility floor at font scale
-                            // 1.0 and unreadable once the system scales text.
                             style: AppText.weight(
-                                    AppText.label(context), FontWeight.w800)
-                                .copyWith(
-                              fontSize: 11,
-                              letterSpacing: 0.5,
-                              color: AppColors.brandWellInk(context),
+                              AppText.label(context),
+                              FontWeight.w800,
+                            ).copyWith(
+                              fontSize: 9.5,
+                              letterSpacing: 0.6,
+                              color: AppColors.textSecondary(context),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                if (selected)
-                  AppGlyphIcon(Icons.check_circle_rounded,
-                      size: 22, color: AppColors.navSelected(context))
-                else
-                  AppGlyphIcon(Icons.circle_outlined,
-                      size: 22, color: AppColors.textTertiary(context)),
-              ],
-            ),
+                  const SizedBox(width: 4),
+                  AppGlyphIcon(
+                    selected
+                        ? Icons.check_circle_rounded
+                        : Icons.circle_outlined,
+                    size: 20,
+                    color: selected
+                        ? edgeColor
+                        : AppColors.textTertiary(context),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -447,165 +479,212 @@ class _PaletteRow extends StatelessWidget {
   }
 }
 
-/// One labelled block of the Theme colours list.
-class _PaletteGroup {
-  final String title;
-  final List<AppPalette> palettes;
+/// Miniature mock of the SpendSense Home dashboard using [palette]'s exact
+/// tokens — never the currently applied theme.
+class _MiniDashboardPreview extends StatelessWidget {
+  final AppPalette palette;
+  final bool dark;
 
-  const _PaletteGroup(this.title, this.palettes);
-}
-
-/// The Theme colours sections, derived from [AppPalette.all] alone.
-///
-/// Membership is by id and the order inside a section is the registry's own, so
-/// [AppPalette.all] stays the single ordered source of truth: this decides only
-/// which heading a palette appears under, never its order or its values. An id
-/// that matches no section — a palette appended after this screen was written —
-/// falls into the final section, so every entry is always shown exactly once
-/// and a new palette can never be dropped from the screen.
-List<_PaletteGroup> _paletteGroups() {
-  const premiumIds = <String>{
-    'pastel',
-    'premium_blue',
-    'paper',
-    'deep_navy',
-    'soft_pastel_teal',
-    'plum_blush',
-    'midnight',
-  };
-  const additionalIds = <String>{
-    'royal_blue_cream',
-    'wine_sand',
-    'orange_milk',
-    'plum_milk',
-    'midnight_indigo_vanilla',
-    'cherry_alabaster',
-  };
-
-  final premium = <AppPalette>[];
-  final additional = <AppPalette>[];
-  final classic = <AppPalette>[];
-
-  for (final palette in AppPalette.all) {
-    if (premiumIds.contains(palette.id)) {
-      premium.add(palette);
-    } else if (additionalIds.contains(palette.id)) {
-      additional.add(palette);
-    } else {
-      classic.add(palette);
-    }
-  }
-
-  return [
-    _PaletteGroup('Premium', premium),
-    _PaletteGroup('Additional', additional),
-    _PaletteGroup('Classic', classic),
-  ];
-}
-
-/// One section of the Theme colours list: an eyebrow title and its rows.
-class _PaletteSection extends StatelessWidget {
-  final _PaletteGroup group;
-  final String selectedId;
-  final ValueChanged<AppPalette> onSelect;
-
-  const _PaletteSection({
-    required this.group,
-    required this.selectedId,
-    required this.onSelect,
+  const _MiniDashboardPreview({
+    required this.palette,
+    required this.dark,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _PaletteGroupLabel(title: group.title),
-        const SizedBox(height: AppSpacing.xs),
-        for (var i = 0; i < group.palettes.length; i++) ...[
-          _PaletteRow(
-            palette: group.palettes[i],
-            selected: selectedId == group.palettes[i].id,
-            onTap: () => onSelect(group.palettes[i]),
-          ),
-          if (i != group.palettes.length - 1)
-            const SizedBox(height: AppSpacing.xs),
-        ],
-      ],
-    );
-  }
-}
+    final canvas = dark ? AppPalette.amoledBackground : palette.background;
+    final tileSurface =
+        dark ? AppPalette.amoledSurfaceAlt : palette.surface;
+    final heroBg = dark
+        ? AppPalette.amoledSurface
+        : palette.resolvedLightHeroFill;
+    final heroInk = dark ? Colors.white : palette.resolvedLightHeroInk;
+    final border = dark ? AppPalette.amoledBorder : palette.borderLight;
+    final accentA = dark ? palette.bright : palette.softTints[0];
+    final accentB = dark ? AppPalette.darkIncome : palette.softTints[1];
+    final accentC = dark ? AppPalette.darkInfo : palette.softTints[2 % palette.softTints.length];
 
-/// Section eyebrow. Aligned with the swatch column so the rows stay one list.
-class _PaletteGroupLabel extends StatelessWidget {
-  final String title;
-
-  const _PaletteGroupLabel({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.sm),
-      child: Text(
-        title.toUpperCase(),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppText.overline(context),
-      ),
-    );
-  }
-}
-
-/// A miniature of the palette's own light world: its identity ramp beside a
-/// canvas swatch carrying the highlight.
-///
-/// Every colour is read from [palette] directly, never from the active tokens,
-/// so the preview keeps showing the theme it names while another one is
-/// applied. The composition is deliberately light in both modes; the dark-mode
-/// hairline keeps its edge readable on a dark glass card, exactly as the plain
-/// gradient swatch it replaces did.
-class _PalettePreview extends StatelessWidget {
-  final AppPalette palette;
-
-  const _PalettePreview({required this.palette});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 48,
-      height: 34,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(
-          color: AppColors.isDark(context)
-              ? Colors.white.withValues(alpha: 0.28)
-              : AppColors.border(context),
+    return AspectRatio(
+      aspectRatio: 1.24,
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: canvas,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: border, width: 0.8),
         ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The primary ramp: the palette's loudest identity, and the anchor the
-          // neutral and highlight cells are read against.
-          Expanded(
-            flex: 3,
-            child: DecoratedBox(
-              decoration: BoxDecoration(gradient: palette.brandGradient),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Mini hero card
+            Expanded(
+              flex: 5,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                decoration: BoxDecoration(
+                  color: heroBg,
+                  borderRadius: BorderRadius.circular(8),
+                  border: dark ? Border.all(color: border, width: 0.7) : null,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: dark ? palette.bright : heroInk.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? AppPalette.amoledSurfaceElevated
+                                : heroInk.withValues(alpha: 0.22),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: heroInk,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 6,
+                                child: Container(
+                                  height: 3,
+                                  color: dark ? palette.bright : heroInk,
+                                ),
+                              ),
+                              Expanded(
+                                flex: 4,
+                                child: Container(
+                                  height: 3,
+                                  color: heroInk.withValues(alpha: 0.22),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            const SizedBox(height: 4),
+            // Mini summary row (neutral cards in dark, soft tints in light)
+            Expanded(
+              flex: 3,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: dark ? tileSurface : accentB,
+                        borderRadius: BorderRadius.circular(7),
+                        border: dark
+                            ? Border.all(color: border, width: 0.6)
+                            : null,
+                      ),
+                      child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: Container(
+                          width: 22,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? AppPalette.darkIncome
+                                : palette.inkLight.withValues(alpha: 0.7),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: dark ? tileSurface : accentA,
+                        borderRadius: BorderRadius.circular(7),
+                        border: dark
+                            ? Border.all(color: border, width: 0.6)
+                            : null,
+                      ),
+                      child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: Container(
+                          width: 18,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? palette.bright
+                                : palette.inkLight.withValues(alpha: 0.7),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
+            // Mini bottom bar / nav indicator
+            Row(
               children: [
-                Expanded(child: ColoredBox(color: palette.background)),
-                Expanded(child: ColoredBox(color: palette.accent)),
+                _dot(accentA, dark ? 0.9 : 1.0),
+                const SizedBox(width: 4),
+                _dot(accentB, dark ? 0.9 : 1.0),
+                const SizedBox(width: 4),
+                _dot(accentC, dark ? 0.9 : 1.0),
+                const Spacer(),
+                Container(
+                  width: 34,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: dark ? palette.bright : palette.brand,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+
+  Widget _dot(Color c, double alpha) => Container(
+        width: 7,
+        height: 7,
+        decoration: BoxDecoration(
+          color: c.withValues(alpha: alpha),
+          shape: BoxShape.circle,
+        ),
+      );
 }

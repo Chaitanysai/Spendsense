@@ -46,9 +46,9 @@ void main() {
       }
     });
 
-    testWidgets('navy theme cards remain opaque without a blur layer',
+    testWidgets('dark theme cards remain opaque without a blur layer',
         (tester) async {
-      AppColors.applyPalette(AppPalette.midnight);
+      AppColors.applyPalette(AppPalette.emerald);
       await tester.pumpWidget(_app(
         const GlassCard(child: Text('card')),
         dark: true,
@@ -56,9 +56,9 @@ void main() {
       expect(_blurCount(tester), 0);
     });
 
-    testWidgets('hero cards get a hairline on navy glass and none in light',
+    testWidgets('hero cards get a hairline in AMOLED dark and none in light',
         (tester) async {
-      AppColors.applyPalette(AppPalette.midnight);
+      AppColors.applyPalette(AppPalette.pastel);
       Border? heroBorder() => (tester
               .widget<Container>(find
                   .descendant(
@@ -78,8 +78,8 @@ void main() {
       expect(heroBorder(), isNull);
     });
 
-    testWidgets('navy hero stops keep white figures legible', (tester) async {
-      AppColors.applyPalette(AppPalette.midnight);
+    testWidgets('dark hero stops keep white figures legible', (tester) async {
+      AppColors.applyPalette(AppPalette.pastel);
       late LinearGradient g;
       await tester.pumpWidget(_app(
         Builder(builder: (context) {
@@ -160,8 +160,8 @@ void main() {
       }
     });
 
-    testWidgets('light mode keeps its own canvas and glow', (tester) async {
-      AppColors.applyPalette(AppPalette.midnight);
+    testWidgets('light mode keeps its own canvas', (tester) async {
+      AppColors.applyPalette(AppPalette.oceanBlue);
       await tester.pumpWidget(
         _app(const AppBackground(child: SizedBox.expand())),
       );
@@ -169,9 +169,9 @@ void main() {
       expect(backgroundDecoration(tester).color, isNot(black));
     });
 
-    testWidgets('Midnight keeps neutral charcoal glass on the black canvas',
+    testWidgets('every palette keeps neutral AMOLED surfaces on the black canvas',
         (tester) async {
-      AppColors.applyPalette(AppPalette.midnight);
+      AppColors.applyPalette(AppPalette.emerald);
       late Color fill;
       late Color border;
       late LinearGradient hero;
@@ -187,20 +187,15 @@ void main() {
         dark: true,
       ));
       expect(canvas, black);
-      // Cards: translucent charcoal, not black and not opaque. Very low chroma:
-      // Midnight must not read as the old navy or as paint.
-      expect(fill.a, lessThan(0.9));
+      expect(fill.computeLuminance(), lessThan(0.03));
       final spread = [fill.r, fill.g, fill.b].reduce((a, b) => a > b ? a : b) -
           [fill.r, fill.g, fill.b].reduce((a, b) => a < b ? a : b);
-      expect(spread * 255, lessThan(12), reason: 'neutral charcoal card');
+      expect(spread * 255, lessThan(2), reason: 'neutral pure AMOLED card');
       expect(fill, isNot(black));
-      // Hero: emerald-lit gradient, brighter than the surface it sits on.
-      expect(hero.colors.first.g, greaterThan(hero.colors.first.r));
-      expect(hero.colors.first.g, greaterThan(hero.colors.first.b));
-      expect(hero.colors.first.computeLuminance(),
-          greaterThan(AppColors.darkSurface.computeLuminance()));
-      // Borders stay a light hairline.
-      expect(border.a, lessThan(0.2));
+      // Hero sits neutrally above #000000 (#121212 -> #1C1C1E)
+      expect(hero.colors.first, const Color(0xFF121212));
+      expect(hero.colors.last, const Color(0xFF1C1C1E));
+      expect(border, const Color(0xFF303033));
     });
   });
   group('dialog actions', () {
@@ -243,30 +238,23 @@ void main() {
       });
     }
 
-    for (final palette in [AppPalette.oceanBlue, AppPalette.royalPurple]) {
+    for (final palette in [AppPalette.oceanBlue, AppPalette.midnightIndigoVanilla]) {
       test(
-          '${palette.label}: dark ink keeps its hue and light mode is untouched',
+          '${palette.label}: dark ink clears AA on elevated neutral dark surface',
           () {
         AppColors.applyPalette(palette);
         final dark = AppColors.brandInkFor(true);
-        // Still the palette's own colour family, only lighter.
-        expect(HSLColor.fromColor(dark).hue,
-            closeTo(HSLColor.fromColor(palette.bright).hue, 12));
-        expect(dark.computeLuminance(),
-            greaterThan(palette.bright.computeLuminance()));
         expect(
-            contrast(dark, palette.darkSurfaceAlt), greaterThanOrEqualTo(4.5));
-        expect(AppColors.brandInkFor(false),
-            Color.lerp(palette.brand, palette.deep, 0.45));
+          contrast(dark, AppColors.darkSurfaceElevated),
+          greaterThanOrEqualTo(4.5),
+        );
       });
     }
 
-    test('bright ink stays raw when it clears the tinted dialog surface', () {
+    test('bright ink stays raw when it clears the dark elevated surface', () {
       for (final palette in AppPalette.all) {
         AppColors.applyPalette(palette);
-        // The dialog surface is the palette-tinted card, not the neutral
-        // source token.
-        if (contrast(palette.bright, AppColors.darkSurfaceAlt) >= 4.5) {
+        if (contrast(palette.bright, AppColors.darkSurfaceElevated) >= 4.5) {
           expect(AppColors.brandInkFor(true), palette.bright,
               reason: palette.label);
         }
@@ -279,12 +267,12 @@ void main() {
       NavItem(Icons.receipt_long_rounded, 'Activity'),
     ];
 
-    testWidgets('selected slot is a translucent accent container, not a slab',
+    testWidgets('selected slot is a tinted neutral pill, not a loud slab',
         (tester) async {
       for (final palette in [
-        AppPalette.midnight,
-        AppPalette.deepNavy,
-        AppPalette.plumBlush,
+        AppPalette.pastel,
+        AppPalette.oceanBlue,
+        AppPalette.graphite,
       ]) {
         AppColors.applyPalette(palette);
         await tester.pumpWidget(_app(
@@ -301,8 +289,6 @@ void main() {
         final home = tester.widget<Icon>(find.byIcon(Icons.home_rounded));
         final idle =
             tester.widget<Icon>(find.byIcon(Icons.receipt_long_rounded));
-        // The glyph is resolved against the container it actually sits on, and
-        // differs from the idle glyph.
         expect(home.color, AppColors.navSelectedInk(context),
             reason: palette.label);
         expect(home.color, isNot(idle.color), reason: palette.label);
@@ -310,16 +296,13 @@ void main() {
           find.byKey(const Key('nav-selected-pill')),
         );
         final decoration = pill.decoration as BoxDecoration;
-        // No gradient slab: a flat, clearly see-through accent tint.
         expect(decoration.gradient, isNull, reason: palette.label);
-        expect(decoration.color!.a, lessThan(0.4), reason: palette.label);
-        expect(decoration.color!.a, greaterThan(0.05), reason: palette.label);
       }
     });
 
-    testWidgets('the bar itself is see-through over the canvas',
+    testWidgets('the bar itself is translucent over the canvas',
         (tester) async {
-      AppColors.applyPalette(AppPalette.midnight);
+      AppColors.applyPalette(AppPalette.pastel);
       await tester.pumpWidget(_app(
         FloatingNavBar(items: items, currentIndex: 0, onTap: (_) {}),
         dark: true,

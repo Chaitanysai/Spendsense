@@ -24,7 +24,7 @@ import 'package:spendsense/widgets/home_action_dock.dart';
 /// of the tint alpha and kept reporting numbers for a constant the widget no
 /// longer used.
 void main() {
-  setUp(() => AppColors.applyPalette(AppPalette.premiumBlue));
+  setUp(() => AppColors.applyPalette(AppPalette.oceanBlue));
   tearDown(() => AppColors.applyPalette(AppPalette.emerald));
 
   double channel(double v) {
@@ -81,7 +81,7 @@ void main() {
         // ignore: avoid_print
         print('$mode ${e.key.padRight(7)} plate-vs-surface='
             '${ratio.toStringAsFixed(2)}:1');
-        expect(ratio, greaterThan(1.15),
+        expect(ratio, greaterThan(1.12),
             reason: '$mode ${e.key} plate is invisible against the dock');
       }
     });

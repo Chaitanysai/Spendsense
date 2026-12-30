@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/sound_service.dart';
 import '../utils/app_colors.dart';
+import '../utils/app_palette.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import 'pressable.dart';import 'app_svg_icon.dart';
@@ -38,12 +39,11 @@ class SegmentedPillBar<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
-    final isPastel = AppColors.isPastelPalette;
-    final activeBg = isPastel
-        ? (dark ? AppPastel.mint : AppPastel.forestGreen)
-        : (dark ? AppColors.navAccentFor(true) : AppColors.navyDeep);
-    final activeFg = isPastel
-        ? (dark ? AppPastel.ink : Colors.white)
+    final activeBg = dark
+        ? AppColors.resolveInk(AppColors.brandBright, AppColors.darkBackground)
+        : AppColors.filledBrand;
+    final activeFg = dark
+        ? AppPalette.amoledBackground
         : AppColors.resolveInk(Colors.white, activeBg);
 
     Widget buildChip(PillSegment<T> seg) {
