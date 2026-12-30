@@ -26,6 +26,7 @@ import '../widgets/category_breakdown_card.dart';
 import '../widgets/cycle_hero.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/home_action_dock.dart';
+import '../widgets/home_update_banner.dart';
 import '../widgets/icon_well.dart';
 import '../widgets/page_entry.dart';
 import '../widgets/pressable.dart';
@@ -159,6 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ? _editSliver(context)
                   : SliverList(
                       delegate: SliverChildListDelegate([
+                        const HomeUpdateBanner(),
                         PageEntrance(child: _QuickActions()),
                         const SizedBox(height: AppSpacing.homeSectionGap),
                         PageEntrance(

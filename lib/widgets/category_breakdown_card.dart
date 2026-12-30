@@ -9,6 +9,7 @@ import 'app_donut_chart.dart';
 import 'app_svg_icon.dart';
 import 'category_spending_bars.dart';
 import 'glass_card.dart';
+import 'segmented_pill_bar.dart';
 
 /// The dashboard's "Spending by category" surface.
 ///
@@ -90,21 +91,18 @@ class _CategoryBreakdownCardState extends State<CategoryBreakdownCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Compact view toggle: colorful grid cards ↔ interactive AppDonutChart
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            _ModeChip(
-              label: 'Cards',
-              selected: !_showDonut,
-              onTap: () => setState(() => _showDonut = false),
-            ),
-            const SizedBox(width: 6),
-            _ModeChip(
-              label: 'Donut',
-              selected: _showDonut,
-              onTap: () => setState(() => _showDonut = true),
-            ),
-          ],
+        Align(
+          alignment: Alignment.centerRight,
+          child: SegmentedTrackControl<bool>(
+            key: const Key('category-view-toggle'),
+            selected: _showDonut,
+            onSelect: (next) => setState(() => _showDonut = next),
+            semanticsSuffix: 'view',
+            segments: const [
+              PillSegment(value: false, label: 'Cards'),
+              PillSegment(value: true, label: 'Donut'),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         if (_showDonut)
@@ -293,63 +291,6 @@ class _CategoryBreakdownCardState extends State<CategoryBreakdownCard> {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _ModeChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ModeChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = AppColors.isDark(context);
-    final bg = selected
-        ? (dark ? AppColors.navSelectedFillFor(true) : AppColors.filledBrand)
-        : AppColors.surfaceColor(context);
-    final fg = selected
-        ? (dark
-            ? AppColors.navSelectedInkFor(true)
-            : AppColors.resolveInk(Colors.white, bg))
-        : AppColors.textSecondary(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '$label view',
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 36),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: selected && !dark
-                ? null
-                : Border.all(
-                    color: selected && dark
-                        ? AppColors.brandBright.withValues(alpha: 0.35)
-                        : AppColors.border(context),
-                  ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: fg,
-            ),
-          ),
-        ),
       ),
     );
   }

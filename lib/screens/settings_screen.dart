@@ -718,10 +718,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       UpdateUiState.available =>
         'Version ${update.manifest?.latest.versionName ?? ''} is available',
       UpdateUiState.readyToInstall => 'Verified — ready to install',
-      UpdateUiState.downloading => 'Downloading update…',
+      UpdateUiState.connecting => 'Connecting to update server…',
+      UpdateUiState.downloading => update.progress?.percent != null
+          ? 'Downloading update… ${update.progress!.percent}%'
+          : 'Downloading update…',
       UpdateUiState.installing => 'Opening the installer…',
       UpdateUiState.checking => 'Checking for updates…',
-      UpdateUiState.verifying => 'Verifying the download…',
+      UpdateUiState.verifying => 'Verifying integrity and signature…',
+      UpdateUiState.cancelled => 'Download cancelled — tap to retry',
       UpdateUiState.upToDate => 'Up to date',
       UpdateUiState.error => 'Last check failed — tap to retry',
       UpdateUiState.idle => update.isConfigured

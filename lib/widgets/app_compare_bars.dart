@@ -15,6 +15,7 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
 import 'app_rolling_number.dart';
+import 'segmented_pill_bar.dart';
 
 /// One period series plotted by [AppCompareBars].
 @immutable
@@ -514,25 +515,16 @@ class _AppCompareBarsState extends State<AppCompareBars> {
     CompareBarsPeriod active,
     bool dark,
   ) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: dark ? AppColors.darkSurfaceElevated : AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.border(context)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final p in widget.periods)
-            _PeriodPill(
-              label: p.label,
-              selected: p.id == active.id,
-              dark: dark,
-              onTap: () => _selectPeriod(p.id),
-            ),
-        ],
-      ),
+    return SegmentedTrackControl<String>(
+      key: const Key('compare-period-toggle'),
+      selected: active.id,
+      onSelect: _selectPeriod,
+      horizontalPadding: 11,
+      minSegmentHeight: 34,
+      segments: [
+        for (final p in widget.periods)
+          PillSegment(value: p.id, label: p.label),
+      ],
     );
   }
 
@@ -586,57 +578,6 @@ class _AppCompareBarsState extends State<AppCompareBars> {
       return '${diffPct.abs()}% ${diffPct < 0 ? 'below' : 'above'} average';
     }
     return null;
-  }
-}
-
-class _PeriodPill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final bool dark;
-  final VoidCallback onTap;
-
-  const _PeriodPill({
-    required this.label,
-    required this.selected,
-    required this.dark,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = selected
-        ? (dark ? AppColors.navSelectedFillFor(true) : AppColors.surfaceColor(context))
-        : Colors.transparent;
-    final fg = selected
-        ? (dark ? AppColors.navSelectedInkFor(true) : AppColors.textPrimary(context))
-        : AppColors.textSecondary(context);
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 34),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              color: fg,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 

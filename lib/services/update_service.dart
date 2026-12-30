@@ -33,14 +33,71 @@ class UpdateCheckResult {
 
 class DownloadProgress {
   final int receivedBytes;
+
+  /// Verified expected uncompressed APK byte count, or `null` when unknown
+  /// or untrustworthy (e.g. compressed `Content-Encoding` or inconsistent
+  /// length metadata).
   final int? totalBytes;
 
-  const DownloadProgress({required this.receivedBytes, this.totalBytes});
+  /// Raw HTTP `Content-Length` header reported by the server, kept for
+  /// diagnostics even when ignored due to compression or mismatch.
+  final int? reportedContentLength;
 
+  /// True when the response used a non-identity `Content-Encoding` so the
+  /// wire `Content-Length` cannot be used as the uncompressed byte denominator.
+  final bool isEncoded;
+
+  /// True when received bytes exceeded the expected byte length or the final
+  /// transfer ended with a different byte count than expected.
+  final bool lengthInconsistent;
+
+  /// True only once the HTTP body stream has closed cleanly.
+  final bool isComplete;
+
+  const DownloadProgress({
+    required this.receivedBytes,
+    this.totalBytes,
+    this.reportedContentLength,
+    this.isEncoded = false,
+    this.lengthInconsistent = false,
+    this.isComplete = false,
+  });
+
+  /// Formats a byte count using consistent decimal MB (`1 MB = 1,000,000 B`)
+  /// so a 67,278,104-byte APK displays as `67.3 MB` matching server metadata.
+  static String formatDecimalMb(int bytes) {
+    final safe = bytes < 0 ? 0 : bytes;
+    return '${(safe / 1000000.0).toStringAsFixed(1)} MB';
+  }
+
+  /// Measured completion fraction in `[0.0, 1.0]`, or `null` when the total
+  /// length is unknown, compressed, or inconsistent (indeterminate progress).
+  ///
+  /// Never reports `1.0` for an incomplete transfer.
   double? get fraction {
     final total = totalBytes;
-    if (total == null || total <= 0) return null;
-    return (receivedBytes / total).clamp(0.0, 1.0);
+    if (total == null || total <= 0 || lengthInconsistent) return null;
+    if (receivedBytes <= 0) return 0.0;
+    if (receivedBytes >= total) {
+      return isComplete && receivedBytes == total ? 1.0 : 0.999;
+    }
+    return (receivedBytes / total).clamp(0.0, 0.999);
+  }
+
+  /// Integer display percentage in `0..100`, or `null` when indeterminate.
+  ///
+  /// Uses floor rounding while incomplete so e.g. `99.6%` displays as `99%`
+  /// and never falsely claims `100%` before the final byte arrives.
+  int? get percent {
+    final f = fraction;
+    if (f == null) return null;
+    if (isComplete &&
+        !lengthInconsistent &&
+        totalBytes != null &&
+        receivedBytes == totalBytes) {
+      return 100;
+    }
+    return (f * 100).floor().clamp(0, 99);
   }
 }
 
@@ -207,6 +264,7 @@ class UpdateService {
     UpdateManifest manifest, {
     required Directory destinationDirectory,
     void Function(DownloadProgress progress)? onProgress,
+    void Function()? onVerifying,
     CancelToken? cancelToken,
   }) async {
     final claimed = UpdateManifest.normalizeFingerprint(
@@ -258,6 +316,12 @@ class UpdateService {
     final client = clientFactory();
     try {
       final request = http.Request('GET', manifest.downloadUrl);
+      // Force uncompressed transfer so Content-Length matches the actual APK
+      // bytes delivered on response.stream. Without this, Dart's HttpClient
+      // sends Accept-Encoding: gzip, receives the compressed Content-Length
+      // (e.g. ~32.8 MB on Firebase Hosting), and transparently decompresses
+      // 67.3 MB of APK bytes — clamping progress to 100% halfway through.
+      request.headers[HttpHeaders.acceptEncodingHeader] = 'identity';
       final response =
           await client.send(request).timeout(config.downloadTimeout);
       if (response.statusCode != HttpStatus.ok) {
@@ -267,11 +331,37 @@ class UpdateService {
         );
       }
 
-      final total = response.contentLength;
+      final reportedLength =
+          response.contentLength != null && response.contentLength! > 0
+              ? response.contentLength
+              : null;
+      final encodingHeader =
+          response.headers[HttpHeaders.contentEncodingHeader]?.trim().toLowerCase();
+      final isEncoded = encodingHeader != null &&
+          encodingHeader.isNotEmpty &&
+          encodingHeader != 'identity';
+      // Never use a compressed wire Content-Length as the uncompressed APK
+      // denominator; fall back to indeterminate progress until complete.
+      final int? expectedTotal = isEncoded ? null : reportedLength;
+
       final sink = file.openWrite();
       final digestSink = _DigestSink();
       final hasher = sha256.startChunkedConversion(digestSink);
       var received = 0;
+      var inconsistent = false;
+
+      if (cancelToken?.isCancelled ?? false) {
+        await sink.close();
+        throw const UpdateCancelled();
+      }
+      onProgress?.call(
+        DownloadProgress(
+          receivedBytes: 0,
+          totalBytes: expectedTotal,
+          reportedContentLength: reportedLength,
+          isEncoded: isEncoded,
+        ),
+      );
 
       try {
         await for (final chunk
@@ -279,11 +369,21 @@ class UpdateService {
           if (cancelToken?.isCancelled ?? false) {
             throw const UpdateCancelled();
           }
+          if (chunk.isEmpty) continue;
           sink.add(chunk);
           hasher.add(chunk);
           received += chunk.length;
+          if (expectedTotal != null && received > expectedTotal) {
+            inconsistent = true;
+          }
           onProgress?.call(
-            DownloadProgress(receivedBytes: received, totalBytes: total),
+            DownloadProgress(
+              receivedBytes: received,
+              totalBytes: inconsistent ? null : expectedTotal,
+              reportedContentLength: reportedLength,
+              isEncoded: isEncoded,
+              lengthInconsistent: inconsistent,
+            ),
           );
         }
       } finally {
@@ -291,6 +391,25 @@ class UpdateService {
         await sink.close();
       }
       hasher.close();
+
+      if (expectedTotal != null && received != expectedTotal) {
+        inconsistent = true;
+      }
+      onProgress?.call(
+        DownloadProgress(
+          receivedBytes: received,
+          totalBytes: inconsistent ? null : expectedTotal,
+          reportedContentLength: reportedLength,
+          isEncoded: isEncoded,
+          lengthInconsistent: inconsistent,
+          isComplete: !inconsistent,
+        ),
+      );
+
+      // Explicitly announce integrity & signature verification separately from
+      // the byte-transfer completion so the UI never jumps straight from
+      // download to ready without showing the verification phase.
+      onVerifying?.call();
 
       final actualHash = digestSink.value.toString().toLowerCase();
       if (!_constantTimeEquals(actualHash, manifest.sha256)) {
