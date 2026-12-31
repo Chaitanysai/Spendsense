@@ -662,8 +662,9 @@ class _HeaderSection extends StatelessWidget {
                         onTap: onEditDashboard,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                         child: Container(
-                          width: 40,
-                          height: 40,
+                          width: AppSpacing.wellSize,
+                          height: AppSpacing.wellSize,
+                          margin: const EdgeInsets.all(AppSpacing.xs),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceColor(context),
                             shape: BoxShape.circle,
@@ -684,17 +685,18 @@ class _HeaderSection extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Wrap(
+              alignment: WrapAlignment.spaceBetween,
               spacing: AppSpacing.sm,
               runSpacing: 2,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const _SyncButton(),
                 Text(
-                  'Welcome back',
+                  'SMART MONEY PILOT',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.caption(context).copyWith(
-                    color: AppColors.textTertiary(context),
+                  style: AppText.overline(context).copyWith(
+                    color: AppColors.textSecondary(context),
                   ),
                 ),
               ],
@@ -879,6 +881,7 @@ class _SyncButton extends StatelessWidget {
 
         return Semantics(
           button: true,
+          onTap: provider.isSyncing ? null : () => _onTap(context, provider),
           label: provider.isSyncing
               ? 'Syncing messages'
               : last == null
@@ -891,8 +894,9 @@ class _SyncButton extends StatelessWidget {
             sound: SoundEventType.buttonTap,
             child: ConstrainedBox(
               // The visual is a quiet line of caption text; the target is still
-              // a full 44dp high row.
-              constraints: const BoxConstraints(minHeight: 44),
+              // a full touch target.
+              constraints:
+                  const BoxConstraints(minHeight: AppSpacing.touchTarget),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -920,8 +924,8 @@ class _SyncButton extends StatelessWidget {
                       style: AppText.weight(
                               AppText.caption(context), FontWeight.w600)
                           .copyWith(
-                        fontSize: 10.5,
-                        letterSpacing: 0.2,
+                        fontSize: 12,
+                        color: AppColors.brandInk(context),
                       ),
                     ),
                   ),
@@ -1010,8 +1014,8 @@ class _QuickActions extends StatelessWidget {
                       child: Row(
                         children: [
                           Container(
-                            width: 42,
-                            height: 42,
+                            width: AppSpacing.wellSize,
+                            height: AppSpacing.wellSize,
                             decoration: BoxDecoration(
                               color: dark
                                   ? AppColors.infoColorFor(true)
@@ -1022,7 +1026,7 @@ class _QuickActions extends StatelessWidget {
                             ),
                             child: AppSvgIcon(
                               AppIcons.creditCard,
-                              size: 20,
+                              size: AppSpacing.wellGlyph,
                               color: dark
                                   ? AppColors.infoColorFor(true)
                                   : AppPastel.pillInk,
@@ -1037,9 +1041,7 @@ class _QuickActions extends StatelessWidget {
                                   'Prepare a payment',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
+                                  style: AppText.bodyStrong(context).copyWith(
                                     color: ink,
                                   ),
                                 ),
@@ -1047,8 +1049,7 @@ class _QuickActions extends StatelessWidget {
                                   'Verify recipient & UPI ID before paying',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
+                                  style: AppText.caption(context).copyWith(
                                     color: subInk,
                                   ),
                                 ),
@@ -1082,7 +1083,7 @@ class _QuickActions extends StatelessWidget {
                   children: [
                     IconWell(
                       svgAsset: AppIcons.creditCard,
-                      color: AppColors.brand,
+                      color: AppColors.brandInk(context),
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(

@@ -273,10 +273,11 @@ void main() {
 
       expect(find.text(Formatters.currency.format(0)), findsWidgets);
 
-      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      await tester.tap(find.bySemanticsLabel('Hide balance'));
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('••••••'), findsOneWidget);
+      expect(find.bySemanticsLabel('Show balance'), findsOneWidget);
       expect(transactions.transactions.single.amountMinor, 125000);
     });
 

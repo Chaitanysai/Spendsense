@@ -12,6 +12,9 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/category_style.dart';
 import '../utils/formatters.dart';
+import '../widgets/icon_well.dart';
+import '../widgets/segmented_pill_bar.dart';
+import '../widgets/section_header.dart';
 import '../widgets/app_badge.dart';
 import '../widgets/app_expanding_search.dart';
 import '../widgets/app_rolling_number.dart';
@@ -21,8 +24,7 @@ import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/page_entry.dart';
 import '../widgets/plan_editor.dart';
-import '../widgets/pressable.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/app_svg_icon.dart';
 
 /// Bills: recurring and upcoming payments, plus payments that already look
 /// completed.
@@ -91,25 +93,23 @@ class _BillsScreenState extends State<BillsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Text('Bills', style: AppText.h1(context)),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: AppExpandingSearch(
-                              query: _searchQuery,
-                              side: ExpandingSearchSide.end,
-                              placeholder: 'Search bills…',
-                              resultCount: visible.length,
-                              onChanged: (v) =>
-                                  setState(() => _searchQuery = v),
-                            ),
-                          ),
+                      SearchPageHeader(
+                        title: 'Bills',
+                        search: (onExpandedChanged) => AppExpandingSearch(
+                          onExpandedChanged: onExpandedChanged,
+                          query: _searchQuery,
+                          side: ExpandingSearchSide.end,
+                          placeholder: 'Search bills…',
+                          resultCount: visible.length,
+                          onChanged: (v) => setState(() => _searchQuery = v),
+                        ),
+                        actions: [
                           TextButton.icon(
                             onPressed: (planner == null || planner.hasLoadError)
                                 ? null
                                 : () => showPlanEditor(context),
-                            icon: const AppGlyphIcon(Icons.add_rounded, size: 18),
+                            icon:
+                                const AppGlyphIcon(Icons.add_rounded, size: 18),
                             label: const Text('Add'),
                           ),
                         ],
@@ -370,55 +370,16 @@ class _Filters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          _chip(context, 'All', null, null),
-          for (final state in BillState.values)
-            if ((counts[state] ?? 0) > 0)
-              _chip(context, state.label, state, counts[state]),
-        ],
-      ),
-    );
-  }
-
-  Widget _chip(
-    BuildContext context,
-    String label,
-    BillState? state,
-    int? count,
-  ) {
-    final active = selected == state;
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: Pressable(
-        onTap: () => onSelect(state),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: active
-                ? AppColors.brand.withValues(alpha: 0.14)
-                : AppColors.surfaceAlt(context),
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(
-              color: active
-                  ? AppColors.brand.withValues(alpha: 0.40)
-                  : AppColors.border(context),
-            ),
-          ),
-          child: Text(
-            count == null ? label : '$label $count',
-            style: AppText.label(context).copyWith(
-              fontSize: 12,
-              fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-              color: active
-                  ? AppColors.brandInk(context)
-                  : AppColors.textSecondary(context),
-            ),
-          ),
-        ),
-      ),
+    return SegmentedPillBar<BillState?>(
+      selected: selected,
+      onSelect: onSelect,
+      sound: null,
+      segments: [
+        const PillSegment<BillState?>(value: null, label: 'All'),
+        for (final state in BillState.values)
+          if ((counts[state] ?? 0) > 0)
+            PillSegment(value: state, label: '${state.label} ${counts[state]}'),
+      ],
     );
   }
 }
@@ -447,19 +408,7 @@ class _BillRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: AppColors.wash(context, color),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: AppGlyphIcon(
-                  CategoryStyle.icon(view.category),
-                  size: 20,
-                  color: AppColors.inkOnWash(context, color),
-                ),
-              ),
+              IconWell(icon: CategoryStyle.icon(view.category), color: color),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -498,12 +447,18 @@ class _BillRow extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Divider(height: 1, color: AppColors.border(context)),
           const SizedBox(height: AppSpacing.sm),
-          Row(
+          OverflowBar(
+            alignment: view.isConfirmed || view.state == BillState.paid
+                ? MainAxisAlignment.spaceBetween
+                : MainAxisAlignment.end,
+            overflowAlignment: OverflowBarAlignment.end,
+            spacing: AppSpacing.sm,
             children: [
               if (view.isConfirmed && view.state != BillState.paid) ...[
                 TextButton.icon(
                   onPressed: onMarkPaid,
-                  icon: const AppGlyphIcon(Icons.check_circle_outline_rounded, size: 16),
+                  icon: const AppGlyphIcon(Icons.check_circle_outline_rounded,
+                      size: 16),
                   label: const Text('Mark paid'),
                 ),
               ] else if (view.state == BillState.paid)
@@ -511,7 +466,6 @@ class _BillRow extends StatelessWidget {
                   'Matched to a payment',
                   style: AppText.bodySmall(context),
                 ),
-              const Spacer(),
               TextButton(
                 onPressed: onTap,
                 child: const Text('Details'),
@@ -524,9 +478,9 @@ class _BillRow extends StatelessWidget {
   }
 
   static Color _tone(BuildContext context, BillState state) => switch (state) {
-        BillState.paid => AppColors.incomeGreen,
-        BillState.overdue => AppColors.expenseRed,
-        BillState.dueSoon => AppColors.warning,
+        BillState.paid => AppColors.incomeColor(context),
+        BillState.overdue => AppColors.expenseColor(context),
+        BillState.dueSoon => AppColors.warningColor(context),
         BillState.upcoming => AppColors.textSecondary(context),
       };
 

@@ -19,6 +19,7 @@ import '../providers/transaction_provider.dart';
 import '../providers/update_provider.dart';
 import '../services/sound_service.dart';
 import '../services/transaction_cache_service.dart' show LedgerImportException;
+import '../widgets/section_header.dart';
 import '../widgets/sms_import_prompt.dart';
 import '../widgets/salary_day_prompt.dart';
 import '../widgets/amount_input_dialog.dart';
@@ -170,20 +171,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             AppSpacing.tabBottomInset(context),
           ),
           children: [
-            Row(
-              children: [
-                Text('Settings', style: AppText.h1(context)),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: AppExpandingSearch(
-                    query: _searchQuery,
-                    side: ExpandingSearchSide.end,
-                    placeholder: 'Search settings…',
-                    semanticLabel: 'Search settings',
-                    onChanged: (q) => setState(() => _searchQuery = q),
-                  ),
-                ),
-              ],
+            SearchPageHeader(
+              title: 'Settings',
+              search: (onExpandedChanged) => AppExpandingSearch(
+                onExpandedChanged: onExpandedChanged,
+                query: _searchQuery,
+                side: ExpandingSearchSide.end,
+                placeholder: 'Search settings…',
+                semanticLabel: 'Search settings',
+                onChanged: (q) => setState(() => _searchQuery = q),
+              ),
             ),
             if (_searchQuery.trim().isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
@@ -1201,6 +1198,8 @@ class _SettingsTile extends StatelessWidget {
 
     return Semantics(
       button: onTap != null,
+      onTap: handleTap,
+      value: subtitle,
       enabled: onTap != null,
       label: title,
       excludeSemantics: true,
@@ -1242,7 +1241,7 @@ class _SettingsTile extends StatelessWidget {
                 AppGlyphIcon(
                   Icons.chevron_right_rounded,
                   color: AppColors.textTertiary(context),
-                  size: 20,
+                  size: AppSpacing.wellGlyph,
                 ),
             ],
           ),
@@ -1267,7 +1266,8 @@ class _SettingsQuickJump extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = <({String title, String subtitle, IconData icon, VoidCallback onTap})>[
+    final items =
+        <({String title, String subtitle, IconData icon, VoidCallback onTap})>[
       (
         title: 'Appearance',
         subtitle: 'Pastel × Liquid, Liquid themes, light/dark, transparency',
@@ -1362,8 +1362,8 @@ class _SettingsQuickJump extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, AppSpacing.xs),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.lg,
+                      AppSpacing.xs, AppSpacing.lg, AppSpacing.xs),
                   child: Text(
                     'QUICK JUMP · ${matches.length}',
                     style: AppText.overline(context),

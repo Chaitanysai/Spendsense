@@ -29,6 +29,7 @@ class AppBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = AppColors.inkOnWash(context, tone);
     return Container(
+      constraints: const BoxConstraints(minHeight: AppSpacing.badgeHeight),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm + 2,
         vertical: AppSpacing.xs,
@@ -49,12 +50,8 @@ class AppBadge extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppText.weight(AppText.label(context), FontWeight.w700)
-                  .copyWith(
-                fontSize: fontSize,
-                color: ink,
-                height: 1.1,
-              ),
+              textHeightBehavior: AppText.centeredLabel,
+              style: AppText.control(ink, size: fontSize),
             ),
           ),
         ],

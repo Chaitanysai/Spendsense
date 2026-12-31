@@ -15,7 +15,7 @@ import 'sound_scope.dart';
 /// later launch restores the user's choice rather than the system's. The
 /// System option still lives in Settings → Appearance and is untouched here.
 ///
-/// The control is one 60×34 visual inside a 44dp-tall target; the state is
+/// The control is a 46×28 visual inside a 48dp target; the state is
 /// exposed to assistive technology as a toggled switch, not as two icons.
 class ThemeToggle extends StatefulWidget {
   const ThemeToggle({super.key});
@@ -84,6 +84,7 @@ class _ThemeToggleState extends State<ThemeToggle>
       button: true,
       toggled: dark,
       label: 'Dark theme',
+      onTap: () => _toggle(dark),
       value: dark ? 'On' : 'Off',
       hint: label,
       excludeSemantics: true,
@@ -94,8 +95,8 @@ class _ThemeToggleState extends State<ThemeToggle>
           radius: 24,
           containedInkWell: false,
           child: SizedBox(
-            width: _trackWidth,
-            height: 44,
+            width: AppSpacing.touchTarget,
+            height: AppSpacing.touchTarget,
             child: Center(
               child: SizedBox(
                 width: _trackWidth,

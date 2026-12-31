@@ -33,8 +33,8 @@ class _HomeUpdateBannerState extends State<HomeUpdateBanner>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _entrance = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 280),
-    reverseDuration: const Duration(milliseconds: 220),
+    duration: AppMotion.bannerIn,
+    reverseDuration: AppMotion.bannerOut,
   );
   late final Animation<double> _curved = CurvedAnimation(
     parent: _entrance,
@@ -447,9 +447,9 @@ class _TopUpdateToast extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.md,
-                    9,
+                    1,
                     AppSpacing.xs,
-                    9,
+                    1,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -518,44 +518,34 @@ class _TopUpdateToast extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Material(
-                        color: btnBg,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        color: Colors.transparent,
                         child: InkWell(
                           key: const Key('home-update-action'),
                           onTap: onPrimaryAction,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
-                          child: Container(
+                          child: ConstrainedBox(
                             constraints: const BoxConstraints(
-                              minHeight: 32,
+                              minHeight: AppSpacing.touchTarget,
                               minWidth: 58,
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Text(
-                                  primaryLabel,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  textAlign: TextAlign.center,
-                                  textHeightBehavior: const TextHeightBehavior(
-                                    applyHeightToFirstAscent: false,
-                                    applyHeightToLastDescent: false,
-                                    leadingDistribution:
-                                        TextLeadingDistribution.even,
-                                  ),
-                                  style: AppText.label(context).copyWith(
-                                    fontSize: 12.5,
-                                    height: 1.0,
-                                    leadingDistribution:
-                                        TextLeadingDistribution.even,
-                                    fontWeight: FontWeight.w700,
-                                    color: btnFg,
-                                  ),
+                            child: Center(
+                              widthFactor: 1,
+                              child: Ink(
+                                decoration: ShapeDecoration(
+                                  color: btnBg,
+                                  shape: const StadiumBorder(),
                                 ),
-                              ],
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.sm,
+                                ),
+                                child: Text(
+                                  primaryLabel,
+                                  textAlign: TextAlign.center,
+                                  textHeightBehavior: AppText.centeredLabel,
+                                  style: AppText.control(btnFg, size: 12.5),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -563,20 +553,20 @@ class _TopUpdateToast extends StatelessWidget {
                       if (onDismiss != null) ...[
                         const SizedBox(width: 2),
                         SizedBox(
-                          width: 32,
-                          height: 32,
+                          width: AppSpacing.touchTarget,
+                          height: AppSpacing.touchTarget,
                           child: IconButton(
                             key: const Key('home-update-dismiss'),
                             onPressed: onDismiss,
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(
-                              minWidth: 32,
-                              minHeight: 32,
+                              minWidth: AppSpacing.touchTarget,
+                              minHeight: AppSpacing.touchTarget,
                             ),
                             tooltip: 'Dismiss',
                             icon: AppGlyphIcon(
                               Icons.close_rounded,
-                              size: 16,
+                              size: AppSpacing.inlineGlyph,
                               color: AppColors.textSecondary(context),
                             ),
                           ),

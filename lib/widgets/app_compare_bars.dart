@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../utils/app_colors.dart';
-import '../utils/app_palette.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
@@ -233,13 +232,8 @@ class _AppCompareBarsState extends State<AppCompareBars> {
     final cardBg = AppColors.surfaceColor(context);
     final primaryInk = AppColors.textPrimary(context);
     final mutedInk = AppColors.textSecondary(context);
-    final barFill = dark
-        ? AppColors.resolveInk(AppColors.brandBright, cardBg)
-        : (AppColors.palette.id == 'pastel'
-            ? const Color(0xFF9AC5F4)
-            : AppColors.palette.brand);
-    final selectedBarFill =
-        dark ? AppPalette.darkWarning : AppPastel.chartBarSelected;
+    final barFill = AppColors.comparisonBarFor(dark, selected: false);
+    final selectedBarFill = AppColors.comparisonBarFor(dark, selected: true);
     final outlineColor = dark
         ? Colors.white.withValues(alpha: 0.42)
         : AppColors.textSecondary(context).withValues(alpha: 0.55);
@@ -393,8 +387,11 @@ class _AppCompareBarsState extends State<AppCompareBars> {
               ),
               const SizedBox(height: AppSpacing.md),
               // Interactive 7-bar plot with optional dashed previous-period outlines
-              SizedBox(
-                height: widget.barAreaHeight + 46,
+              // Keep the plotted values on the same scale while allowing
+              // the two axis lines to grow with the user's text settings.
+              ConstrainedBox(
+                constraints:
+                    BoxConstraints(minHeight: widget.barAreaHeight + 46),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -645,6 +642,7 @@ class _BarSlot extends StatelessWidget {
       button: true,
       selected: selected,
       label: semantics,
+      onTap: onSelect,
       excludeSemantics: true,
       child: Focus(
         onKeyEvent: (node, event) {
@@ -670,6 +668,7 @@ class _BarSlot extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 SizedBox(
@@ -679,9 +678,8 @@ class _BarSlot extends StatelessWidget {
                     children: [
                       if (refH != null)
                         AnimatedContainer(
-                          duration: reduced
-                              ? Duration.zero
-                              : const Duration(milliseconds: 280),
+                          duration:
+                              reduced ? Duration.zero : AppMotion.barChange,
                           curve: AppMotion.emphasized,
                           width: double.infinity,
                           height: refH,
@@ -693,9 +691,7 @@ class _BarSlot extends StatelessWidget {
                           ),
                         ),
                       AnimatedContainer(
-                        duration: reduced
-                            ? Duration.zero
-                            : const Duration(milliseconds: 280),
+                        duration: reduced ? Duration.zero : AppMotion.barChange,
                         curve: AppMotion.emphasized,
                         width: double.infinity,
                         height: h,

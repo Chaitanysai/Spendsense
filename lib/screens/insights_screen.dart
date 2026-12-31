@@ -10,6 +10,8 @@ import '../utils/app_text_styles.dart';
 import '../utils/budget_math.dart';
 import '../utils/formatters.dart';
 import '../utils/period_math.dart';
+import '../widgets/icon_well.dart';
+import '../widgets/section_header.dart';
 import '../widgets/animated_progress_bar.dart';
 import '../widgets/app_badge.dart';
 import '../widgets/app_logo.dart';
@@ -20,8 +22,8 @@ import '../widgets/gradient_hero_card.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/insight_cards.dart';
 import 'assistant_screen.dart';
-import 'summary_screen.dart';import '../widgets/app_svg_icon.dart';
-
+import 'summary_screen.dart';
+import '../widgets/app_svg_icon.dart';
 
 class InsightsScreen extends StatelessWidget {
   const InsightsScreen({super.key});
@@ -50,16 +52,19 @@ class InsightsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: const [AppLogo(size: 34, showWordmark: true)]),
+              const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AppLogo(size: 34, showWordmark: true)),
               const SizedBox(height: AppSpacing.xl),
-              Text('Insights', style: AppText.h1(context)),
+              const PageHeading('Insights'),
               const SizedBox(height: 4),
               Text('Understand your spending at a glance',
                   style: AppText.body(context)),
               const SizedBox(height: AppSpacing.xl),
               FadeSlideIn(
                 index: 0,
-                child: _monthlySummary(context, metrics, provider.monthlyBudgetMinor),
+                child: _monthlySummary(
+                    context, metrics, provider.monthlyBudgetMinor),
               ),
               const SizedBox(height: AppSpacing.lg),
               FadeSlideIn(
@@ -125,8 +130,9 @@ class InsightsScreen extends StatelessWidget {
     final currentMonthTx = provider.transactions
         .where((t) => inMonthExpense(t, thisMonth))
         .toList();
-    final lastMonthTx =
-        provider.transactions.where((t) => inMonthExpense(t, lastMonth)).toList();
+    final lastMonthTx = provider.transactions
+        .where((t) => inMonthExpense(t, lastMonth))
+        .toList();
 
     final currentTotal =
         currentMonthTx.fold<int>(0, (sum, t) => sum + t.amountMinor);
@@ -270,7 +276,7 @@ class InsightsScreen extends StatelessWidget {
                   '${budgetProgress.percentUsed}% of ${Formatters.currency.format(budgetProgress.budgetMinor)}',
                   style: AppText.label(context).copyWith(
                     color: budgetProgress.isOver
-                        ? AppColors.expenseRed
+                        ? AppColors.expenseColor(context)
                         : AppColors.textPrimary(context),
                     fontWeight: FontWeight.w700,
                   ),
@@ -280,11 +286,13 @@ class InsightsScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             AnimatedProgressBar(
               fraction: budgetProgress.ringFraction,
-              height: 8,
-              color:
-                  budgetProgress.isOver ? AppColors.expenseRed : AppColors.brand,
+              height: AppSpacing.progressHeight,
+              color: budgetProgress.isOver
+                  ? AppColors.expenseColor(context)
+                  : AppColors.brandInk(context),
               trackColor: AppColors.border(context),
               semanticLabel: 'Monthly budget utilization',
+              semanticValue: '${budgetProgress.percentUsed}%',
             ),
           ],
         ],
@@ -328,8 +336,9 @@ class InsightsScreen extends StatelessWidget {
               child: Text(
                 value ?? '—',
                 maxLines: 1,
-                style: AppText.weight(AppText.bodyStrong(context), FontWeight.w700)
-                    .copyWith(color: color),
+                style:
+                    AppText.weight(AppText.bodyStrong(context), FontWeight.w700)
+                        .copyWith(color: color),
               ),
             ),
         ],
@@ -349,7 +358,7 @@ class InsightsScreen extends StatelessWidget {
                 height: 48,
                 decoration: BoxDecoration(
                   color: AppColors.heroChipFill(context),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 child: AppGlyphIcon(Icons.smart_toy_rounded,
                     color: AppColors.onHero(context)),
@@ -409,16 +418,9 @@ class InsightsScreen extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              gradient: AppColors.accentHeroGradient(context),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: AppGlyphIcon(Icons.lightbulb_rounded,
-                color: AppColors.onAccentHero(context)),
-          ),
+          IconWell(
+              icon: Icons.lightbulb_rounded,
+              color: AppColors.brandInk(context)),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -474,7 +475,7 @@ void main() {
     testWidgets('uses sigma <= 3.0 and whisper scrim tint', (tester) async {
       final navFile =
           File('lib/widgets/floating_nav_bar.dart').readAsStringSync();
-      expect(navFile, contains('_lowerBlurSigma = 2.5'));
+      expect(AppColors.navBlurSigma, 2.5);
       expect(navFile, isNot(contains('alpha: dark ? 0.72')));
       expect(navFile, isNot(contains('alpha: dark ? 0.36')));
 
@@ -501,6 +502,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(BackdropFilter), findsOneWidget);
+      final filter = tester.widget<BackdropFilter>(find.byType(BackdropFilter));
+      expect(filter.filter, ui.ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5));
     });
   });
 }

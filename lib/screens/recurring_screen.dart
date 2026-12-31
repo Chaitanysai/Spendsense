@@ -19,8 +19,8 @@ import '../widgets/category_bubble.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/plan_editor.dart';
-import '../widgets/section_header.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/section_header.dart';
+import '../widgets/app_svg_icon.dart';
 
 class RecurringScreen extends StatefulWidget {
   const RecurringScreen({super.key});
@@ -52,8 +52,8 @@ class _RecurringScreenState extends State<RecurringScreen> {
                 r.category.toLowerCase().contains(q))
             .toList();
     final subscriptions = detector.findSubscriptions(recurring);
-    final monthlyCost = detector.getEstimatedMonthlyCostMinor(
-        detector.findSubscriptions(allRecurring));
+    final monthlyCost = detector
+        .getEstimatedMonthlyCostMinor(detector.findSubscriptions(allRecurring));
     final others = recurring.where((r) => !subscriptions.contains(r)).toList();
 
     return Scaffold(
@@ -73,20 +73,16 @@ class _RecurringScreenState extends State<RecurringScreen> {
             AppSpacing.xxl,
           ),
           children: [
-            Row(
-              children: [
-                Text('Recurring', style: AppText.h1(context)),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: AppExpandingSearch(
-                    query: _searchQuery,
-                    side: ExpandingSearchSide.end,
-                    placeholder: 'Search recurring…',
-                    resultCount: recurring.length,
-                    onChanged: (v) => setState(() => _searchQuery = v),
-                  ),
-                ),
-              ],
+            SearchPageHeader(
+              title: 'Recurring',
+              search: (onExpandedChanged) => AppExpandingSearch(
+                onExpandedChanged: onExpandedChanged,
+                query: _searchQuery,
+                side: ExpandingSearchSide.end,
+                placeholder: 'Search recurring…',
+                resultCount: recurring.length,
+                onChanged: (v) => setState(() => _searchQuery = v),
+              ),
             ),
             const SizedBox(height: 4),
             Text('Subscriptions and repeating payments',
@@ -105,10 +101,11 @@ class _RecurringScreenState extends State<RecurringScreen> {
                           color: AppColors.onHero(context, alpha: 0.85),
                           size: 20),
                       const SizedBox(width: AppSpacing.sm),
-                      Text('Subscription overview',
-                          style: AppText.onGradient(
-                                  size: 13, weight: FontWeight.w600)
-                              .copyWith(color: AppColors.onHero(context))),
+                      Expanded(
+                          child: Text('Subscription overview',
+                              style: AppText.onGradient(
+                                      size: 13, weight: FontWeight.w600)
+                                  .copyWith(color: AppColors.onHero(context)))),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -120,8 +117,8 @@ class _RecurringScreenState extends State<RecurringScreen> {
                           children: [
                             Text('Monthly cost',
                                 style: AppText.onGradient(size: 12).copyWith(
-                                    color:
-                                        AppColors.onHero(context, alpha: 0.85))),
+                                    color: AppColors.onHero(context,
+                                        alpha: 0.85))),
                             const SizedBox(height: 4),
                             AppRollingNumber(
                               value: monthlyCost.toDouble(),
@@ -217,7 +214,7 @@ class _SubscriptionCard extends StatelessWidget {
                         children: [
                           AppBadge(
                             label: sub.frequencyLabel,
-                            tone: AppColors.brand,
+                            tone: AppColors.brandInk(context),
                           ),
                           Text(
                             '${sub.occurrenceCount} payments',
@@ -249,7 +246,8 @@ class _SubscriptionCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () =>
                       showPlanEditor(context, from: sub.transactions.last),
-                  icon: const AppGlyphIcon(Icons.event_available_rounded, size: 17),
+                  icon: const AppGlyphIcon(Icons.event_available_rounded,
+                      size: 17),
                   label: const Text('Plan this bill'),
                 ),
               ],
@@ -392,9 +390,9 @@ class _PlanTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final days = plan.daysUntilDue(today);
     final tone = days < 0
-        ? AppColors.expenseRed
+        ? AppColors.expenseColor(context)
         : days <= 3
-            ? AppColors.warning
+            ? AppColors.warningColor(context)
             : AppColors.textSecondary(context);
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -408,7 +406,8 @@ class _PlanTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              CategoryBubble(category: plan.category, size: 40),
+              CategoryBubble(
+                  category: plan.category, size: AppSpacing.wellSize),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -433,7 +432,9 @@ class _PlanTile extends StatelessWidget {
           Text(
             '${_PlannedBills.dueLabel(days)} · '
             '${DateFormat('d MMM yyyy').format(plan.nextDue)}',
-            style: AppText.label(context).copyWith(color: tone, fontSize: 12),
+            style: AppText.caption(context).copyWith(
+                color: AppColors.resolveInk(
+                    tone, AppColors.surfaceColor(context))),
           ),
           Wrap(
             alignment: WrapAlignment.end,

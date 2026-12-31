@@ -61,7 +61,8 @@ Future<T?> showAppSheet<T>({
     isDismissible: isDismissible,
     enableDrag: enableDrag,
     backgroundColor: glass && backgroundColor == null
-        ? AppColors.overlaySurface(context).withValues(alpha: 0.90)
+        ? AppColors.overlaySurface(context)
+            .withValues(alpha: AppColors.sheetFillAlpha)
         : backgroundColor,
     shape: shape ??
         (AppColors.isPastelPalette
@@ -74,8 +75,9 @@ Future<T?> showAppSheet<T>({
     barrierColor: kSheetBarrierColor,
     sheetAnimationStyle: appSheetAnimation(context),
     builder: (ctx) {
-      final content =
-          ownsSurface ? builder(ctx) : SafeArea(top: false, child: builder(ctx));
+      final content = ownsSurface
+          ? builder(ctx)
+          : SafeArea(top: false, child: builder(ctx));
       if (!glass) return content;
       return Stack(
         children: [
@@ -93,4 +95,22 @@ Future<T?> showAppSheet<T>({
       );
     },
   );
+}
+
+/// Shared visual handle. The modal route owns drag and dismissal semantics.
+class AppSheetHandle extends StatelessWidget {
+  const AppSheetHandle({super.key, this.margin = EdgeInsets.zero});
+  final EdgeInsetsGeometry margin;
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          width: AppSpacing.wellSize,
+          height: AppSpacing.xs,
+          margin: margin,
+          decoration: BoxDecoration(
+            color: AppColors.border(context),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+        ),
+      );
 }

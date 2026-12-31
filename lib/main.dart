@@ -222,7 +222,7 @@ class SpendSenseApp extends StatelessWidget {
     );
 
     final fieldBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderRadius: BorderRadius.circular(AppRadius.field),
       borderSide: BorderSide(color: AppColors.borderDarkOrLight(isDark)),
     );
 
@@ -264,7 +264,10 @@ class SpendSenseApp extends StatelessWidget {
         centerTitle: false,
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
+        titleSpacing: AppSpacing.page,
         titleTextStyle: baseTextTheme.titleLarge?.copyWith(
+          fontSize: 17,
+          letterSpacing: -0.3,
           color: scheme.onSurface,
           fontWeight: FontWeight.w700,
         ),
@@ -291,17 +294,26 @@ class SpendSenseApp extends StatelessWidget {
             color: AppColors.isPastelPalette
                 ? (isDark ? AppPastel.focusRingDark : AppPastel.focusRingLight)
                 : AppColors.brand,
-            width: 1.8,
+            width: AppSpacing.focusStroke,
           ),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size.square(AppSpacing.touchTarget),
+          iconSize: AppSpacing.actionGlyph,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
+          minimumSize:
+              const Size(AppSpacing.touchTarget, AppSpacing.buttonHeight),
+          foregroundColor:
+              AppColors.resolveInk(Colors.white, AppColors.filledBrand),
           backgroundColor: AppColors.filledBrand,
-          foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderRadius: BorderRadius.circular(AppRadius.button),
           ),
         ),
       ),
@@ -309,26 +321,35 @@ class SpendSenseApp extends StatelessWidget {
       // colour: on a navy dialog the raw blue brand measured under 3:1.
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+            minimumSize:
+                const Size(AppSpacing.touchTarget, AppSpacing.touchTarget),
             foregroundColor: AppColors.brandInkFor(isDark)),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          minimumSize:
+              const Size(AppSpacing.touchTarget, AppSpacing.touchTarget),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.button)),
           foregroundColor: AppColors.brandInkFor(isDark),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          minimumSize:
+              const Size(AppSpacing.touchTarget, AppSpacing.buttonHeight),
+          foregroundColor:
+              AppColors.resolveInk(Colors.white, AppColors.filledBrand),
           backgroundColor: AppColors.filledBrand,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderRadius: BorderRadius.circular(AppRadius.button),
           ),
         ),
       ),
-      // Chips (filter pills, prompt chips) follow the green selected state in
-      // one place rather than being restyled per screen.
+      // Share the dock's selected surface and foreground across chips.
       chipTheme: ChipThemeData(
         backgroundColor: isDark ? AppColors.darkSurfaceAlt : AppColors.surface,
-        selectedColor: AppColors.brand.withValues(alpha: 0.16),
+        selectedColor: AppColors.navSelectedFillFor(isDark),
         side: BorderSide(color: AppColors.borderDarkOrLight(isDark)),
         labelStyle: TextStyle(
           fontFamily: preset.bodyFamily,
@@ -338,8 +359,8 @@ class SpendSenseApp extends StatelessWidget {
         ),
         secondaryLabelStyle: TextStyle(
           fontFamily: preset.bodyFamily,
-          color: AppColors.brandInkFor(isDark),
-          fontWeight: FontWeight.w700,
+          color: AppColors.navSelectedInkFor(isDark),
+          fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
         shape: const StadiumBorder(),
@@ -437,9 +458,11 @@ class SpendSenseApp extends StatelessWidget {
             isDark ? AppColors.darkSurfaceAlt : AppColors.navyDeep,
           ),
         ),
+        actionTextColor: AppColors.resolveInk(AppColors.brandBright,
+            isDark ? AppColors.darkSurfaceAlt : AppColors.navyDeep),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: overlayEdge,
         ),
       ),

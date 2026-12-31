@@ -12,8 +12,8 @@ import '../widgets/app_background.dart';
 import '../widgets/app_button.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/icon_well.dart';
-import '../widgets/page_entry.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/page_entry.dart';
+import '../widgets/app_svg_icon.dart';
 
 /// Voice payment flow: collects and confirms who, how much and which UPI ID,
 /// then hands a `upi://pay` intent to a UPI app.
@@ -83,7 +83,7 @@ class _VoicePaymentScreenState extends State<VoicePaymentScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
       appBar: AppBar(
-        title: Text('Prepare a payment', style: AppText.title(context)),
+        title: const Text('Prepare a payment'),
         backgroundColor: Colors.transparent,
         actions: [
           if (_c.phase != VoicePaymentPhase.empty &&
@@ -115,8 +115,7 @@ class _VoicePaymentScreenState extends State<VoicePaymentScreen> {
                     _Done(c: _c, onNew: _startOver)
                   else if (_c.phase == VoicePaymentPhase.cancelled)
                     _Cancelled(
-                        onNew: _startOver,
-                        uncertain: _c.cancellationUncertain)
+                        onNew: _startOver, uncertain: _c.cancellationUncertain)
                   else ...[
                     _CommandCard(
                       controller: _command,
@@ -370,7 +369,7 @@ class _Message extends StatelessWidget {
         children: [
           Row(
             children: [
-              IconWell(icon: icon, color: AppColors.brand),
+              IconWell(icon: icon, color: AppColors.brandInk(context)),
               const SizedBox(width: AppSpacing.md),
               Expanded(child: Text(title, style: AppText.title(context))),
               if (busy)
@@ -440,7 +439,7 @@ class _ContactList extends StatelessWidget {
                 children: [
                   IconWell(
                       icon: Icons.person_outline_rounded,
-                      color: AppColors.brand),
+                      color: AppColors.brandInk(context)),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
@@ -526,7 +525,7 @@ class _DetailsState extends State<_Details> {
                 children: [
                   IconWell(
                       icon: Icons.person_outline_rounded,
-                      color: AppColors.brand),
+                      color: AppColors.brandInk(context)),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
@@ -672,7 +671,7 @@ class _UpiStatusChip extends StatelessWidget {
       UpiIdStatus.none => (
           Icons.help_outline_rounded,
           'No UPI ID entered',
-          AppColors.warning
+          AppColors.warningColor(context)
         ),
       UpiIdStatus.invalidFormat => (
           Icons.error_outline_rounded,
@@ -682,12 +681,12 @@ class _UpiStatusChip extends StatelessWidget {
       UpiIdStatus.unconfirmed => (
           Icons.warning_amber_rounded,
           'Unverified. Not yet confirmed by you',
-          AppColors.warning
+          AppColors.warningColor(context)
         ),
       UpiIdStatus.confirmedByUser => (
           Icons.verified_user_outlined,
           'Confirmed by you. Not verified by a bank',
-          AppColors.brand
+          AppColors.brandInk(context)
         ),
     };
     final ink = AppColors.inkOnWash(context, tone);
@@ -704,7 +703,7 @@ class _UpiStatusChip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          AppGlyphIcon(icon, size: 18, color: ink),
+          AppGlyphIcon(icon, size: AppSpacing.wellGlyph, color: ink),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(

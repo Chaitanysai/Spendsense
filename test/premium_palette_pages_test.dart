@@ -32,8 +32,12 @@ import 'package:spendsense/screens/summary_screen.dart';
 import 'package:spendsense/screens/transaction_details_screen.dart';
 import 'package:spendsense/screens/typography_screen.dart';
 import 'package:spendsense/screens/update_screen.dart';
+import 'package:spendsense/screens/email_import_screen.dart';
+import 'package:spendsense/screens/launch_screen.dart';
+import 'package:spendsense/screens/voice_payment_screen.dart';
 import 'package:spendsense/utils/app_colors.dart';
 import 'package:spendsense/utils/app_palette.dart';
+import 'package:spendsense/widgets/app_expanding_search.dart';
 
 /// Every screen, in both themes, under each of the 2026 premium palettes.
 ///
@@ -87,6 +91,7 @@ List<ScreenEntry> _screens() {
   final transaction = _demoLedger().first;
   return [
     ('home', const HomeScreen()),
+    ('shell', const MainNavigationShell()),
     ('activity', const ActivityScreen()),
     ('add-transaction', const AddTransactionScreen()),
     ('ai-settings', const AISettingsScreen()),
@@ -104,6 +109,9 @@ List<ScreenEntry> _screens() {
     ('summary', const SummaryScreen()),
     ('transaction-details', TransactionDetailsScreen(transaction: transaction)),
     ('typography', const TypographyScreen()),
+    ('email-import', const EmailImportScreen()),
+    ('launch', const SpendSenseLaunchScreen()),
+    ('voice-payment', const VoicePaymentScreen()),
     ('update', const UpdateScreen()),
   ];
 }
@@ -119,6 +127,11 @@ Future<void> _loadFonts() async {
     // The shipped default face. Loading it keeps text metrics in this render
     // sweep close to the real app instead of the Ahem test fallback.
     'Inter': ['Inter-Variable.ttf'],
+    'DotGothic16': ['DotGothic16-Regular.ttf'],
+    'Space Grotesk': ['SpaceGrotesk-Variable.ttf'],
+    'Outfit': ['Outfit-Variable.ttf'],
+    'Geist': ['Geist-Regular.ttf', 'Geist-Light.ttf'],
+    'Geist Mono': ['GeistMono-Regular.ttf', 'GeistMono-Medium.ttf'],
   };
   for (final entry in families.entries) {
     final loader = FontLoader(entry.key);
@@ -170,11 +183,21 @@ void main() {
   final palettes = AppPalette.all;
 
   for (final palette in palettes) {
-    for (final dark in [false, true]) {
+    for (final (dark, compact) in [
+      (false, false),
+      (true, false),
+      if (palette == AppPalette.pastel) (false, true),
+    ]) {
       testWidgets(
-        '${palette.label} · ${dark ? 'dark' : 'light'} · every screen renders',
+        '${palette.label} · ${dark ? 'dark' : 'light'} · ${compact ? '320dp at 200% · ' : ''}every screen renders',
         (tester) async {
-          tester.view.physicalSize = const Size(1080, 2280);
+          tester.view.physicalSize =
+              compact ? const Size(960, 1920) : const Size(1080, 2280);
+          if (compact) {
+            tester.platformDispatcher.textScaleFactorTestValue = 2;
+            addTearDown(
+                tester.platformDispatcher.clearTextScaleFactorTestValue);
+          }
           tester.view.devicePixelRatio = 3;
           addTearDown(tester.view.reset);
 
@@ -235,6 +258,31 @@ void main() {
 
               await tester.pump(const Duration(milliseconds: 300));
               await tester.pump(const Duration(seconds: 1));
+
+              expect(AppColors.palette.id, palette.id);
+              expect(Theme.of(tester.element(find.byWidget(screen))).brightness,
+                  dark ? Brightness.dark : Brightness.light);
+
+              // A visible search icon can still fail to expand if its
+              // neighbours consume the field's minimum width.
+              if (compact &&
+                  const {'activity', 'bills', 'cards', 'recurring', 'settings'}
+                      .contains(name)) {
+                final search = find.byType(AppExpandingSearch);
+                final trigger =
+                    find.descendant(of: search, matching: find.byType(InkWell));
+                expect(tester.getSize(trigger), const Size.square(48));
+                await tester.tap(trigger);
+                await tester.pump();
+                await tester.pump(const Duration(milliseconds: 600));
+                expect(find.byType(TextField), findsOneWidget);
+                await tester.enterText(find.byType(TextField), 'test');
+                await tester.pump(const Duration(milliseconds: 500));
+                await tester.tap(find.bySemanticsLabel('Close search'));
+                await tester.pump();
+                await tester.pump(const Duration(milliseconds: 600));
+                expect(find.byType(TextField), findsNothing);
+              }
 
               // Walk the page: a first-viewport render never builds the rows
               // below the fold. Three flings exercise the rest of every long

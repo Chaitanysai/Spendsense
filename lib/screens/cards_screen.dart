@@ -8,6 +8,7 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
+import '../widgets/icon_well.dart';
 import '../widgets/animated_progress_bar.dart';
 import '../widgets/app_badge.dart';
 import '../widgets/app_donut_chart.dart';
@@ -17,8 +18,8 @@ import '../widgets/app_states.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/page_entry.dart';
-import '../widgets/section_header.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/section_header.dart';
+import '../widgets/app_svg_icon.dart';
 
 /// Payment-instrument roll-ups.
 ///
@@ -55,7 +56,7 @@ class _CardsScreenState extends State<CardsScreen> {
               AppSpacing.tabBottomInset(context),
             ),
             children: [
-              Text('Payment instruments', style: AppText.h1(context)),
+              const PageHeading('Payment instruments'),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 'Spending grouped by payment method, bank and account',
@@ -120,43 +121,36 @@ class _CardsScreenState extends State<CardsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      height: 48,
-                      child: Stack(
-                        alignment: Alignment.centerRight,
-                        children: [
-                          Positioned.fill(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 56),
-                                child: AnimatedOpacity(
-                                  duration: const Duration(milliseconds: 160),
-                                  opacity: _searchExpanded ? 0 : 1,
-                                  child: IgnorePointer(
-                                    ignoring: _searchExpanded,
-                                    child: Text(
-                                      'Payment instruments',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppText.h1(context),
-                                    ),
-                                  ),
-                                ),
+                    Stack(
+                      alignment: AlignmentDirectional.centerEnd,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                              minHeight: AppSpacing.touchTarget),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                  end: AppSpacing.touchTarget + AppSpacing.sm),
+                              child: AnimatedOpacity(
+                                duration: AppMotion.respect(
+                                    context, AppMotion.pressOut),
+                                opacity: _searchExpanded ? 0 : 1,
+                                child: const PageHeading('Payment instruments'),
                               ),
                             ),
                           ),
-                          AppExpandingSearch(
-                            query: _searchQuery,
-                            expanded: _searchExpanded,
-                            side: ExpandingSearchSide.end,
-                            placeholder: 'Filter cards…',
-                            onExpandedChanged: (v) =>
-                                setState(() => _searchExpanded = v),
-                            onChanged: (v) => setState(() => _searchQuery = v),
-                          ),
-                        ],
-                      ),
+                        ),
+                        AppExpandingSearch(
+                          query: _searchQuery,
+                          expanded: _searchExpanded,
+                          side: ExpandingSearchSide.end,
+                          placeholder: 'Filter cards…',
+                          onExpandedChanged: (v) =>
+                              setState(() => _searchExpanded = v),
+                          onChanged: (v) => setState(() => _searchQuery = v),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
@@ -216,8 +210,7 @@ class _CardsScreenState extends State<CardsScreen> {
                                   label: entry.key,
                                   amountMinor: entry.value.spent,
                                   color: AppPastel.instrumentSeries[
-                                    i % AppPastel.instrumentSeries.length
-                                  ],
+                                      i % AppPastel.instrumentSeries.length],
                                 ),
                           ],
                           totalLabel: 'By method',
@@ -458,19 +451,7 @@ class _InstrumentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: AppColors.wash(context, color),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          child: AppGlyphIcon(
-            icon,
-            size: 20,
-            color: AppColors.inkOnWash(context, color),
-          ),
-        ),
+        IconWell(icon: icon, color: color),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
@@ -493,7 +474,7 @@ class _InstrumentRow extends StatelessWidget {
               const SizedBox(height: 6),
               AnimatedProgressBar(
                 fraction: share,
-                height: 4,
+                height: AppSpacing.progressHeight,
                 color: color,
                 trackColor: AppColors.surfaceAlt(context),
                 delay: Duration(milliseconds: 30 * (index.clamp(0, 8))),

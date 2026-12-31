@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_sheet.dart';
+import 'app_button.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -11,8 +12,8 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/category_style.dart';
-import '../utils/money_parser.dart';import 'app_svg_icon.dart';
-
+import '../utils/money_parser.dart';
+import 'app_svg_icon.dart';
 
 /// Opens the bill/recurring-plan editor.
 ///
@@ -158,6 +159,8 @@ class _PlanEditorState extends State<_PlanEditor> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const AppSheetHandle(
+                margin: EdgeInsets.only(bottom: AppSpacing.lg)),
             Text(widget.plan == null ? 'Plan a bill' : 'Edit bill',
                 style: AppText.h2(context)),
             const SizedBox(height: AppSpacing.xs),
@@ -224,9 +227,11 @@ class _PlanEditorState extends State<_PlanEditor> {
                         .copyWith(color: AppColors.expenseRed)),
               ),
             const SizedBox(height: AppSpacing.lg),
-            FilledButton(
+            AppPrimaryButton(
               onPressed: _saving ? null : _save,
-              child: Text(widget.plan == null ? 'Save plan' : 'Save changes'),
+              loading: _saving,
+              sound: null,
+              label: widget.plan == null ? 'Save plan' : 'Save changes',
             ),
           ],
         ),

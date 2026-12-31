@@ -8,8 +8,8 @@ import '../widgets/app_background.dart';
 import '../widgets/app_squish_switch.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/section_header.dart';
-import '../widgets/sound_scope.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/sound_scope.dart';
+import '../widgets/app_svg_icon.dart';
 
 /// Settings → Sound effects.
 ///
@@ -43,7 +43,7 @@ class SoundSettingsScreen extends StatelessWidget {
               AppSpacing.fabClearance,
             ),
             children: [
-              SectionHeader(title: 'Sound effects'),
+              const SectionHeader(title: 'Playback preferences'),
               const SizedBox(height: AppSpacing.sm),
               GlassCard(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
@@ -148,10 +148,10 @@ class _SoundSwitch extends StatelessWidget {
           )
         : (AppColors.palette.id == 'pastel'
             ? AppPastel.peach
-            : AppColors.palette.softTints[3 % AppColors.palette.softTints.length]);
-    final leadInk = dark
-        ? AppColors.brandInk(context)
-        : AppPastel.inkOn(leadBg);
+            : AppColors
+                .palette.softTints[3 % AppColors.palette.softTints.length]);
+    final leadInk =
+        dark ? AppColors.brandInk(context) : AppPastel.inkOn(leadBg);
     return AppSquishSwitchTile(
       domain: 'notifications',
       contentPadding: const EdgeInsets.symmetric(
@@ -159,8 +159,8 @@ class _SoundSwitch extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       leading: Container(
-        width: 38,
-        height: 38,
+        width: AppSpacing.wellSize,
+        height: AppSpacing.wellSize,
         decoration: BoxDecoration(
           color: leadBg,
           borderRadius: BorderRadius.circular(
@@ -169,8 +169,8 @@ class _SoundSwitch extends StatelessWidget {
         ),
         child: AppGlyphIcon(
           icon,
-          size: 19,
-          color: leadInk,
+          size: AppSpacing.wellGlyph,
+          color: AppColors.resolveInk(leadInk, leadBg),
         ),
       ),
       title: title,

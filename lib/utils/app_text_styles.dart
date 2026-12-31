@@ -12,6 +12,28 @@ class AppText {
 
   static const List<FontFeature> _tabular = AppTypography.tabular;
 
+  /// Keep the same line box and variable-font weight through selection.
+  static const centeredLabel = TextHeightBehavior(
+    applyHeightToFirstAscent: false,
+    applyHeightToLastDescent: false,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  static TextStyle control(Color ink, {double size = 12}) =>
+      AppTypography.resolve(
+        fontSize: size,
+        fontWeight: FontWeight.w600,
+        height: 1,
+        color: ink,
+      ).copyWith(leadingDistribution: TextLeadingDistribution.even);
+
+  static TextStyle button(Color ink) => AppTypography.resolve(
+        fontSize: 15,
+        height: 1.4,
+        fontWeight: FontWeight.w700,
+        color: ink,
+      );
+
   /// Oversized hero balance (e.g. the dashboard total).
   static TextStyle hero(BuildContext context) => AppTypography.resolve(
         fontSize: 40,

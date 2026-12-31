@@ -76,8 +76,9 @@ class TransactionTile extends StatelessWidget {
     final wellInk = isPastel
         ? CategoryStyle.inkOnSurface(transaction.category, dark: dark)
         : AppColors.inkOnWash(context, catColor);
-    final radius = BorderRadius.circular(isPastel ? AppRadius.tile : AppRadius.md);
-    final bubble = dense ? 40.0 : (isPastel ? 42.0 : 44.0);
+    final radius =
+        BorderRadius.circular(isPastel ? AppRadius.tile : AppRadius.md);
+    const bubble = AppSpacing.wellSize;
 
     final meta = <String>[
       transaction.category,
@@ -126,13 +127,13 @@ class TransactionTile extends StatelessWidget {
                   child: catSvg != null
                       ? AppSvgIcon(
                           catSvg,
-                          size: bubble * 0.46,
+                          size: AppSpacing.wellGlyph,
                           color: wellInk,
                         )
                       : AppGlyphIcon(
                           CategoryStyle.icon(transaction.category),
                           color: wellInk,
-                          size: bubble * 0.44,
+                          size: AppSpacing.wellGlyph,
                         ),
                 ),
                 const SizedBox(width: AppSpacing.md),

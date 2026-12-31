@@ -15,13 +15,8 @@ import 'pressable.dart';
 
 /// Primary dashboard hero card summarizing the active salary cycle.
 ///
-/// * In **Pastel × Liquid** mode (UI-006), matches `SpendSense-Pastel.html`:
-///   solid Forest green `#0F6B4D` hero card with white date/days/delta pills,
-///   [AppRollingNumber] headline, `#FF9AA5` rounded budget meter with white
-///   fill, plus paired Mint (`#BDEBD3`) income and Coral (`#FFC9CD`) / Aqua
-///   (`#B9EEF0`) budget cards underneath.
-/// * In existing Liquid Edition palettes, renders the exact accepted Liquid
-///   hero card unchanged.
+/// Palette identity belongs to the hero. Income and over-budget amounts
+/// keep their financial meaning in every palette, including AMOLED.
 class CycleHero extends StatelessWidget {
   /// Spending in paise for the current salary cycle.
   final int spentMinor;
@@ -132,27 +127,26 @@ class CycleHero extends StatelessWidget {
   Widget _buildPastelHero(BuildContext context) {
     final dark = AppColors.isDark(context);
     final heroInk = AppColors.onHero(context);
-    final mutedInk = AppColors.onHero(context, alpha: dark ? 0.76 : 0.84);
+    final mutedInk = AppColors.onHero(context, alpha: dark ? 0.82 : 1);
     final diffMinor = budgetMinor - spentMinor;
     final over = _hasBudget && diffMinor < 0;
     final tints = AppColors.palette.softTints;
-    final incomeBg = dark
-        ? AppColors.darkSurfaceAlt
-        : (AppColors.palette.id == 'pastel' ? AppPastel.mint : tints[1 % tints.length]);
-    final statusBg = dark
-        ? AppColors.darkSurfaceAlt
-        : (over
-            ? AppPastel.coral
-            : (AppColors.palette.id == 'pastel'
+    final tokens = AppTokens.of(context);
+    final incomeBg = tokens.incomeSurface;
+    final statusBg = over && visible
+        ? tokens.expenseSurface
+        : dark
+            ? AppColors.darkSurfaceAlt
+            : AppColors.palette.id == 'pastel'
                 ? AppPastel.aqua
-                : tints[4 % tints.length]));
+                : tints[4 % tints.length];
     final topCatBg = dark
         ? AppColors.darkSurfaceAlt
         : (AppColors.palette.id == 'pastel'
             ? AppPastel.softGrey
             : tints[0 % tints.length]);
     final progressFill = _over
-        ? AppColors.expenseColor(context)
+        ? AppColors.overrunBarFor(dark)
         : (dark
             ? AppColors.resolveInk(AppColors.brandBright, AppColors.darkSurface)
             : heroInk);
@@ -169,21 +163,10 @@ class CycleHero extends StatelessWidget {
           child: GradientHeroCard(
             padding: const EdgeInsets.all(AppSpacing.lg + 2),
             radius: AppRadius.hero,
-            sheen: !dark,
+            sheen: !dark && heroInk != Colors.white,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (dark) ...[
-                  Container(
-                    width: 28,
-                    height: 3,
-                    margin: const EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: AppColors.brandBright,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                  ),
-                ],
                 Row(
                   children: [
                     Flexible(
@@ -237,15 +220,17 @@ class CycleHero extends StatelessWidget {
                     const SizedBox(width: AppSpacing.xs),
                     Semantics(
                       button: true,
+                      container: true,
                       label: visible ? 'Hide balance' : 'Show balance',
+                      onTap: onToggleVisibility,
                       excludeSemantics: true,
                       child: Pressable(
                         onTap: onToggleVisibility,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                         child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: Icon(
+                          width: AppSpacing.touchTarget,
+                          height: AppSpacing.touchTarget,
+                          child: AppGlyphIcon(
                             visible
                                 ? Icons.visibility_outlined
                                 : Icons.visibility_off_outlined,
@@ -267,13 +252,17 @@ class CycleHero extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
-                AnimatedProgressBar(
-                  fraction: _fraction,
-                  height: 10,
-                  color: progressFill,
-                  trackColor: progressTrack,
-                  semanticLabel: 'Budget used',
-                ),
+                if (visible && !ledgerError && _hasBudget)
+                  AnimatedProgressBar(
+                    fraction: _fraction,
+                    height: AppSpacing.progressHeight,
+                    color: progressFill,
+                    trackColor: progressTrack,
+                    semanticLabel: 'Budget used',
+                    semanticValue: '$_percentUsed%',
+                  )
+                else
+                  const SizedBox(height: AppSpacing.progressHeight),
                 const SizedBox(height: AppSpacing.sm),
                 if (ledgerError)
                   Row(
@@ -338,13 +327,13 @@ class CycleHero extends StatelessWidget {
           ),
         ),
         if (!ledgerError) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.md),
           Row(
             children: [
               Expanded(
                 child: _PastelSummaryBox(
                   surface: incomeBg,
-                  accent: AppColors.incomeColor(context),
+                  accent: tokens.incomeOnSurface,
                   svgAsset: AppIcons.arrowThickUp,
                   rotationDegrees: 45,
                   label: 'Cycle income',
@@ -352,20 +341,22 @@ class CycleHero extends StatelessWidget {
                   hidden: !visible,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: _hasBudget
                     ? _PastelSummaryBox(
                         surface: statusBg,
-                        accent: over
-                            ? AppColors.expenseColor(context)
-                            : AppColors.infoColor(context),
-                        svgAsset: over
+                        accent: over && visible
+                            ? tokens.expenseOnSurface
+                            : tokens.transfer,
+                        svgAsset: over && visible
                             ? AppIcons.exclamationSolid
                             : AppIcons.shield,
-                        label: over || !visible
-                            ? (over ? 'Over budget' : 'Budget status')
-                            : 'Budget left',
+                        label: !visible
+                            ? 'Budget status'
+                            : over
+                                ? 'Over budget'
+                                : 'Budget left',
                         valueMinor: diffMinor.abs().toDouble(),
                         hidden: !visible,
                       )
@@ -516,7 +507,9 @@ class CycleHero extends StatelessWidget {
                     const SizedBox(width: AppSpacing.xs),
                     Semantics(
                       button: true,
+                      container: true,
                       label: visible ? 'Hide balance' : 'Show balance',
+                      onTap: onToggleVisibility,
                       excludeSemantics: true,
                       child: Pressable(
                         onTap: onToggleVisibility,
@@ -524,7 +517,7 @@ class CycleHero extends StatelessWidget {
                         child: SizedBox(
                           width: 44,
                           height: 44,
-                          child: Icon(
+                          child: AppGlyphIcon(
                             visible
                                 ? Icons.visibility_outlined
                                 : Icons.visibility_off_outlined,
@@ -680,12 +673,20 @@ class _WhitePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
-    final fill = dark
-        ? AppColors.darkSurfaceElevated
-        : AppColors.heroChipFill(context);
-    final ink = dark ? AppColors.textPrimary(context) : AppPastel.pillInk;
+    final fill =
+        dark ? AppColors.darkSurfaceElevated : AppColors.heroChipFill(context);
+    final ink = AppColors.resolveInk(
+      dark ? AppColors.brandBright : AppPastel.pillInk,
+      Color.alphaBlend(
+          fill,
+          dark
+              ? AppColors.darkSurfaceAlt
+              : AppColors.palette.resolvedLightHeroFill),
+    );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4.5),
+      constraints: const BoxConstraints(minHeight: AppSpacing.badgeHeight),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md, vertical: AppSpacing.xs),
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -698,7 +699,7 @@ class _WhitePill extends StatelessWidget {
             AppSvgIcon(
               icon!,
               size: 12,
-              color: dark ? AppColors.brandBright : ink,
+              color: ink,
             ),
             const SizedBox(width: 5),
           ],
@@ -744,11 +745,11 @@ class _PastelSummaryBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
-    final ink = dark ? AppColors.textPrimary(context) : AppPastel.inkOn(surface);
-    final labelInk = dark
-        ? AppColors.textSecondary(context)
-        : ink.withValues(alpha: 0.86);
-    final iconColor = dark ? accent : ink;
+    final ink =
+        dark ? AppColors.textPrimary(context) : AppPastel.inkOn(surface);
+    final labelInk =
+        dark ? AppColors.textSecondary(context) : ink.withValues(alpha: 0.86);
+    final iconColor = AppColors.resolveInk(accent, surface);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
@@ -816,9 +817,9 @@ class _PastelSummaryBox extends StatelessWidget {
                 size: RollingNumberSize.md,
                 style: AppText.amount(
                   context,
-                  size: 20,
-                  weight: FontWeight.w800,
-                  color: ink,
+                  size: 22,
+                  weight: FontWeight.w700,
+                  color: hidden ? ink : iconColor,
                 ),
               ),
             )

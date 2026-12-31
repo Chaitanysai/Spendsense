@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_sheet.dart';
+import 'icon_well.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -10,8 +11,8 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import 'app_button.dart';
 import 'pressable.dart';
-import 'sound_scope.dart';import 'app_svg_icon.dart';
-
+import 'sound_scope.dart';
+import 'app_svg_icon.dart';
 
 class SmsImportPrompt {
   static Future<void> show(BuildContext context) {
@@ -53,7 +54,7 @@ class _SmsImportPromptSheetState extends State<_SmsImportPromptSheet> {
       decoration: BoxDecoration(
         color: AppColors.overlaySurface(context),
         borderRadius:
-            const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+            const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
         border: Border.fromBorderSide(
           AppColors.overlayEdgeFor(AppColors.isDark(context)),
         ),
@@ -66,29 +67,13 @@ class _SmsImportPromptSheetState extends State<_SmsImportPromptSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border(context),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
+              const AppSheetHandle(),
               const SizedBox(height: AppSpacing.xl),
               Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      gradient: AppColors.brandGradient,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: const AppGlyphIcon(Icons.sms_rounded,
-                        color: Colors.white, size: 22),
-                  ),
+                  IconWell(
+                      icon: Icons.sms_rounded,
+                      color: AppColors.brandInk(context)),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text('Check SMS from when?',
@@ -122,7 +107,7 @@ class _SmsImportPromptSheetState extends State<_SmsImportPromptSheet> {
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                         child: AppGlyphIcon(Icons.calendar_month_rounded,
-                            color: AppColors.brand),
+                            color: AppColors.brandInk(context)),
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(

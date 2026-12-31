@@ -374,7 +374,7 @@ class _AuthScreenState extends State<AuthScreen> {
           alignment: Alignment.centerRight,
           child: TextButton(
             style: TextButton.styleFrom(
-              minimumSize: const Size(64, 48),
+              minimumSize: const Size(64, AppSpacing.touchTarget),
             ),
             onPressed: busy ? null : _openResetDialog,
             child: const Text('Forgot password?'),

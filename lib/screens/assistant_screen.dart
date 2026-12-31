@@ -9,13 +9,14 @@ import '../services/sound_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import '../widgets/icon_well.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/assistant_cards.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/sound_scope.dart';
-import 'assistant_privacy_screen.dart';import '../widgets/app_svg_icon.dart';
-
+import 'assistant_privacy_screen.dart';
+import '../widgets/app_svg_icon.dart';
 
 class AssistantScreen extends StatefulWidget {
   static const String routeName = 'spendsense-assistant';
@@ -169,16 +170,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
           titleSpacing: 0,
           title: Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  gradient: AppColors.accentHeroGradient(context),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: AppGlyphIcon(Icons.auto_awesome_rounded,
-                    color: AppColors.onAccentHero(context), size: 20),
-              ),
+              IconWell(
+                  icon: Icons.auto_awesome_rounded,
+                  color: AppColors.brandInk(context)),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -313,7 +307,9 @@ class _PrivacyStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cloudOn = controller.cloudConfigured && controller.cloudConsent;
-    final color = cloudOn ? AppColors.warning : AppColors.incomeGreen;
+    final color = cloudOn
+        ? AppColors.warningColor(context)
+        : AppColors.incomeColor(context);
     final text = !controller.cloudConfigured
         ? 'On-device only. Gemini is not configured in this build.'
         : cloudOn
@@ -340,8 +336,7 @@ class _PrivacyStrip extends StatelessWidget {
                 AppGlyphIcon(Icons.shield_outlined, size: 16, color: color),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: Text(text,
-                      style: AppText.body(context).copyWith(fontSize: 10.5)),
+                  child: Text(text, style: AppText.bodySmall(context)),
                 ),
                 const SizedBox(width: 4),
                 AppGlyphIcon(Icons.chevron_right_rounded,
@@ -364,7 +359,9 @@ class _PromptRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 38,
+      height: AppSpacing.touchTarget +
+          (MediaQuery.textScalerOf(context).scale(12) - 12)
+              .clamp(0, double.infinity),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: suggestions.length,
@@ -530,7 +527,8 @@ class _MessageBlock extends StatelessWidget {
                         Expanded(
                           child: FilledButton.icon(
                             onPressed: onEnableCloud,
-                            icon: const AppGlyphIcon(Icons.lock_open_rounded, size: 18),
+                            icon: const AppGlyphIcon(Icons.lock_open_rounded,
+                                size: 18),
                             label: const Text('Review & enable Gemini'),
                           ),
                         ),
@@ -549,7 +547,8 @@ class _MessageBlock extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
                         onPressed: onRetry,
-                        icon: const AppGlyphIcon(Icons.refresh_rounded, size: 18),
+                        icon:
+                            const AppGlyphIcon(Icons.refresh_rounded, size: 18),
                         label: const Text('Retry'),
                       ),
                     ),
@@ -655,8 +654,9 @@ class _LocalCapabilityNote extends StatelessWidget {
               AppGlyphIcon(Icons.offline_bolt_rounded,
                   size: 18, color: AppColors.brandInk(context)),
               const SizedBox(width: AppSpacing.sm),
-              Text('Works without Gemini',
-                  style: AppText.title(context).copyWith(fontSize: 13)),
+              Expanded(
+                  child: Text('Works without Gemini',
+                      style: AppText.title(context).copyWith(fontSize: 13))),
             ],
           ),
           const SizedBox(height: 6),

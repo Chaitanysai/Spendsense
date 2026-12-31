@@ -8,8 +8,8 @@ import '../utils/app_text_styles.dart';
 import '../utils/app_typography.dart';
 import '../widgets/app_background.dart';
 import '../widgets/glass_card.dart';
-import '../widgets/section_header.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/section_header.dart';
+import '../widgets/app_svg_icon.dart';
 
 /// Settings → Appearance → Font style.
 ///
@@ -167,15 +167,17 @@ class _PresetCard extends StatelessWidget {
       selected: selected,
       label: '${preset.label}${active ? ', current' : ''}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppRadius.card),
             border: Border.all(
-              color: selected ? AppColors.brand : AppColors.border(context),
-              width: selected ? 1.6 : 1,
+              color: selected
+                  ? AppColors.brandInk(context)
+                  : AppColors.border(context),
+              width: selected ? AppSpacing.focusStroke : 1,
             ),
             color: AppColors.surfaceColor(context),
           ),
@@ -198,7 +200,7 @@ class _PresetCard extends StatelessWidget {
                         ? Icons.check_circle_rounded
                         : Icons.circle_outlined,
                     color: selected
-                        ? AppColors.brand
+                        ? AppColors.brandInk(context)
                         : AppColors.textTertiary(context),
                   ),
                 ],

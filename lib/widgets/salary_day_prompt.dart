@@ -47,9 +47,9 @@ class _SalaryDaySheetState extends State<_SalaryDaySheet> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceColor(context),
+        color: AppColors.overlaySurface(context),
         borderRadius:
-            const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+            const BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
       ),
       padding: EdgeInsets.only(
         left: AppSpacing.page,
@@ -57,119 +57,118 @@ class _SalaryDaySheetState extends State<_SalaryDaySheet> {
         top: AppSpacing.md,
         bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.xxl,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag handle
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.border(context),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+      child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+              child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppSheetHandle(),
+              const SizedBox(height: AppSpacing.xl),
 
-          const SizedBox(height: AppSpacing.xl),
-
-          Text(
-            'When do you get your salary?',
-            style: AppText.h2(context),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'This sets the start of your monthly spending period. '
-            'You can change it later in Settings.',
-            textAlign: TextAlign.center,
-            style: AppText.body(context).copyWith(height: 1.4),
-          ),
-
-          const SizedBox(height: AppSpacing.xl),
-
-          // Day picker — chip grid. It is the only flexible row so all seven
-          // days can use the space available without pushing the confirm
-          // button off-screen on short devices.
-          Flexible(
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 5,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 1,
+              Text(
+                'When do you get your salary?',
+                style: AppText.h2(context),
+                textAlign: TextAlign.center,
               ),
-              itemCount: 31,
-              itemBuilder: (context, index) {
-                final day = index + 1;
-                final isSelected = day == _selected;
-                return Semantics(
-                  button: true,
-                  selected: isSelected,
-                  label: '$day',
-                  excludeSemantics: true,
-                  child: Pressable(
-                    onTap: () {
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'This sets the start of your monthly spending period. '
+                'You can change it later in Settings.',
+                textAlign: TextAlign.center,
+                style: AppText.body(context).copyWith(height: 1.4),
+              ),
+
+              const SizedBox(height: AppSpacing.xl),
+
+              // One scroll owner keeps late dates and the confirmation reachable.
+              LayoutBuilder(
+                builder: (context, constraints) => GridView.builder(
+                  shrinkWrap: true,
+                  primary: false,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: ((constraints.maxWidth + AppSpacing.sm) /
+                            (AppSpacing.touchTarget + AppSpacing.sm))
+                        .floor()
+                        .clamp(1, 5),
+                    mainAxisSpacing: AppSpacing.sm,
+                    crossAxisSpacing: AppSpacing.sm,
+                    mainAxisExtent: AppSpacing.touchTarget,
+                  ),
+                  itemCount: 31,
+                  itemBuilder: (context, index) {
+                    final day = index + 1;
+                    final isSelected = day == _selected;
+                    void selectDay() {
                       if (isSelected) return;
                       SoundScope.play(context, SoundEventType.selectionChanged);
                       setState(() => _selected = day);
-                    },
-                    sound: null,
-                    child: AnimatedContainer(
-                      duration: AppMotion.respect(context, AppMotion.fast),
-                      decoration: BoxDecoration(
-                        gradient: isSelected ? AppColors.brandGradient : null,
-                        color:
-                            isSelected ? null : AppColors.surfaceAlt(context),
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        border: Border.all(
-                          color: isSelected
-                              ? Colors.transparent
-                              : AppColors.border(context),
+                    }
+
+                    return Semantics(
+                      button: true,
+                      selected: isSelected,
+                      label: '$day',
+                      onTap: selectDay,
+                      excludeSemantics: true,
+                      child: Pressable(
+                        onTap: selectDay,
+                        sound: null,
+                        child: AnimatedContainer(
+                          duration: AppMotion.respect(context, AppMotion.fast),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.navSelectedFill(context)
+                                : AppColors.surfaceAlt(context),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            border: Border.all(
+                              color: isSelected
+                                  ? Colors.transparent
+                                  : AppColors.border(context),
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            '$day',
+                            style: AppText.label(context).copyWith(
+                              fontSize: 13,
+                              color: isSelected
+                                  ? AppColors.navSelectedInk(context)
+                                  : AppColors.textPrimary(context),
+                            ),
+                          ),
                         ),
                       ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$day',
-                        style: AppText.label(context).copyWith(
-                          fontSize: 13,
-                          color: isSelected
-                              ? Colors.white
-                              : AppColors.textPrimary(context),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
+                    );
+                  },
+                ),
+              ),
 
-          const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.sm),
 
-          Text(
-            _periodPreview(_selected),
-            textAlign: TextAlign.center,
-            style: AppText.bodySmall(context),
-          ),
+              Text(
+                _periodPreview(_selected),
+                textAlign: TextAlign.center,
+                style: AppText.bodySmall(context),
+              ),
 
-          const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.xl),
 
-          AppPrimaryButton(
-            label: 'Set salary day',
-            icon: Icons.check_rounded,
-            onPressed: () async {
-              final transactions = context.read<TransactionProvider>();
-              await context.read<PeriodProvider>().setSalaryDay(_selected);
-              // Budget alerts read the provider's cached cycle; keep it in
-              // step with the dashboard instead of waiting for a restart.
-              await transactions.reloadSalaryDay();
-              if (context.mounted) Navigator.pop(context);
-            },
-          ),
-        ],
-      ),
+              AppPrimaryButton(
+                label: 'Set salary day',
+                icon: Icons.check_rounded,
+                onPressed: () async {
+                  final transactions = context.read<TransactionProvider>();
+                  await context.read<PeriodProvider>().setSalaryDay(_selected);
+                  // Budget alerts read the provider's cached cycle; keep it in
+                  // step with the dashboard instead of waiting for a restart.
+                  await transactions.reloadSalaryDay();
+                  if (context.mounted) Navigator.pop(context);
+                },
+              ),
+            ],
+          ))),
     );
   }
 

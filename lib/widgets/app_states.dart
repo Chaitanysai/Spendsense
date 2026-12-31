@@ -29,6 +29,8 @@ class AppEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
+    final plate = AppColors.emptyStateSurfaceFor(dark);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
@@ -48,33 +50,16 @@ class AppEmptyState extends StatelessWidget {
                 borderRadius: AppColors.isPastelPalette
                     ? BorderRadius.circular(AppRadius.card)
                     : null,
-                color: AppColors.isDark(context)
-                    ? Color.alphaBlend(
-                        AppColors.brandBright.withValues(alpha: 0.16),
-                        AppColors.darkSurfaceAlt,
-                      )
-                    : (AppColors.isPastelPalette
-                        ? (AppColors.palette.id == 'pastel'
-                            ? AppPastel.lilac
-                            : AppColors.palette.softTints[2 %
-                                AppColors.palette.softTints.length])
-                        : AppColors.brand.withValues(alpha: 0.09)),
-                border: AppColors.isDark(context)
-                    ? Border.all(color: AppColors.borderDark)
-                    : (AppColors.isPastelPalette
-                        ? null
-                        : Border.all(
-                            color: AppColors.brand.withValues(alpha: 0.16),
-                          )),
+                color: plate,
+                border: dark ? Border.all(color: AppColors.borderDark) : null,
               ),
               child: AppGlyphIcon(
                 icon,
                 size: 36,
-                color: AppColors.isDark(context)
-                    ? AppColors.brandInk(context)
-                    : (AppColors.isPastelPalette
-                        ? AppColors.palette.inkLight
-                        : AppColors.brandInk(context)),
+                color: AppColors.resolveInk(
+                  dark ? AppColors.brandBright : AppColors.palette.inkLight,
+                  plate,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -131,7 +116,11 @@ class AppErrorState extends StatelessWidget {
             AppGlyphIcon(Icons.cloud_off_rounded,
                 size: 44, color: AppColors.textTertiary(context)),
             const SizedBox(height: AppSpacing.lg),
-            Text(title, style: AppText.title(context)),
+            Semantics(
+              liveRegion: true,
+              child: Text(title,
+                  textAlign: TextAlign.center, style: AppText.title(context)),
+            ),
             const SizedBox(height: AppSpacing.sm),
             Text(message,
                 textAlign: TextAlign.center, style: AppText.body(context)),
@@ -254,7 +243,10 @@ class SkeletonList extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const SkeletonBox(height: 46, width: 46, radius: 23),
+                const SkeletonBox(
+                    height: AppSpacing.wellSize,
+                    width: AppSpacing.wellSize,
+                    radius: AppRadius.well),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(

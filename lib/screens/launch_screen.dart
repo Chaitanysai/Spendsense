@@ -177,10 +177,15 @@ class _SpendSenseLaunchScreenState extends State<SpendSenseLaunchScreen>
                       final ms = widget.fixedTimeMs ??
                           _controller.value *
                               PocketBurstMark.totalDuration.inMilliseconds;
-                      return PocketBurstMark(
-                        timeMs: ms,
-                        showWordmark: true,
-                        designScale: scale,
+                      return Semantics(
+                        label: 'SpendSense',
+                        image: true,
+                        excludeSemantics: true,
+                        child: PocketBurstMark(
+                          timeMs: ms,
+                          showWordmark: true,
+                          designScale: scale,
+                        ),
                       );
                     },
                   ),

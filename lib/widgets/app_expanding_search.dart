@@ -115,7 +115,8 @@ class AppExpandingSearch extends StatefulWidget {
 class _AppExpandingSearchState extends State<AppExpandingSearch> {
   late TextEditingController _controller;
   bool _ownsController = false;
-  final FocusNode _inputFocus = FocusNode(debugLabel: 'AppExpandingSearchInput');
+  final FocusNode _inputFocus =
+      FocusNode(debugLabel: 'AppExpandingSearchInput');
   final FocusNode _triggerFocus =
       FocusNode(debugLabel: 'AppExpandingSearchTrigger');
   bool _internalExpanded = false;
@@ -255,22 +256,19 @@ class _AppExpandingSearchState extends State<AppExpandingSearch> {
     final reduced = MediaQuery.maybeDisableAnimationsOf(context) == true;
     final dark = AppColors.isDark(context);
     final isPastel = AppColors.isPastelPalette;
-    final activeBorder = isPastel
-        ? AppPastel.focusRing(context)
-        : AppColors.brandInk(context);
+    final activeBorder =
+        isPastel ? AppPastel.focusRing(context) : AppColors.brandInk(context);
     final fill = isPastel
         ? (dark ? AppPastel.darkSurface : AppPastel.lightSurface)
         : AppColors.surfaceColor(context);
-    final edgeColor = _isExpanded
-        ? activeBorder
-        : AppColors.border(context);
+    final edgeColor = _isExpanded ? activeBorder : AppColors.border(context);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxAvail = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : widget.maxWidth;
-        final foldedWidth = 48.0.clamp(0.0, maxAvail);
+        final foldedWidth = AppSpacing.touchTarget.clamp(0.0, maxAvail);
         final openWidth = widget.maxWidth.clamp(foldedWidth, maxAvail);
         final targetWidth = _isExpanded ? openWidth : foldedWidth;
         final align = widget.side == ExpandingSearchSide.end
@@ -292,14 +290,18 @@ class _AppExpandingSearchState extends State<AppExpandingSearch> {
                 return KeyEventResult.ignored;
               },
               child: AnimatedContainer(
-                duration: reduced
-                    ? Duration.zero
-                    : const Duration(milliseconds: 240),
+                duration: reduced ? Duration.zero : AppMotion.search,
                 curve: AppMotion.emphasized,
                 width: targetWidth,
-                height: widget.height < 48 ? 48 : widget.height,
+                height: widget.height < AppSpacing.touchTarget
+                    ? AppSpacing.touchTarget
+                    : widget.height,
                 decoration: BoxDecoration(
                   color: fill,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                // Paint the stroke over the plate so the full 48 dp remains tappable.
+                foregroundDecoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                   border: Border.all(
                     color: edgeColor,
@@ -313,7 +315,8 @@ class _AppExpandingSearchState extends State<AppExpandingSearch> {
                           if (inner.maxWidth < 110) {
                             return _buildCollapsed(context);
                           }
-                          return _buildExpanded(context, inner.maxWidth, reduced);
+                          return _buildExpanded(
+                              context, inner.maxWidth, reduced);
                         },
                       )
                     : _buildCollapsed(context),
@@ -330,6 +333,7 @@ class _AppExpandingSearchState extends State<AppExpandingSearch> {
       button: true,
       enabled: !widget.disabled,
       label: widget.semanticLabel,
+      onTap: widget.disabled ? null : _open,
       excludeSemantics: true,
       child: Material(
         color: Colors.transparent,
@@ -437,6 +441,7 @@ class _AppExpandingSearchState extends State<AppExpandingSearch> {
           container: true,
           button: true,
           label: 'Close search',
+          onTap: widget.disabled ? null : _closeAndClear,
           excludeSemantics: true,
           child: Material(
             color: Colors.transparent,
@@ -444,8 +449,8 @@ class _AppExpandingSearchState extends State<AppExpandingSearch> {
               borderRadius: BorderRadius.circular(AppRadius.pill),
               onTap: widget.disabled ? null : _closeAndClear,
               child: const SizedBox(
-                width: 48,
-                height: 48,
+                width: AppSpacing.touchTarget,
+                height: AppSpacing.touchTarget,
                 child: Center(
                   child: AppSvgIcon(AppIcons.close, size: 15),
                 ),
