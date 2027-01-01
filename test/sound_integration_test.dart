@@ -57,6 +57,7 @@ class FakeTransactionProvider extends TransactionProvider {
     required TransactionType type,
     required bool isExcluded,
     String? bank,
+    TransactionModel? editorBaseline,
   }) async {
     await _commit();
     updated.add(id);

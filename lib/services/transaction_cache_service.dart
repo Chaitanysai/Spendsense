@@ -717,6 +717,8 @@ class TransactionCacheService {
       a.needsReview == b.needsReview &&
       a.billKindHint == b.billKindHint &&
       a.billReminderHint == b.billReminderHint &&
+      // Only SMS rows persist edit metadata; compare what serialization keeps.
+      setEquals(a.fromSms ? a.smsEdits : null, b.fromSms ? b.smsEdits : null) &&
       a.updatedAtMs == b.updatedAtMs;
 
   bool contains(String smsId) =>
@@ -1228,6 +1230,10 @@ class TransactionCacheService {
                   'currency': 'INR',
                   'amountMinor': tx.amountMinor,
                   'id': tx.id,
+                  // Bank values stay private. Retain the override marker for
+                  // an explicit clear, but never export a bank name here.
+                  if (tx.fromSms && tx.smsEdits != null)
+                    'smsEdits': tx.encodedSmsEdits,
                   'source': const {
                     'Manual',
                     'Email-Gmail',
@@ -1529,6 +1535,11 @@ class TransactionCacheService {
     // Legacy redacted backups cannot prove that a row is recoverable from SMS.
     if ((json['source'] as String?)?.trim().isEmpty ?? true) {
       json['source'] = 'Imported';
+    }
+    try {
+      TransactionModel.decodeSmsEdits(json['smsEdits']);
+    } on FormatException {
+      throw bad('invalid_field', 'Invalid SMS edit metadata.');
     }
     return TransactionModel.fromJson(json);
   }

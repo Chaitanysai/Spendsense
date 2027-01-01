@@ -37,6 +37,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
   late final TextEditingController _amountController;
   late final TextEditingController _bankController;
   late String _category;
+  late final String _initialCategory;
   late TransactionType _type;
   late bool _isExcluded;
   bool _saving = false;
@@ -64,6 +65,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
     _category = _type == TransactionType.income
         ? 'Income'
         : _normalizedCategory(widget.transaction.category);
+    _initialCategory = _category;
     _isExcluded = widget.transaction.isExcluded;
     _amountController.addListener(() {
       // The save rule and the formatted preview both track this text, and
@@ -344,7 +346,11 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
         widget.transaction.id,
         amount: amountMinor,
         merchant: merchant,
-        category: _category,
+        editorBaseline: widget.transaction,
+        category:
+            _category == _initialCategory && _type == widget.transaction.type
+                ? widget.transaction.category
+                : _category,
         type: _type,
         isExcluded: _isExcluded,
         // Empty string clears the bank; the model then renders 'Others'.

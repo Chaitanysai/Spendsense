@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 
 enum TransactionType { expense, income }
 
+/// Only actions in the editor or category/exclusion controls add these.
+enum SmsEdit { amount, merchant, category, type, exclusion, bank }
+
 class TransactionModel {
   /// Display fallback used whenever the bank could not be identified.
   static const String unknownBankLabel = 'Others';
@@ -33,6 +36,81 @@ class TransactionModel {
   final String source; // e.g., "SMS-Parser", "SMS-AI", "Manual"
   final double confidence; // 0.0 to 1.0
   final bool needsReview;
+
+  /// Per-field local overrides recorded only from explicit user actions.
+  ///
+  /// Missing in older rows written before this metadata existed: their
+  /// authorship is unknown, so a rebuild preserves the whole row instead of
+  /// guessing which fields were edited. An empty set positively identifies a
+  /// newly parsed row with no local overrides, so parser updates remain safe.
+  final Set<SmsEdit>? smsEdits;
+  bool get fromSms => source == 'SMS-Parser' || source == 'SMS-AI';
+
+  static Set<SmsEdit>? decodeSmsEdits(Object? raw) {
+    if (raw == null) return null;
+    if (raw is! List || raw.length > SmsEdit.values.length) {
+      throw const FormatException('Invalid edit history');
+    }
+    final fields = <SmsEdit>{};
+    for (final name in raw) {
+      final field = SmsEdit.values.where((f) => f.name == name).firstOrNull;
+      if (field == null || !fields.add(field)) {
+        throw const FormatException('Invalid edit history');
+      }
+    }
+    return Set.unmodifiable(fields);
+  }
+
+  List<String>? get encodedSmsEdits =>
+      smsEdits?.map((field) => field.name).toList();
+
+  /// Merge into this saved row's identity. Historical rows are deliberately
+  /// kept intact: neither timestamps nor a new parse establish authorship.
+  TransactionModel rebuiltFrom(TransactionModel parsed) {
+    final edits = smsEdits;
+    if (!fromSms || edits == null) return this;
+    return parsed.copyWith(
+      amountMinor: edits.contains(SmsEdit.amount) ? amountMinor : null,
+      merchant: edits.contains(SmsEdit.merchant) ? merchant : null,
+      type: edits.contains(SmsEdit.type) ? type : null,
+      category: edits.contains(SmsEdit.category) ? category : null,
+      bank: edits.contains(SmsEdit.bank) ? (bank ?? '') : null,
+      isExcluded: edits.contains(SmsEdit.exclusion) ? isExcluded : null,
+      needsReview: edits.isEmpty ? parsed.needsReview : needsReview,
+      syncId: syncId,
+      updatedAtMs: updatedAtMs,
+      smsEdits: edits,
+    );
+  }
+
+  /// Called only for explicit user actions, never parser/migration writes.
+  TransactionModel userEdit(
+      {int? amountMinor,
+      String? merchant,
+      String? category,
+      TransactionType? type,
+      bool? isExcluded,
+      String? bank}) {
+    final prior = smsEdits;
+    return copyWith(
+        amountMinor: amountMinor,
+        merchant: merchant,
+        category: category,
+        type: type,
+        isExcluded: isExcluded,
+        bank: bank,
+        smsEdits: !fromSms || prior == null
+            ? prior
+            : {
+                ...prior,
+                if (amountMinor != null) SmsEdit.amount,
+                if (merchant != null) SmsEdit.merchant,
+                if (category != null) SmsEdit.category,
+                if (type != null) SmsEdit.type,
+                if (isExcluded != null) SmsEdit.exclusion,
+                if (bank != null) SmsEdit.bank,
+              });
+  }
 
   /// Non-sensitive bill metadata derived while the SMS text was available.
   ///
@@ -84,13 +162,15 @@ class TransactionModel {
     this.source = 'SMS-Parser',
     this.confidence = 1.0,
     this.needsReview = false,
+    Set<SmsEdit>? smsEdits = const {},
     this.billKindHint,
     this.billReminderHint = false,
     String? syncId,
     this.updatedAtMs = 0,
   })  : assert((amount == null) != (amountMinor == null)),
         amountMinor = amountMinor ?? amount! * 100,
-        syncId = syncId ?? '';
+        syncId = syncId ?? '',
+        smsEdits = smsEdits == null ? null : Set.unmodifiable(smsEdits);
 
   /// Bank name for display. Falls back to [unknownBankLabel] when no bank was
   /// identified, so every caller renders the same value for the same state.
@@ -126,6 +206,7 @@ class TransactionModel {
         'account': account,
         'reference': reference,
         'source': source,
+        if (fromSms && smsEdits != null) 'smsEdits': encodedSmsEdits,
         'confidence': confidence,
         'needsReview': needsReview,
         if (billKindHint != null) 'billKindHint': billKindHint,
@@ -168,6 +249,7 @@ class TransactionModel {
       account: json['account'] as String?,
       reference: json['reference'] as String?,
       source: json['source'] as String? ?? 'SMS-Parser',
+      smsEdits: decodeSmsEdits(json['smsEdits']),
       confidence: (json['confidence'] as num?)?.toDouble() ?? 1.0,
       needsReview: json['needsReview'] as bool? ?? false,
       billKindHint: json['billKindHint'] is String
@@ -203,6 +285,7 @@ class TransactionModel {
     String? source,
     double? confidence,
     bool? needsReview,
+    Set<SmsEdit>? smsEdits,
     String? billKindHint,
     bool? billReminderHint,
     String? syncId,
@@ -226,6 +309,7 @@ class TransactionModel {
       source: source ?? this.source,
       confidence: confidence ?? this.confidence,
       needsReview: needsReview ?? this.needsReview,
+      smsEdits: smsEdits ?? this.smsEdits,
       billKindHint: billKindHint ?? this.billKindHint,
       billReminderHint: billReminderHint ?? this.billReminderHint,
       syncId: syncId ?? this.syncId,
