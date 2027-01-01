@@ -13,55 +13,71 @@ class PillSegment<T> {
   final String label;
   final IconData? icon;
 
+  /// Explicit semantic pair for direction controls. Ordinary filters use
+  /// the active palette's selected treatment.
+  final Color? activeSurface;
+  final Color? activeInk;
+
   const PillSegment({
     required this.value,
     required this.label,
     this.icon,
+    this.activeSurface,
+    this.activeInk,
   });
 }
 
-/// Clean enterprise pill filter bar matching the banking reference direction:
-/// a high-contrast active pill alongside quiet secondary pills.
-class SegmentedPillBar<T> extends StatelessWidget {
-  final List<PillSegment<T>> segments;
-  final T selected;
-  final ValueChanged<T> onSelect;
-  final bool scrollable;
-
-  const SegmentedPillBar({
-    super.key,
-    required this.segments,
-    required this.selected,
-    required this.onSelect,
-    this.scrollable = true,
-  });
-
+/// Single filter, also used for independently selectable sort and range controls.
+class AppFilterPill extends StatelessWidget {
+  const AppFilterPill(
+      {super.key,
+      required this.label,
+      required this.isSelected,
+      required this.onTap,
+      this.icon,
+      this.trailing,
+      this.activeSurface,
+      this.activeInk,
+      this.sound = SoundEventType.selectionChanged});
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final IconData? icon, trailing;
+  final Color? activeSurface, activeInk;
+  final SoundEventType? sound;
   @override
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
-    final activeBg = dark
-        ? AppColors.resolveInk(AppColors.brandBright, AppColors.darkBackground)
-        : AppColors.filledBrand;
-    final activeFg = dark
-        ? AppPalette.amoledBackground
-        : AppColors.resolveInk(Colors.white, activeBg);
+    final activeBg = activeSurface ??
+        (dark
+            ? AppColors.resolveInk(
+                AppColors.brandBright, AppColors.darkBackground)
+            : AppColors.filledBrand);
+    final activeFg = activeInk ??
+        (dark
+            ? AppPalette.amoledBackground
+            : AppColors.resolveInk(Colors.white, activeBg));
 
-    Widget buildChip(PillSegment<T> seg) {
-      final isSelected = seg.value == selected;
-      return Semantics(
-        button: true,
-        selected: isSelected,
-        label: seg.label,
-        excludeSemantics: true,
-        child: Pressable(
-          onTap: () => onSelect(seg.value),
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          sound: SoundEventType.selectionChanged,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        sound: sound,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              vertical: (AppSpacing.touchTarget - AppSpacing.filterHeight) / 2),
           child: AnimatedContainer(
             duration: AppMotion.respect(context, AppMotion.fast),
             curve: AppMotion.easeOut,
             alignment: Alignment.center,
-            constraints: const BoxConstraints(minHeight: 38, minWidth: 60),
+            constraints: const BoxConstraints(
+                minHeight: AppSpacing.filterHeight,
+                minWidth: AppSpacing.filterWidth),
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
               vertical: 8,
@@ -79,10 +95,10 @@ class SegmentedPillBar<T> extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                if (seg.icon != null) ...[
+                if (icon != null) ...[
                   AppGlyphIcon(
-                    seg.icon!,
-                    size: 15,
+                    icon!,
+                    size: AppSpacing.inlineGlyph,
                     color: isSelected
                         ? activeFg
                         : AppColors.textSecondary(context),
@@ -90,33 +106,61 @@ class SegmentedPillBar<T> extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Text(
-                  seg.label,
+                  label,
                   maxLines: 1,
                   softWrap: false,
                   textAlign: TextAlign.center,
-                  textHeightBehavior: const TextHeightBehavior(
-                    applyHeightToFirstAscent: false,
-                    applyHeightToLastDescent: false,
-                    leadingDistribution: TextLeadingDistribution.even,
-                  ),
-                  style: AppText.weight(AppText.label(context), FontWeight.w600)
-                      .copyWith(
-                    fontSize: 12.5,
-                    height: 1.0,
-                    leadingDistribution: TextLeadingDistribution.even,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                    color: isSelected
-                        ? activeFg
-                        : AppColors.textSecondary(context),
+                  textHeightBehavior: AppText.centeredLabel,
+                  style: AppText.control(
+                    isSelected ? activeFg : AppColors.textSecondary(context),
+                    size: 12.5,
                   ),
                 ),
+                if (trailing != null) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  AppGlyphIcon(trailing!,
+                      size: AppSpacing.inlineGlyph,
+                      color: isSelected
+                          ? activeFg
+                          : AppColors.textSecondary(context)),
+                ],
               ],
             ),
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
+}
 
+/// Clean enterprise pill filter bar matching the banking reference direction:
+/// a high-contrast active pill alongside quiet secondary pills.
+class SegmentedPillBar<T> extends StatelessWidget {
+  final List<PillSegment<T>> segments;
+  final T selected;
+  final ValueChanged<T> onSelect;
+  final bool scrollable;
+  final SoundEventType? sound;
+
+  const SegmentedPillBar({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onSelect,
+    this.scrollable = true,
+    this.sound = SoundEventType.selectionChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget buildChip(PillSegment<T> seg) => AppFilterPill(
+        label: seg.label,
+        icon: seg.icon,
+        isSelected: seg.value == selected,
+        onTap: () => onSelect(seg.value),
+        activeSurface: seg.activeSurface,
+        activeInk: seg.activeInk,
+        sound: sound);
     if (!scrollable) {
       return Wrap(
         spacing: AppSpacing.sm,
@@ -151,17 +195,21 @@ class SegmentedTrackControl<T> extends StatelessWidget {
   final double minSegmentHeight;
   final double horizontalPadding;
   final bool expand;
+  final bool enabled;
   final String? semanticsSuffix;
+  final SoundEventType? sound;
 
   const SegmentedTrackControl({
     super.key,
     required this.segments,
     required this.selected,
     required this.onSelect,
-    this.minSegmentHeight = 36,
+    this.minSegmentHeight = AppSpacing.segmentFace,
     this.horizontalPadding = 12,
     this.expand = false,
+    this.enabled = true,
     this.semanticsSuffix,
+    this.sound,
   });
 
   @override
@@ -171,126 +219,120 @@ class SegmentedTrackControl<T> extends StatelessWidget {
     final selectedIndex = segments
         .indexWhere((s) => s.value == selected)
         .clamp(0, segments.length - 1);
+    final active = segments[selectedIndex];
     final trackBg =
         dark ? AppColors.darkSurfaceElevated : AppColors.surfaceMuted;
-    final pillBg = dark
-        ? AppColors.navSelectedFillFor(true)
-        : AppColors.surfaceColor(context);
-    final pillBorder = dark
-        ? AppColors.brandBright.withValues(alpha: 0.34)
-        : AppColors.border(context);
-    final selectedFg = dark
-        ? AppColors.navSelectedInkFor(true)
-        : AppColors.textPrimary(context);
-    final idleFg = AppColors.textSecondary(context);
-    final duration =
-        AppMotion.respect(context, const Duration(milliseconds: 220));
-    final alignX = segments.length <= 1
+    final fill = active.activeSurface ??
+        (dark
+            ? AppColors.navSelectedFillFor(true)
+            : AppColors.surfaceColor(context));
+    final ink = active.activeInk ??
+        (dark
+            ? AppColors.navSelectedInkFor(true)
+            : AppColors.textPrimary(context));
+    final idle = AppColors.textSecondary(context);
+    final duration = AppMotion.respect(context, AppMotion.fast);
+    final position = segments.length == 1
         ? 0.0
-        : -1.0 + (2.0 * selectedIndex / (segments.length - 1));
-
-    final track = Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: trackBg,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: AppColors.border(context), width: 1),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned.fill(
-            child: ExcludeSemantics(
-              child: AnimatedAlign(
-                duration: duration,
-                curve: AppMotion.easeOut,
-                alignment: Alignment(alignX, 0),
-                child: FractionallySizedBox(
-                  widthFactor: 1 / segments.length,
-                  heightFactor: 1.0,
-                  child: DecoratedBox(
-                    key: const Key('segmented-active-pill'),
-                    decoration: BoxDecoration(
-                      color: pillBg,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      border: Border.all(color: pillBorder, width: 1),
-                      boxShadow: dark
-                          ? null
-                          : [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.06),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
-                    ),
-                  ),
+        : -1.0 + 2.0 * selectedIndex / (segments.length - 1);
+    final radius = BorderRadius.circular(AppRadius.pill);
+    // Hit targets span the full row. Paint the 44dp track and its 36dp
+    // face inside it, preserving the same centre when text grows.
+    const inset = AppSpacing.segmentInset;
+    const gutter = AppSpacing.trackGutter;
+    final height = (minSegmentHeight + 2 * (inset + gutter))
+        .clamp(AppSpacing.touchTarget, double.infinity)
+        .toDouble();
+    final track = Stack(
+      alignment: Alignment.center,
+      children: [
+        Positioned.fill(
+          top: gutter,
+          bottom: gutter,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: trackBg,
+              borderRadius: radius,
+              border: Border.all(color: AppColors.border(context)),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          left: inset,
+          right: inset,
+          top: inset + gutter,
+          bottom: inset + gutter,
+          child: AnimatedAlign(
+            duration: duration,
+            curve: AppMotion.easeOut,
+            alignment: AlignmentDirectional(position, 0),
+            child: FractionallySizedBox(
+              widthFactor: 1 / segments.length,
+              heightFactor: 1,
+              child: DecoratedBox(
+                key: const Key('segmented-active-pill'),
+                decoration: BoxDecoration(
+                  color: fill,
+                  borderRadius: radius,
+                  border: Border.all(
+                      color: dark
+                          ? ink.withValues(alpha: 0.34)
+                          : AppColors.border(context)),
                 ),
               ),
             ),
           ),
-          Row(
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: inset),
+          child: Row(
             mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               for (final seg in segments)
                 Expanded(
                   child: Semantics(
                     button: true,
+                    enabled: enabled,
                     selected: seg.value == selected,
                     label: semanticsSuffix == null
                         ? seg.label
                         : '${seg.label} $semanticsSuffix',
+                    onTap: enabled ? () => onSelect(seg.value) : null,
                     excludeSemantics: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onSelect(seg.value),
+                    child: Pressable(
+                      borderRadius: radius,
+                      sound: sound,
+                      onTap: enabled ? () => onSelect(seg.value) : null,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          minHeight: minSegmentHeight,
+                          minHeight: height,
+                          minWidth: AppSpacing.touchTarget,
                         ),
                         child: Padding(
                           padding: EdgeInsets.symmetric(
                             horizontal: horizontalPadding,
-                            vertical: 6,
+                            vertical: AppSpacing.sm,
                           ),
-                          child: Center(
-                            child: AnimatedDefaultTextStyle(
-                              duration: duration,
-                              curve: AppMotion.easeOut,
-                              textHeightBehavior: const TextHeightBehavior(
-                                applyHeightToFirstAscent: false,
-                                applyHeightToLastDescent: false,
-                                leadingDistribution:
-                                    TextLeadingDistribution.even,
-                              ),
-                              style: AppText.weight(
-                                AppText.label(context),
-                                seg.value == selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w600,
-                              ).copyWith(
-                                fontSize: 12,
-                                height: 1.0,
-                                leadingDistribution:
-                                    TextLeadingDistribution.even,
-                                color:
-                                    seg.value == selected ? selectedFg : idleFg,
-                              ),
-                              child: Text(
-                                seg.label,
-                                maxLines: 1,
-                                softWrap: false,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                textHeightBehavior: const TextHeightBehavior(
-                                  applyHeightToFirstAscent: false,
-                                  applyHeightToLastDescent: false,
-                                  leadingDistribution:
-                                      TextLeadingDistribution.even,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (seg.icon != null) ...[
+                                AppGlyphIcon(seg.icon!,
+                                    size: AppSpacing.inlineGlyph,
+                                    color: seg.value == selected ? ink : idle),
+                                const SizedBox(width: AppSpacing.xs),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  seg.label,
+                                  textAlign: TextAlign.center,
+                                  textHeightBehavior: AppText.centeredLabel,
+                                  style: AppText.control(
+                                      seg.value == selected ? ink : idle,
+                                      size: seg.icon == null ? 12 : 13),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
                       ),
@@ -299,10 +341,9 @@ class SegmentedTrackControl<T> extends StatelessWidget {
                 ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
-
     return expand ? track : IntrinsicWidth(child: track);
   }
 }

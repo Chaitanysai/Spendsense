@@ -4,6 +4,8 @@ import '../services/secure_storage_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import '../widgets/glass_card.dart';
+import '../widgets/app_badge.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_squish_switch.dart';
 import '../widgets/app_svg_icon.dart';
@@ -203,7 +205,7 @@ class _AISettingsScreenState extends State<AISettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AppGlyphIcon(Icons.shield_outlined,
-                            color: AppColors.brand, size: 20),
+                            color: AppColors.brandInk(context), size: 20),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Text(
@@ -248,7 +250,7 @@ class _AISettingsScreenState extends State<AISettingsScreen> {
                     style:
                         AppText.weight(AppText.label(context), FontWeight.w700)
                             .copyWith(
-                      color: AppColors.brand,
+                      color: AppColors.brandInk(context),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -340,20 +342,18 @@ class _AISettingsScreenState extends State<AISettingsScreen> {
     required VoidCallback onSave,
     required VoidCallback onClear,
   }) {
-    return Container(
+    return GlassCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: AppColors.panelDecoration(
-        context,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(providerName,
                   style: AppText.title(context).copyWith(fontSize: 15)),
-              const SizedBox(width: AppSpacing.sm),
               _statusBadge(context, isConfigured),
             ],
           ),
@@ -396,22 +396,10 @@ class _AISettingsScreenState extends State<AISettingsScreen> {
   }
 
   Widget _statusBadge(BuildContext context, bool isConfigured) {
-    final color =
-        isConfigured ? AppColors.incomeGreen : AppColors.textTertiary(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Text(
-        isConfigured ? 'Configured' : 'Not configured',
-        style: AppText.weight(AppText.label(context), FontWeight.w700).copyWith(
-          fontSize: 10,
-          color: color,
-        ),
-      ),
-    );
+    final color = isConfigured
+        ? AppColors.incomeColor(context)
+        : AppColors.textTertiary(context);
+    return AppBadge(
+        label: isConfigured ? 'Configured' : 'Not configured', tone: color);
   }
 }

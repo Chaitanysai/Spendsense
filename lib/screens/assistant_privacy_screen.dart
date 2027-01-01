@@ -7,10 +7,11 @@ import '../services/assistant/assistant_settings.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import '../widgets/icon_well.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_squish_switch.dart';
-import '../widgets/glass_card.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/glass_card.dart';
+import '../widgets/app_svg_icon.dart';
 
 class AssistantPrivacyScreen extends StatefulWidget {
   final AssistantController? controller;
@@ -158,7 +159,7 @@ class _AssistantPrivacyScreenState extends State<AssistantPrivacyScreen> {
                                   ? Icons.cloud_done_rounded
                                   : Icons.cloud_off_rounded,
                               color: _configured
-                                  ? AppColors.incomeGreen
+                                  ? AppColors.incomeColor(context)
                                   : AppColors.textTertiary(context),
                             ),
                             const SizedBox(width: AppSpacing.sm),
@@ -220,7 +221,7 @@ class _AssistantPrivacyScreenState extends State<AssistantPrivacyScreen> {
                   const SizedBox(height: AppSpacing.sm),
                   _BulletCard(
                     icon: Icons.upload_rounded,
-                    color: AppColors.warning,
+                    color: AppColors.warningColor(context),
                     items: AssistantPrivacy.sent,
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -228,7 +229,7 @@ class _AssistantPrivacyScreenState extends State<AssistantPrivacyScreen> {
                   const SizedBox(height: AppSpacing.sm),
                   _BulletCard(
                     icon: Icons.shield_outlined,
-                    color: AppColors.incomeGreen,
+                    color: AppColors.incomeColor(context),
                     items: AssistantPrivacy.neverSent,
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -254,8 +255,8 @@ class _AssistantPrivacyScreenState extends State<AssistantPrivacyScreen> {
                         const SizedBox(height: AppSpacing.md),
                         OutlinedButton.icon(
                           onPressed: _clearingAudit ? null : _clearAudit,
-                          icon:
-                              const AppGlyphIcon(Icons.delete_sweep_outlined, size: 18),
+                          icon: const AppGlyphIcon(Icons.delete_sweep_outlined,
+                              size: 18),
                           label: Text(_clearingAudit
                               ? 'Clearing…'
                               : 'Clear encrypted assistant audit trail'),
@@ -293,7 +294,7 @@ class _BulletCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppGlyphIcon(icon, color: color, size: 20),
+          IconWell(icon: icon, color: color),
           const SizedBox(height: AppSpacing.sm),
           for (final item in items)
             Padding(
@@ -314,9 +315,7 @@ class _BulletCard extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: Text(item,
-                        style: AppText.body(context)
-                            .copyWith(fontSize: 11.5, height: 1.35)),
+                    child: Text(item, style: AppText.bodySmall(context)),
                   ),
                 ],
               ),

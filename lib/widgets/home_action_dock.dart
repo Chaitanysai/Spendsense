@@ -293,6 +293,7 @@ class _DockSlot extends StatelessWidget {
     return Semantics(
       button: true,
       label: action.label,
+      onTap: action.onTap,
       excludeSemantics: true,
       child: Pressable(
         onTap: action.onTap,
@@ -388,23 +389,25 @@ class _PastelQuickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
-    final ink = dark ? AppColors.textPrimary(context) : AppPastel.inkOn(surface);
+    final ink =
+        dark ? AppColors.textPrimary(context) : AppPastel.inkOn(surface);
     final iconWellBg = dark
-        ? Color.alphaBlend(surface.withValues(alpha: 0.18), AppColors.darkSurfaceElevated)
+        ? Color.alphaBlend(
+            surface.withValues(alpha: 0.18), AppColors.darkSurfaceElevated)
         : Colors.transparent;
-    final iconInk = dark
-        ? AppColors.resolveInk(surface, iconWellBg)
-        : ink;
+    final iconInk = dark ? AppColors.resolveInk(surface, iconWellBg) : ink;
     return Semantics(
       button: true,
       label: action.label,
+      onTap: action.onTap,
       excludeSemantics: true,
       child: Pressable(
         onTap: action.onTap,
         borderRadius: BorderRadius.circular(AppRadius.tile),
         sound: SoundEventType.buttonTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 74),
+          constraints:
+              const BoxConstraints(minHeight: AppSpacing.tileMinHeight),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
           decoration: BoxDecoration(
             color: dark ? AppColors.darkSurfaceAlt : surface,
@@ -416,8 +419,8 @@ class _PastelQuickTile extends StatelessWidget {
             children: [
               dark
                   ? Container(
-                      width: 34,
-                      height: 34,
+                      width: AppSpacing.xxxl,
+                      height: AppSpacing.xxxl,
                       decoration: BoxDecoration(
                         color: iconWellBg,
                         borderRadius: BorderRadius.circular(11),
@@ -436,12 +439,13 @@ class _PastelQuickTile extends StatelessWidget {
                   : (action.svgAsset != null
                       ? AppSvgIcon(
                           action.svgAsset!,
-                          size: 22,
+                          size: AppSpacing.actionGlyph,
                           color: iconInk,
                           rotationDegrees: action.rotationDegrees,
                         )
-                      : Icon(action.icon, size: 22, color: iconInk)),
-              const SizedBox(height: 6),
+                      : Icon(action.icon,
+                          size: AppSpacing.actionGlyph, color: iconInk)),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 action.label,
                 maxLines: 2,

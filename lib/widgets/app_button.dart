@@ -5,8 +5,8 @@ import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import 'pressable.dart';
-import 'sound_scope.dart';import 'app_svg_icon.dart';
-
+import 'app_svg_icon.dart';
+import 'sound_scope.dart';
 
 /// Primary action button — solid high-contrast fill, press feedback and
 /// an inline loading state. Uses a real [Material] + [InkWell] for accessibility.
@@ -36,7 +36,10 @@ class AppPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
-    final borderRadius = BorderRadius.circular(AppRadius.pill);
+    final ink = gradient == null
+        ? AppColors.resolveInk(Colors.white, AppColors.filledBrand)
+        : AppColors.inkOnGradient(gradient!);
+    final borderRadius = BorderRadius.circular(AppRadius.button);
 
     // The InkWell below is the only tap handler, so a press can never run the
     // callback twice. PressFeedback only observes the pointer for the scale.
@@ -47,12 +50,12 @@ class AppPrimaryButton extends StatelessWidget {
     }
 
     return Opacity(
-      opacity: enabled ? 1 : 0.55,
+      opacity: enabled || loading ? 1 : 0.55,
       child: PressFeedback(
         enabled: enabled,
         child: Container(
           width: expand ? double.infinity : null,
-          height: 52,
+          constraints: const BoxConstraints(minHeight: AppSpacing.buttonHeight),
           decoration: BoxDecoration(
             color: gradient == null ? AppColors.filledBrand : null,
             gradient: gradient,
@@ -66,30 +69,28 @@ class AppPrimaryButton extends StatelessWidget {
               onTap: enabled ? handle : null,
               child: Center(
                 child: loading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: ink,
+                          semanticsLabel: label,
                         ),
                       )
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (icon != null) ...[
-                            AppGlyphIcon(icon!, color: Colors.white, size: 20),
+                            AppGlyphIcon(icon!,
+                                color: ink, size: AppSpacing.wellGlyph),
                             const SizedBox(width: AppSpacing.sm),
                           ],
                           Flexible(
                             child: Text(
                               label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.onGradient(
-                                size: 16,
-                                weight: FontWeight.w700,
-                              ),
+                              textAlign: TextAlign.center,
+                              style: AppText.button(ink),
                             ),
                           ),
                         ],
@@ -122,7 +123,7 @@ class AppGhostButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(AppRadius.pill);
+    final borderRadius = BorderRadius.circular(AppRadius.button);
 
     // Single cue owner, exactly as on the primary button.
     void handle() {
@@ -136,7 +137,7 @@ class AppGhostButton extends StatelessWidget {
     return PressFeedback(
       enabled: enabled,
       child: Container(
-        height: 48,
+        constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
         decoration: BoxDecoration(
           color: AppColors.surfaceColor(context),
           borderRadius: borderRadius,
@@ -154,15 +155,15 @@ class AppGhostButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[
-                    AppGlyphIcon(icon!, color: AppColors.brandInk(context), size: 18),
+                    AppGlyphIcon(icon!,
+                        color: AppColors.brandInk(context), size: 18),
                     const SizedBox(width: AppSpacing.sm),
                   ],
-                  Text(
-                    label,
-                    style:
-                        AppText.weight(AppText.label(context), FontWeight.w700)
-                            .copyWith(
-                      color: AppColors.brandInk(context),
+                  Flexible(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: AppText.button(AppColors.brandInk(context)),
                     ),
                   ),
                 ],

@@ -19,8 +19,8 @@ import '../widgets/category_chip_picker.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/icon_well.dart';
 import '../widgets/sound_scope.dart';
-import '../widgets/transaction_type_toggle.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/transaction_type_toggle.dart';
+import '../widgets/app_svg_icon.dart';
 
 class TransactionDetailsScreen extends StatefulWidget {
   final TransactionModel transaction;
@@ -152,7 +152,8 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                         textCapitalization: TextCapitalization.words,
                         decoration: const InputDecoration(
                           labelText: 'Bank',
-                          prefixIcon: AppGlyphIcon(Icons.account_balance_rounded),
+                          prefixIcon:
+                              AppGlyphIcon(Icons.account_balance_rounded),
                           helperText: 'Leave blank if unknown',
                         ),
                       ),
@@ -168,14 +169,9 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                         style: AppText.title(context),
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      Container(
-                        width: double.infinity,
+                      GlassCard(
+                        elevated: false,
                         padding: const EdgeInsets.all(AppSpacing.lg),
-                        decoration: AppColors.panelDecoration(
-                          context,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          shadow: false,
-                        ),
                         child: Text(
                           widget.transaction.originalSms.isEmpty
                               // Two honest reasons a body can be absent now:

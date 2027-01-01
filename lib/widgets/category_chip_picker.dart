@@ -54,6 +54,7 @@ class CategoryChipPicker extends StatelessWidget {
           button: true,
           selected: isSelected,
           label: c,
+          onTap: () => onSelect(c),
           excludeSemantics: true,
           child: Pressable(
             onTap: () => onSelect(c),
@@ -77,7 +78,8 @@ class CategoryChipPicker extends StatelessWidget {
                       ? (dark
                           ? color.withValues(alpha: 0.65)
                           : (isPastel
-                              ? AppColors.palette.inkLight.withValues(alpha: 0.28)
+                              ? AppColors.palette.inkLight
+                                  .withValues(alpha: 0.28)
                               : color))
                       : AppColors.border(context),
                 ),

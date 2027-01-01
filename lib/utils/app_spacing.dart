@@ -33,7 +33,23 @@ class AppSpacing {
   /// separation rule applies to the targets, not the artwork.
   static const double wellSize = 40;
   static const double wellGlyph = 20;
-  static const double wellTouchTarget = 48;
+  static const double touchTarget = 48;
+  static const double wellTouchTarget = touchTarget;
+  static const double buttonHeight = 52;
+  static const double badgeHeight = 30;
+  static const double filterHeight = 38;
+  static const double filterWidth = 60;
+  static const double segmentFace = 36;
+  static const double segmentInset = xs;
+  static const double trackHeight = segmentFace + 2 * segmentInset;
+  static const double trackGutter = (touchTarget - trackHeight) / 2;
+  static const double inlineGlyph = 16;
+  static const double actionGlyph = 24;
+  static const double navSlot = 52;
+  static const double navIconBox = 22;
+  static const double navLift = xxl;
+  static const double progressHeight = 9;
+  static const double focusStroke = 2;
 
   /// Glyph sizes outside wells (UI-001), so a bare literal at a call site
   /// cannot drift from the surface that owns the metric.
@@ -80,6 +96,8 @@ class AppRadius {
   static const double lg = 16;
   static const double xl = 20;
   static const double pill = 999;
+  static const double button = lg;
+  static const double field = md;
 
   // Pastel × Liquid semantic geometry tokens (UI-006).
   static const double bar = 9;
@@ -163,6 +181,14 @@ class AppShadows {
 class AppMotion {
   AppMotion._();
 
+  static const Duration search = Duration(milliseconds: 240);
+  static const Duration switchTint = Duration(milliseconds: 220);
+  static const Duration switchPress = Duration(milliseconds: 110);
+  static const Duration rollingDigits = Duration(milliseconds: 560);
+  static const Duration bannerIn = Duration(milliseconds: 280);
+  static const Duration bannerOut = Duration(milliseconds: 220);
+  static const Duration barChange = Duration(milliseconds: 280);
+  static const Duration donutChange = Duration(milliseconds: 300);
   static const Duration fast = Duration(milliseconds: 150);
 
   /// Press feedback halves. Touch-down must read as immediate, so it is shorter

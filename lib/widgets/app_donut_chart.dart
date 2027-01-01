@@ -102,9 +102,7 @@ class _AppDonutChartState extends State<AppDonutChart> {
   }
 
   List<DonutCategorySlice> _effectiveSlices() {
-    final positive = widget.slices
-        .where((s) => s.amountMinor > 0)
-        .toList()
+    final positive = widget.slices.where((s) => s.amountMinor > 0).toList()
       ..sort((a, b) => b.amountMinor.compareTo(a.amountMinor));
 
     if (_showAllOther || positive.length <= widget.maxVisibleSlices) {
@@ -198,13 +196,13 @@ class _AppDonutChartState extends State<AppDonutChart> {
                     _section(slices[i], total, activeSlice, context),
                 ],
               ),
-              swapAnimationDuration: reduced
-                  ? Duration.zero
-                  : const Duration(milliseconds: 300),
+              swapAnimationDuration:
+                  reduced ? Duration.zero : AppMotion.donutChange,
               swapAnimationCurve: AppMotion.emphasized,
             ),
             SizedBox(
-              width: (widget.size - widget.thickness * 2 - 20).clamp(64.0, widget.size),
+              width: (widget.size - widget.thickness * 2 - 20)
+                  .clamp(64.0, widget.size),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -334,7 +332,9 @@ class _AppDonutChartState extends State<AppDonutChart> {
                 : null,
           ),
         ],
-        if (_showAllOther && widget.slices.where((s) => s.amountMinor > 0).length > widget.maxVisibleSlices)
+        if (_showAllOther &&
+            widget.slices.where((s) => s.amountMinor > 0).length >
+                widget.maxVisibleSlices)
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
@@ -372,7 +372,8 @@ class _AppDonutChartState extends State<AppDonutChart> {
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: AppColors.isDark(context)
                 ? Border.all(
-                    color: AppColors.warningColor(context).withValues(alpha: 0.35),
+                    color:
+                        AppColors.warningColor(context).withValues(alpha: 0.35),
                   )
                 : null,
           ),

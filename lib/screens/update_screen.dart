@@ -6,6 +6,7 @@ import '../services/update_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import '../widgets/app_badge.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_button.dart';
 import '../widgets/glass_card.dart';
@@ -124,7 +125,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
                                     width: 5,
                                     height: 5,
                                     decoration: BoxDecoration(
-                                      color: AppColors.brand,
+                                      color: AppColors.brandInk(context),
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -149,7 +150,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
                   children: [
                     AppGlyphIcon(
                       Icons.verified_user_outlined,
-                      color: AppColors.incomeGreen,
+                      color: AppColors.incomeColor(context),
                       size: 22,
                     ),
                     const SizedBox(width: AppSpacing.md),
@@ -205,20 +206,23 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (provider.state) {
-      UpdateUiState.checking => ('Checking…', AppColors.brand),
-      UpdateUiState.upToDate => ('Up to date', AppColors.incomeGreen),
+      UpdateUiState.checking => ('Checking…', AppColors.brandInk(context)),
+      UpdateUiState.upToDate => ('Up to date', AppColors.incomeColor(context)),
       UpdateUiState.available =>
         provider.lastStatus == UpdateCheckStatus.required
             ? ('Required update', AppColors.danger)
-            : ('Update available', AppColors.brand),
-      UpdateUiState.connecting => ('Connecting…', AppColors.brand),
-      UpdateUiState.downloading => ('Downloading…', AppColors.brand),
-      UpdateUiState.verifying => ('Verifying…', AppColors.brand),
+            : ('Update available', AppColors.brandInk(context)),
+      UpdateUiState.connecting => ('Connecting…', AppColors.brandInk(context)),
+      UpdateUiState.downloading => (
+          'Downloading…',
+          AppColors.brandInk(context)
+        ),
+      UpdateUiState.verifying => ('Verifying…', AppColors.brandInk(context)),
       UpdateUiState.readyToInstall => (
           'Ready to install',
-          AppColors.incomeGreen
+          AppColors.incomeColor(context)
         ),
-      UpdateUiState.installing => ('Installing…', AppColors.brand),
+      UpdateUiState.installing => ('Installing…', AppColors.brandInk(context)),
       UpdateUiState.cancelled => (
           'Cancelled',
           AppColors.textSecondary(context)
@@ -230,39 +234,7 @@ class _StatusPill extends StatelessWidget {
         ),
     };
 
-    return Container(
-      constraints: const BoxConstraints(minHeight: 30),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: color.withValues(alpha: 0.35), width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            softWrap: false,
-            textAlign: TextAlign.center,
-            textHeightBehavior: const TextHeightBehavior(
-              applyHeightToFirstAscent: false,
-              applyHeightToLastDescent: false,
-              leadingDistribution: TextLeadingDistribution.even,
-            ),
-            style: AppText.label(context).copyWith(
-              color: color,
-              fontSize: 12.5,
-              height: 1.0,
-              leadingDistribution: TextLeadingDistribution.even,
-            ),
-          ),
-        ],
-      ),
-    );
+    return AppBadge(label: label, tone: color, fontSize: 12.5);
   }
 }
 
@@ -574,7 +546,7 @@ class _MessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = tint ?? AppColors.brand;
+    final color = tint ?? AppColors.brandInk(context);
     final hasProgressRow =
         progressHeaderLeft != null || progressHeaderRight != null;
     return GlassCard(
@@ -722,7 +694,7 @@ class _SmoothDownloadBarState extends State<_SmoothDownloadBar>
       return ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.sm),
         child: LinearProgressIndicator(
-          minHeight: 8,
+          minHeight: AppSpacing.progressHeight,
           backgroundColor: widget.color.withValues(alpha: 0.14),
           valueColor: AlwaysStoppedAnimation<Color>(widget.color),
         ),
@@ -740,7 +712,7 @@ class _SmoothDownloadBarState extends State<_SmoothDownloadBar>
           child: LinearProgressIndicator(
             key: const Key('ota-progress-bar'),
             value: value,
-            minHeight: 8,
+            minHeight: AppSpacing.progressHeight,
             backgroundColor: widget.color.withValues(alpha: 0.14),
             valueColor: AlwaysStoppedAnimation<Color>(widget.color),
           ),

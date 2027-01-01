@@ -54,14 +54,15 @@ class SectionHeader extends StatelessWidget {
             Semantics(
               button: true,
               label: actionLabel ?? 'Open',
+              onTap: onAction,
               excludeSemantics: true,
               child: Pressable(
                 onTap: onAction,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
-                    minHeight: 44,
-                    minWidth: 44,
+                    minHeight: AppSpacing.touchTarget,
+                    minWidth: AppSpacing.touchTarget,
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -80,23 +81,21 @@ class SectionHeader extends StatelessWidget {
                             ),
                           ),
                         if (actionIcon != null) ...[
-                          if (actionLabel != null)
-                            const SizedBox(width: 2),
+                          if (actionLabel != null) const SizedBox(width: 2),
                           // UI-003: the ubiquitous trailing chevron paints
                           // from the bundled SVG family; any other glyph
                           // keeps its Material rendering (and test address).
                           if (actionIcon == Icons.chevron_right_rounded ||
-                              actionIcon ==
-                                  Icons.keyboard_arrow_right_rounded)
+                              actionIcon == Icons.keyboard_arrow_right_rounded)
                             AppSvgIcon(
                               AppIcons.cheveronRight,
-                              size: 16,
+                              size: AppSpacing.inlineGlyph,
                               color: AppColors.brandInk(context),
                             )
                           else
                             AppGlyphIcon(
                               actionIcon!,
-                              size: 16,
+                              size: AppSpacing.inlineGlyph,
                               color: AppColors.brandInk(context),
                             ),
                         ],
@@ -109,5 +108,67 @@ class SectionHeader extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// A top-level heading outside a Material app bar. Long names can wrap
+/// beside the search affordance without losing the full route name.
+class PageHeading extends StatelessWidget {
+  final String title;
+  const PageHeading(this.title, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        child: Text(title, style: AppText.h1(context), softWrap: true),
+      );
+}
+
+/// Reserve the entire trigger when closed. Once opened, the field uses the
+/// heading's space so it can receive input even with large system text.
+class SearchPageHeader extends StatefulWidget {
+  const SearchPageHeader(
+      {super.key,
+      required this.title,
+      required this.search,
+      this.actions = const []});
+  final String title;
+  final Widget Function(ValueChanged<bool> onExpandedChanged) search;
+  final List<Widget> actions;
+
+  @override
+  State<SearchPageHeader> createState() => _SearchPageHeaderState();
+}
+
+class _SearchPageHeaderState extends State<SearchPageHeader> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      Expanded(
+        // The field contracts over the heading. Never use its transient
+        // animation width to lay out the title one character at a time.
+        child: Stack(
+          alignment: AlignmentDirectional.centerEnd,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                  end: AppSpacing.touchTarget + AppSpacing.sm),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AnimatedOpacity(
+                  opacity: _open ? 0 : 1,
+                  duration: AppMotion.respect(context, AppMotion.pressOut),
+                  child: PageHeading(widget.title),
+                ),
+              ),
+            ),
+            widget.search((open) => setState(() => _open = open)),
+          ],
+        ),
+      ),
+      ...widget.actions,
+    ]);
   }
 }

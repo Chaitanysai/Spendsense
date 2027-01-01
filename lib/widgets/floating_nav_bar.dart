@@ -83,17 +83,17 @@ class _FloatingNavBarState extends State<FloatingNavBar>
   /// UI-03: the active selection capsule spans the full slot height so both
   /// the icon and label sit inside one unified capsule with optically balanced
   /// vertical margins.
-  static const double _iconBoxHeight = 22;
-  static const double _slotMinHeight = 52;
+  static const double _iconBoxHeight = AppSpacing.navIconBox;
+  static const double _slotMinHeight = AppSpacing.navSlot;
   static const double _maxStretch = 14;
 
   /// UI-013A: minimal lower-screen blur (2–3 logical px) so underlying cards,
   /// charts, and amounts stay clearly recognizable beneath and below the pill.
-  static const double _lowerBlurSigma = 2.5;
+  static const double _lowerBlurSigma = AppColors.navBlurSigma;
 
   /// UI-02: raised clearance added on top of the Android system bottom inset
   /// (`AppSpacing.sm` + 16 = 24dp above gesture/3-button inset).
-  static const double bottomClearance = AppSpacing.sm + 16;
+  static const double bottomClearance = AppSpacing.navLift;
 
   @override
   void didChangeDependencies() {
@@ -319,6 +319,7 @@ class _NavSlot extends StatelessWidget {
       button: true,
       selected: selected,
       label: item.label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
@@ -354,20 +355,9 @@ class _NavSlot extends StatelessWidget {
                   AnimatedDefaultTextStyle(
                     duration: duration,
                     curve: AppMotion.easeOut,
-                    textHeightBehavior: const TextHeightBehavior(
-                      applyHeightToFirstAscent: false,
-                      applyHeightToLastDescent: false,
-                      leadingDistribution: TextLeadingDistribution.even,
-                    ),
-                    style: AppText.onGradient(
-                      size: 11.0,
-                      weight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ).copyWith(
-                      color: selected ? selectedColor : idleColor,
-                      letterSpacing: 0,
-                      height: 1.0,
-                      leadingDistribution: TextLeadingDistribution.even,
-                    ),
+                    textHeightBehavior: AppText.centeredLabel,
+                    style: AppText.control(selected ? selectedColor : idleColor,
+                        size: 11),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
@@ -375,11 +365,7 @@ class _NavSlot extends StatelessWidget {
                         maxLines: 1,
                         softWrap: false,
                         textAlign: TextAlign.center,
-                        textHeightBehavior: const TextHeightBehavior(
-                          applyHeightToFirstAscent: false,
-                          applyHeightToLastDescent: false,
-                          leadingDistribution: TextLeadingDistribution.even,
-                        ),
+                        textHeightBehavior: AppText.centeredLabel,
                       ),
                     ),
                   ),

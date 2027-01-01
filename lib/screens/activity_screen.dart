@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../widgets/icon_well.dart';
+import '../widgets/section_header.dart';
 import '../widgets/app_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -193,20 +195,18 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text('Activity', style: AppText.h1(context)),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: AppExpandingSearch(
-                            controller: _searchController,
-                            query: _searchQuery,
-                            side: ExpandingSearchSide.end,
-                            placeholder: 'Search merchant, category…',
-                            resultCount: displayList.length,
-                            onChanged: (v) => setState(() => _searchQuery = v),
-                          ),
-                        ),
+                    SearchPageHeader(
+                      title: 'Activity',
+                      search: (onExpandedChanged) => AppExpandingSearch(
+                        onExpandedChanged: onExpandedChanged,
+                        controller: _searchController,
+                        query: _searchQuery,
+                        side: ExpandingSearchSide.end,
+                        placeholder: 'Search merchant, category…',
+                        resultCount: displayList.length,
+                        onChanged: (v) => setState(() => _searchQuery = v),
+                      ),
+                      actions: [
                         if (hasFilters) ...[
                           const SizedBox(width: AppSpacing.xs),
                           Pressable(
@@ -222,7 +222,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                         .withValues(alpha: 0.16)
                                     : (AppColors.palette.id == 'pastel'
                                         ? AppPastel.coral
-                                        : AppColors.brand.withValues(alpha: 0.12)),
+                                        : AppColors.brand
+                                            .withValues(alpha: 0.12)),
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.pill),
                               ),
@@ -232,9 +233,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                       .copyWith(
                                           color: AppColors.isDark(context)
                                               ? AppColors.expenseColorFor(true)
-                                              : (AppColors.palette.id == 'pastel'
+                                              : (AppColors.palette.id ==
+                                                      'pastel'
                                                   ? AppColors.palette.inkLight
-                                                  : AppColors.brandInk(context)))),
+                                                  : AppColors.brandInk(
+                                                      context)))),
                             ),
                           ),
                         ],
@@ -249,16 +252,21 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     SegmentedPillBar<TransactionType?>(
                       selected: _selectedType,
                       onSelect: (v) => setState(() => _selectedType = v),
-                      segments: const [
-                        PillSegment(value: null, label: 'All'),
+                      segments: [
+                        const PillSegment<TransactionType?>(
+                            value: null, label: 'All'),
                         PillSegment(
                           value: TransactionType.income,
                           label: 'Income',
+                          activeSurface: AppTokens.of(context).incomeSurface,
+                          activeInk: AppTokens.of(context).incomeOnSurface,
                           icon: Icons.south_west_rounded,
                         ),
                         PillSegment(
                           value: TransactionType.expense,
                           label: 'Expense',
+                          activeSurface: AppTokens.of(context).expenseSurface,
+                          activeInk: AppTokens.of(context).expenseOnSurface,
                           icon: Icons.north_east_rounded,
                         ),
                       ],
@@ -476,58 +484,14 @@ class _ActivityScreenState extends State<ActivityScreen> {
     required VoidCallback onTap,
     IconData? trailing,
   }) {
-    return Pressable(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
-      // Chips change a filter, so they report a selection rather than a tap.
-      sound: SoundEventType.selectionChanged,
-      child: AnimatedContainer(
-        duration: AppMotion.respect(context, AppMotion.fast),
-        // 14px vertical padding keeps the chip at/above the 44px minimum touch
-        // target at the 12px label size; 12px computed to ~40px.
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        decoration: BoxDecoration(
-          color: active
-              ? AppColors.brand.withValues(alpha: 0.14)
-              : AppColors.surfaceColor(context),
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(
-            color: active
-                ? AppColors.brand.withValues(alpha: 0.4)
-                : AppColors.border(context),
-          ),
-        ),
-        child: Row(
-          children: [
-            AppGlyphIcon(icon,
-                size: 15,
-                color: active
-                    ? AppColors.brandInk(context)
-                    : AppColors.textSecondary(context)),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: AppText.weight(AppText.label(context), FontWeight.w700)
-                  .copyWith(
-                fontSize: 12,
-                color: active
-                    ? AppColors.brandInk(context)
-                    : AppColors.textSecondary(context),
-              ),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: 4),
-              AppGlyphIcon(trailing,
-                  size: 15,
-                  color: active
-                      ? AppColors.brandInk(context)
-                      : AppColors.textSecondary(context)),
-            ],
-          ],
-        ),
-      ),
-    );
+    return AppFilterPill(
+        label: label,
+        icon: icon,
+        trailing: trailing,
+        isSelected: active,
+        onTap: onTap,
+        activeSurface: AppColors.navSelectedFill(context),
+        activeInk: AppColors.navSelectedInk(context));
   }
 
   Widget _buildTransactionFeed(
@@ -740,7 +704,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _SheetHandle(),
+                const AppSheetHandle(
+                    margin: EdgeInsets.only(bottom: AppSpacing.lg)),
                 Text('Filter by amount', style: AppText.h2(ctx)),
                 const SizedBox(height: AppSpacing.md),
                 Row(
@@ -833,7 +798,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SheetHandle(),
+              const AppSheetHandle(
+                  margin: EdgeInsets.only(bottom: AppSpacing.lg)),
               Text('Filter by date', style: AppText.h2(context)),
               const SizedBox(height: AppSpacing.lg),
               ..._DatePreset.values.map((preset) {
@@ -903,8 +869,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: base.copyWith(
-              primary: AppColors.brand,
-              onPrimary: AppColors.onBrand,
+              primary: AppColors.fabFillFor(dark),
+              onPrimary: AppColors.fabInkFor(dark),
               surface: AppColors.surfaceColor(context),
               onSurface: AppColors.textPrimary(context),
             ),
@@ -937,7 +903,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _SheetHandle(),
+            const AppSheetHandle(
+                margin: EdgeInsets.only(bottom: AppSpacing.lg)),
             Text('Filter by category', style: AppText.h2(context)),
             const SizedBox(height: AppSpacing.md),
             _sheetTile(
@@ -980,29 +947,23 @@ class _ActivityScreenState extends State<ActivityScreen> {
       button: true,
       selected: selected,
       label: title,
+      onTap: onTap,
       excludeSemantics: true,
       child: Pressable(
         onTap: onTap,
         sound: SoundEventType.selectionChanged,
         child: ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: AppGlyphIcon(icon, size: 20, color: color),
-          ),
+          leading: IconWell(icon: icon, color: color),
           title: Text(title,
               style: AppText.title(context).copyWith(
                   fontSize: 14, color: danger ? AppColors.danger : null)),
           subtitle: subtitle != null
               ? Text(subtitle, style: AppText.caption(context))
               : null,
-          trailing:
-              selected ? AppGlyphIcon(Icons.check_circle_rounded, color: color) : null,
+          trailing: selected
+              ? AppGlyphIcon(Icons.check_circle_rounded, color: color)
+              : null,
           onTap: null,
         ),
       ),
@@ -1085,26 +1046,6 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 color: AppColors.border(context).withValues(alpha: 0.8)),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Small drag handle used by the filter bottom sheets.
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 40,
-        height: 4,
-        margin: const EdgeInsets.only(bottom: AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: AppColors.border(context),
-          borderRadius: BorderRadius.circular(2),
-        ),
       ),
     );
   }

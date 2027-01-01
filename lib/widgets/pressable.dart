@@ -101,7 +101,7 @@ class _PressableState extends State<Pressable> {
                       borderRadius: ring,
                       border: Border.all(
                         color: AppColors.brandInk(context),
-                        width: 2,
+                        width: AppSpacing.focusStroke,
                       ),
                     ),
                   ),

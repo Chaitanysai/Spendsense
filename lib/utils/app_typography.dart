@@ -193,6 +193,8 @@ class AppTypography {
   }) {
     return TextStyle(
       fontFamily: family,
+      // Keep missing currency glyphs in a bundled face across Android versions.
+      fontFamilyFallback: family == 'Inter' ? null : const ['Inter'],
       fontSize: fontSize,
       fontWeight: fontWeight,
       letterSpacing: letterSpacing,

@@ -116,7 +116,7 @@ class _AppSquishSwitchState extends State<AppSquishSwitch>
     );
     _pressScale = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 110),
+      duration: AppMotion.switchPress,
       lowerBound: 1.0,
       upperBound: 1.08,
       value: 1.0,
@@ -226,22 +226,27 @@ class _AppSquishSwitchState extends State<AppSquishSwitch>
                 ? AppPastel.switchTintFor(widget.domain)
                 : AppColors.switchTrackOnFor(false)));
     final trackOff = widget.inactiveTrackColor ??
-        (dark ? AppColors.darkSurfaceElevated : const Color(0xFFDAD7D2));
+        (dark ? AppColors.darkSurfaceElevated : AppColors.switchTrackOff);
 
+    final surface = AppColors.surfaceColor(context);
     final thumbOn = widget.activeThumbColor ??
-        (dark
-            ? AppColors.switchThumbOnFor(true)
-            : (AppColors.palette.id == 'pastel'
-                ? AppColors.palette.inkLight
-                : Colors.white));
+        AppColors.resolveInk(
+          !dark && AppColors.palette.id == 'pastel'
+              ? AppColors.palette.inkLight
+              : AppColors.switchThumbOnFor(dark),
+          Color.alphaBlend(trackOn, surface),
+          minContrast: 3,
+        );
     final thumbOff = widget.inactiveThumbColor ??
-        (dark ? AppColors.textSecondary(context) : Colors.white);
+        AppColors.resolveInk(
+          AppColors.textSecondary(context),
+          Color.alphaBlend(trackOff, surface),
+          minContrast: 3,
+        );
 
     final focusColor = AppPastel.focusRing(context);
 
-    final colorDuration = _reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 220);
+    final colorDuration = _reduceMotion ? Duration.zero : AppMotion.switchTint;
 
     return Semantics(
       toggled: widget.value,
@@ -275,95 +280,101 @@ class _AppSquishSwitchState extends State<AppSquishSwitch>
             onHorizontalDragEnd: _enabled ? _onDragEnd : null,
             onHorizontalDragCancel: _enabled ? _onDragCancel : null,
             child: ConstrainedBox(
-            // Accessible 48dp minimum interactive touch target.
-            constraints: BoxConstraints(
-              minWidth: widget.trackWidth < 48 ? 48 : widget.trackWidth + 4,
-              minHeight: 48,
-            ),
-            child: Center(
-              child: Opacity(
-                opacity: _enabled ? 1.0 : 0.48,
-                child: AnimatedContainer(
-                  duration: colorDuration,
-                  width: widget.trackWidth,
-                  height: widget.trackHeight,
-                  decoration: BoxDecoration(
-                    color: widget.value ? trackOn : trackOff,
-                    borderRadius: BorderRadius.circular(widget.trackHeight / 2),
-                    border: Border.all(
-                      color: _focused
-                          ? focusColor
-                          : (widget.value
-                              ? (dark
-                                  ? Colors.white.withValues(alpha: 0.25)
-                                  : Colors.black.withValues(alpha: 0.14))
-                              : (dark
-                                  ? Colors.white.withValues(alpha: 0.18)
-                                  : Colors.black.withValues(alpha: 0.16))),
-                      width: _focused ? 2.5 : 1.0,
+              // Accessible 48dp minimum interactive touch target.
+              constraints: BoxConstraints(
+                minWidth: widget.trackWidth < AppSpacing.touchTarget
+                    ? AppSpacing.touchTarget
+                    : widget.trackWidth + AppSpacing.xs,
+                minHeight: AppSpacing.touchTarget,
+              ),
+              child: Center(
+                child: Opacity(
+                  opacity: _enabled ? 1.0 : 0.48,
+                  child: AnimatedContainer(
+                    duration: colorDuration,
+                    width: widget.trackWidth,
+                    height: widget.trackHeight,
+                    decoration: BoxDecoration(
+                      color: widget.value ? trackOn : trackOff,
+                      borderRadius:
+                          BorderRadius.circular(widget.trackHeight / 2),
+                      border: Border.all(
+                        color: _focused
+                            ? focusColor
+                            : (widget.value
+                                ? (dark
+                                    ? Colors.white.withValues(alpha: 0.25)
+                                    : Colors.black.withValues(alpha: 0.14))
+                                : (dark
+                                    ? Colors.white.withValues(alpha: 0.18)
+                                    : Colors.black.withValues(alpha: 0.16))),
+                        width: _focused ? 2.5 : 1.0,
+                      ),
                     ),
-                  ),
-                  child: AnimatedBuilder(
-                    animation: Listenable.merge([_travel, _pressScale]),
-                    builder: (context, _) {
-                      final t = _travel.value.clamp(0.0, 1.0);
-                      // Elastic deformation driven by in-flight spring velocity
-                      // (zero when reduced motion is active).
-                      final rawSpeed = _reduceMotion
-                          ? 0.0
-                          : (_travel.isAnimating ? _travel.velocity.abs() : 0.0);
-                      final stretchGain =
-                          widget.stretchIntensity.clamp(0.0, 0.8);
-                      final midBoost = _dragging ? (0.5 - (t - 0.5).abs()) * 0.25 : 0.0;
-                      final elong = 1.0 +
-                          ((rawSpeed / 14.0).clamp(0.0, 0.42) + midBoost) *
-                              stretchGain;
-                      // Preserve approximate thumb area (sx * sy ≈ 1).
-                      final sx = elong * _pressScale.value;
-                      final sy = _pressScale.value / elong;
-                      final thumbColor =
-                          Color.lerp(thumbOff, thumbOn, t) ?? thumbOn;
-                      final x = _inset + _maxTravel * t;
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([_travel, _pressScale]),
+                      builder: (context, _) {
+                        final t = _travel.value.clamp(0.0, 1.0);
+                        // Elastic deformation driven by in-flight spring velocity
+                        // (zero when reduced motion is active).
+                        final rawSpeed = _reduceMotion
+                            ? 0.0
+                            : (_travel.isAnimating
+                                ? _travel.velocity.abs()
+                                : 0.0);
+                        final stretchGain =
+                            widget.stretchIntensity.clamp(0.0, 0.8);
+                        final midBoost =
+                            _dragging ? (0.5 - (t - 0.5).abs()) * 0.25 : 0.0;
+                        final elong = 1.0 +
+                            ((rawSpeed / 14.0).clamp(0.0, 0.42) + midBoost) *
+                                stretchGain;
+                        // Preserve approximate thumb area (sx * sy ≈ 1).
+                        final sx = elong * _pressScale.value;
+                        final sy = _pressScale.value / elong;
+                        final thumbColor =
+                            Color.lerp(thumbOff, thumbOn, t) ?? thumbOn;
+                        final x = _inset + _maxTravel * t;
 
-                      return Stack(
-                        children: [
-                          Positioned(
-                            left: x,
-                            top: _inset,
-                            width: _thumbBase,
-                            height: _thumbBase,
-                            child: Transform.scale(
-                              scaleX: sx,
-                              scaleY: sy,
-                              alignment: Alignment.center,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: thumbColor,
-                                  borderRadius: BorderRadius.circular(
-                                    _thumbBase / 2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: dark ? 0.35 : 0.18,
-                                      ),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 1.5),
+                        return Stack(
+                          children: [
+                            Positioned(
+                              left: x,
+                              top: _inset,
+                              width: _thumbBase,
+                              height: _thumbBase,
+                              child: Transform.scale(
+                                scaleX: sx,
+                                scaleY: sy,
+                                alignment: Alignment.center,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: thumbColor,
+                                    borderRadius: BorderRadius.circular(
+                                      _thumbBase / 2,
                                     ),
-                                  ],
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: dark ? 0.35 : 0.18,
+                                        ),
+                                        blurRadius: 4,
+                                        offset: const Offset(0, 1.5),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                      );
-                    },
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
         ),
       ),
     );

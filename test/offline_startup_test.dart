@@ -67,7 +67,7 @@ void main() {
 
     expect(transactions.hasLedgerInitError, isFalse,
         reason: 'the local encrypted ledger needs no network to load');
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Hi, Asha!'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

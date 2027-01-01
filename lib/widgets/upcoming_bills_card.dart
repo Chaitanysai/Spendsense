@@ -73,7 +73,8 @@ class UpcomingBillsCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(AppRadius.well),
                     ),
                     child: Center(
-                      child: AppSvgIcon(AppIcons.calendar, size: 20, color: iconColor),
+                      child: AppSvgIcon(AppIcons.calendar,
+                          size: 20, color: iconColor),
                     ),
                   )
                 else
@@ -137,7 +138,8 @@ class UpcomingBillsCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('No upcoming bills due', style: AppText.bodyStrong(context)),
+                  Text('No upcoming bills due',
+                      style: AppText.bodyStrong(context)),
                   const SizedBox(height: 2),
                   Text(
                     'Add a recurring bill or sync SMS to track due dates',
@@ -243,8 +245,10 @@ class _PastelBillCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
     final cardBg = dark ? AppColors.darkSurfaceAlt : surface;
-    final ink = dark ? AppColors.textPrimary(context) : AppPastel.inkOn(surface);
-    final muted = dark ? AppColors.textSecondary(context) : ink.withValues(alpha: 0.8);
+    final ink =
+        dark ? AppColors.textPrimary(context) : AppPastel.inkOn(surface);
+    final muted =
+        dark ? AppColors.textSecondary(context) : ink.withValues(alpha: 0.8);
     final catColor = CategoryStyle.color(bill.category);
     final iconColor = dark
         ? AppColors.resolveInk(catColor, AppColors.darkSurfaceElevated)
@@ -260,8 +264,11 @@ class _PastelBillCard extends StatelessWidget {
       BillState.upcoming => AppColors.infoColor(context),
     };
 
+    final statusSurface =
+        dark ? AppColors.darkSurfaceElevated : AppPastel.pillFill;
     return Semantics(
       button: true,
+      onTap: onTap,
       label: '${bill.title}, ${Formatters.currency.format(bill.amountMinor)}, '
           '${_UpcomingBillRow._dueMeta(bill)}',
       excludeSemantics: true,
@@ -269,7 +276,9 @@ class _PastelBillCard extends StatelessWidget {
         color: cardBg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: dark ? const BorderSide(color: AppPalette.amoledBorder) : BorderSide.none,
+          side: dark
+              ? const BorderSide(color: AppPalette.amoledBorder)
+              : BorderSide.none,
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.card),
@@ -312,42 +321,43 @@ class _PastelBillCard extends StatelessWidget {
                       const SizedBox(width: 6),
                     ],
                     Expanded(
-                      child: Text(
-                        bill.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                        ),
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          Text(
+                            bill.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.bodyStrong(context)
+                                .copyWith(color: ink),
+                          ),
+                          if (wide)
+                            Container(
+                              constraints: const BoxConstraints(
+                                  minHeight: AppSpacing.badgeHeight),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm),
+                              decoration: BoxDecoration(
+                                color: statusSurface,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.pill),
+                              ),
+                              child: Center(
+                                widthFactor: 1,
+                                child: Text(
+                                  pillText,
+                                  textHeightBehavior: AppText.centeredLabel,
+                                  style: AppText.control(AppColors.resolveInk(
+                                      statusAccent, statusSurface)),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    if (wide) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: dark
-                              ? statusAccent.withValues(alpha: 0.16)
-                              : AppPastel.pillFill,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: Text(
-                          pillText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: dark ? statusAccent : AppPastel.pillInk,
-                          ),
-                        ),
-                      ),
-                    ],
+                    if (wide) const SizedBox(width: AppSpacing.touchTarget),
                   ],
                 ),
                 const SizedBox(height: 8),

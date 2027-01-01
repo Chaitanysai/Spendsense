@@ -119,7 +119,7 @@ class AppRollingNumber extends StatefulWidget {
     this.hiddenText = '••••••',
     this.announce = true,
     this.semanticLabel,
-    this.duration = const Duration(milliseconds: 560),
+    this.duration = AppMotion.rollingDigits,
     this.alignment = WrapAlignment.start,
   });
 
@@ -238,9 +238,10 @@ class _AppRollingNumberState extends State<AppRollingNumber>
       final latestText = _format(widget.value);
       if (latestText == _lastAnnouncedText) return;
       _lastAnnouncedText = latestText;
-      final prefix = widget.semanticLabel != null && widget.semanticLabel!.isNotEmpty
-          ? '${widget.semanticLabel}: '
-          : '';
+      final prefix =
+          widget.semanticLabel != null && widget.semanticLabel!.isNotEmpty
+              ? '${widget.semanticLabel}: '
+              : '';
       final view = View.maybeOf(context);
       final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
       if (view != null) {
@@ -330,9 +331,10 @@ class _AppRollingNumberState extends State<AppRollingNumber>
         : '';
     final text = '$sign${_formatDelta(deltaValue.abs())}$suffix';
 
-    final bool? favorable = isZero || widget.goodDirection == RollingDeltaDirection.neutral
-        ? null
-        : (isUp == (widget.goodDirection == RollingDeltaDirection.up));
+    final bool? favorable =
+        isZero || widget.goodDirection == RollingDeltaDirection.neutral
+            ? null
+            : (isUp == (widget.goodDirection == RollingDeltaDirection.up));
 
     final dark = AppColors.isDark(context);
     final Color bg;

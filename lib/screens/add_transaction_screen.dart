@@ -18,8 +18,8 @@ import '../widgets/app_sheet.dart';
 import '../widgets/category_chip_picker.dart';
 import '../widgets/pressable.dart';
 import '../widgets/sound_scope.dart';
-import '../widgets/transaction_type_toggle.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/transaction_type_toggle.dart';
+import '../widgets/app_svg_icon.dart';
 
 /// Presents the shared transaction form as a modal sheet.
 Future<void> showAddTransactionSheet(
@@ -112,7 +112,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _SheetGrabber(),
+            const AppSheetHandle(
+                margin:
+                    EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm)),
             Text('Choose category', style: AppText.h2(ctx)),
             const SizedBox(height: AppSpacing.md),
             CategoryChipPicker(
@@ -173,7 +175,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final content = Column(
       mainAxisSize: MainAxisSize.max,
       children: [
-        if (widget.asSheet) const _SheetGrabber(),
+        if (widget.asSheet)
+          const AppSheetHandle(
+              margin:
+                  EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm)),
         Expanded(
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -315,7 +320,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       return Scaffold(
         backgroundColor: AppColors.scaffold(context),
         appBar: AppBar(
-          title: Text('Add transaction', style: AppText.title(context)),
+          title: const Text('Add transaction'),
           backgroundColor: Colors.transparent,
         ),
         body: SafeArea(top: false, child: content),
@@ -422,7 +427,9 @@ class _BudgetAlertBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = progress.isOver ? AppColors.expenseRed : AppColors.warning;
+    final tone = progress.isOver
+        ? AppColors.expenseColor(context)
+        : AppColors.warningColor(context);
     final ink = AppColors.inkOnWash(context, tone);
     final text = progress.isOver
         ? 'You\'ve exceeded your monthly budget (${progress.percentUsed}%)'
@@ -508,7 +515,7 @@ class _MetaSelectorPill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
@@ -538,26 +545,6 @@ class _MetaSelectorPill extends StatelessWidget {
               ],
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SheetGrabber extends StatelessWidget {
-  const _SheetGrabber();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 40,
-        height: 4,
-        margin:
-            const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
-        decoration: BoxDecoration(
-          color: AppColors.border(context),
-          borderRadius: BorderRadius.circular(2),
         ),
       ),
     );

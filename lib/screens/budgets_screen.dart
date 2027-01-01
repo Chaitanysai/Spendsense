@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/icon_well.dart';
 import '../widgets/amount_input_dialog.dart';
 import '../widgets/animated_progress_bar.dart';
 import '../widgets/app_sheet.dart';
@@ -70,7 +71,7 @@ class BudgetsScreen extends StatelessWidget {
                     icon: Icons.gpp_maybe_rounded,
                     text: 'Saved budgets could not be read, so changes are '
                         'paused. Nothing was deleted.',
-                    tone: AppColors.expenseRed,
+                    tone: AppColors.expenseColor(context),
                   ),
                 ),
               const SectionHeader(title: 'Overall budget'),
@@ -172,7 +173,9 @@ class BudgetsScreen extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            style: FilledButton.styleFrom(
+                backgroundColor: AppColors.danger,
+                foregroundColor: AppColors.onDanger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Remove'),
           ),
@@ -351,7 +354,7 @@ class _OverallBudgetHero extends StatelessWidget {
     final fillColor = !progress.hasBudget
         ? heroInk.withValues(alpha: 0.65)
         : progress.isOver
-            ? AppColors.expenseColorFor(dark)
+            ? AppColors.overrunBarFor(dark)
             : (crossed != null && crossed >= 80)
                 ? AppColors.warningColorFor(dark)
                 : (dark ? AppColors.incomeColorFor(true) : heroInk);
@@ -435,7 +438,8 @@ class _OverallBudgetHero extends StatelessWidget {
                         style: AppText.onGradient(
                           size: 20,
                           weight: FontWeight.w700,
-                        ).copyWith(color: AppColors.onHero(context, alpha: 0.85)),
+                        ).copyWith(
+                            color: AppColors.onHero(context, alpha: 0.85)),
                       ),
                     ],
                   )
@@ -453,12 +457,13 @@ class _OverallBudgetHero extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           AnimatedProgressBar(
             fraction: progress.ringFraction,
-            height: 8,
+            height: AppSpacing.progressHeight,
             color: fillColor,
             trackColor: dark
                 ? Colors.white.withValues(alpha: 0.12)
                 : heroInk.withValues(alpha: 0.22),
             semanticLabel: 'Monthly budget used',
+            semanticValue: '${progress.percentUsed}%',
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -503,10 +508,10 @@ class _BudgetRow extends StatelessWidget {
     final tone = !progress.hasBudget
         ? AppColors.textTertiary(context)
         : progress.isOver
-            ? AppColors.expenseRed
+            ? AppColors.expenseColor(context)
             : (crossed != null && crossed >= 80)
-                ? AppColors.warning
-                : AppColors.incomeGreen;
+                ? AppColors.warningColor(context)
+                : AppColors.incomeColor(context);
     final status = !progress.hasBudget
         ? 'No budget set'
         : progress.isOver
@@ -522,19 +527,7 @@ class _BudgetRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.wash(context, color),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: AppGlyphIcon(
-                  icon,
-                  color: AppColors.inkOnWash(context, color),
-                  size: 19,
-                ),
-              ),
+              IconWell(icon: icon, color: color),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -569,18 +562,20 @@ class _BudgetRow extends StatelessWidget {
                 IconButton(
                   tooltip: 'Remove $name budget',
                   onPressed: onDelete,
-                  icon: const AppGlyphIcon(Icons.delete_outline_rounded, size: 18),
+                  icon: const AppGlyphIcon(Icons.delete_outline_rounded,
+                      size: 18),
                 ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           AnimatedProgressBar(
             fraction: progress.ringFraction,
-            height: 8,
+            height: AppSpacing.progressHeight,
             color: tone,
             trackColor: AppColors.border(context),
             delay: delay,
             semanticLabel: '$name budget used',
+            semanticValue: '${progress.percentUsed}%',
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(

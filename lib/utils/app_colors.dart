@@ -288,16 +288,35 @@ class AppColors {
   }
 
   /// Active palette accent colour safe against the dark or light hero.
-  static Color heroAccent(BuildContext context) =>
-      isDark(context) ? resolveInk(brandBright, darkSurface) : _palette.resolvedLightHeroInk;
+  static Color heroAccent(BuildContext context) => isDark(context)
+      ? resolveInk(brandBright, darkSurface)
+      : _palette.resolvedLightHeroInk;
 
   // ── Glass recipe (restrained, pure-black safe) ─────────────────────────────
   static const double glassBlurSigma = 14;
   static const double glassFillAlpha = 0.88;
   static const double glassBorderAlpha = 0.12;
   static const double glassHighlightAlpha = 0.10;
-  static const double navFillAlpha = 0.56;
-  static const double navIdleAlpha = 0.82;
+  static const double navFillAlpha = 0.60;
+  static const double navBlurSigma = 2.5;
+  static const double sheetFillAlpha = 0.90;
+  static const double navIdleAlpha = 1.0;
+  static const Color switchTrackOff = Color(0xFFDAD7D2);
+
+  static Color emptyStateSurfaceFor(bool dark) =>
+      dark ? darkSurfaceAlt : palette.softTints[2 % palette.softTints.length];
+
+  // Use a lighter rose on dark brand fills and deep red on coral and milk.
+  static Color overrunBarFor(bool dark) {
+    final surface = dark ? darkSurfaceAlt : palette.resolvedLightHeroFill;
+    return resolveInk(
+      dark || palette.resolvedLightHeroInk == Colors.white
+          ? AppPalette.darkExpense
+          : const Color(0xFFA11F39),
+      surface,
+      minContrast: 3,
+    );
+  }
 
   static bool isGlassCanvas(BuildContext context) =>
       isDark(context) && isGlassPalette;
@@ -462,15 +481,26 @@ class AppColors {
   }
 
   // ── Floating Add button ────────────────────────────────────────────────────
-  static Color fabFillFor(bool dark) =>
-      dark ? resolveInk(brandBright, darkBackground) : filledBrand;
+  static Color fabFillFor(bool dark) => dark
+      ? resolveInk(brandBright, darkBackground)
+      : _palette.resolvedLightHeroFill;
 
   static Color fabBackdropFor(bool dark) => fabFillFor(dark);
 
-  static Color fabInkFor(bool dark) =>
-      resolveInk(dark ? Colors.black : Colors.white, fabBackdropFor(dark));
+  static Color fabInkFor(bool dark) => resolveInk(
+      dark ? Colors.black : _palette.resolvedLightHeroInk,
+      fabBackdropFor(dark));
 
   // ── Analytics tokens ───────────────────────────────────────────────────────
+  /// Compare periods using one series across palette changes. Selection
+  /// is also indicated by the existing value marker and label.
+  static Color comparisonBarFor(bool dark, {required bool selected}) {
+    if (selected) {
+      return dark ? AppPalette.darkWarning : const Color(0xFF995117);
+    }
+    return dark ? AppPalette.darkInfo : const Color(0xFF507BB7);
+  }
+
   static Color chartGrid(BuildContext context) => isDark(context)
       ? Colors.white.withValues(alpha: 0.08)
       : Colors.black.withValues(alpha: 0.06);
@@ -519,10 +549,10 @@ class AppColors {
         AppPalette.amoledSurfaceAlt,
       );
     }
-    final tint = _palette.softTints.length > 1
-        ? _palette.softTints[1]
-        : _palette.accent;
-    return tint;
+    return Color.alphaBlend(
+      _palette.resolvedLightHeroFill.withValues(alpha: 0.40),
+      surface,
+    );
   }
 
   static Color navSelectedBackdropFor(bool dark) => Color.alphaBlend(
@@ -532,7 +562,7 @@ class AppColors {
 
   static Color navSelectedInkFor(bool dark) => dark
       ? resolveInk(brandBright, navSelectedBackdropFor(dark))
-      : resolveInk(_palette.inkLight, navSelectedBackdropFor(dark));
+      : resolveInk(_palette.deep, navSelectedBackdropFor(dark));
 
   static Color navIdleInkFor(bool dark) =>
       textSecondaryFor(dark).withValues(alpha: navIdleAlpha);
@@ -582,6 +612,15 @@ class AppTokens {
   final Color selected;
   final Color focus;
 
+  // Financial meaning is independent of the active brand.
+  Color get income => success;
+  Color get expense => error;
+  Color get transfer => info;
+  final Color refund;
+  final Color incomeSurface;
+  final Color expenseSurface;
+  final Color incomeOnSurface;
+  final Color expenseOnSurface;
   final Color success;
   final Color warning;
   final Color error;
@@ -611,6 +650,11 @@ class AppTokens {
     required this.onAccentContainer,
     required this.selected,
     required this.focus,
+    required this.refund,
+    required this.incomeSurface,
+    required this.expenseSurface,
+    required this.incomeOnSurface,
+    required this.expenseOnSurface,
     required this.success,
     required this.warning,
     required this.error,
@@ -658,6 +702,11 @@ class AppTokens {
       onAccentContainer: AppColors.resolveInk(accent, container),
       selected: container,
       focus: AppPastel.focusRingFor(dark),
+      refund: dark ? const Color(0xFFCCB4FF) : const Color(0xFF6941A5),
+      incomeSurface: dark ? AppColors.darkSurfaceAlt : const Color(0xFFD6F4E6),
+      expenseSurface: dark ? AppColors.darkSurfaceAlt : const Color(0xFFFFE0E5),
+      incomeOnSurface: dark ? AppPalette.darkIncome : const Color(0xFF0B6440),
+      expenseOnSurface: dark ? AppPalette.darkExpense : const Color(0xFFA11F39),
       success: AppColors.incomeColorFor(dark),
       warning: AppColors.warningColorFor(dark),
       error: AppColors.expenseColorFor(dark),
@@ -688,6 +737,14 @@ class AppTokens {
         'onAccentContainer': onAccentContainer,
         'selected': selected,
         'focus': focus,
+        'income': income,
+        'expense': expense,
+        'transfer': transfer,
+        'refund': refund,
+        'incomeSurface': incomeSurface,
+        'expenseSurface': expenseSurface,
+        'incomeOnSurface': incomeOnSurface,
+        'expenseOnSurface': expenseOnSurface,
         'success': success,
         'warning': warning,
         'error': error,
@@ -761,8 +818,7 @@ class AppPastel {
   /// Active palette's staggered upcoming bill tile fills (light mode).
   static List<Color> get billTints => AppColors.palette.softTints;
 
-  static Color focusRingFor(bool dark) =>
-      dark ? focusRingDark : focusRingLight;
+  static Color focusRingFor(bool dark) => dark ? focusRingDark : focusRingLight;
 
   static Color focusRing(BuildContext context) =>
       focusRingFor(AppColors.isDark(context));

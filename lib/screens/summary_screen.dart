@@ -133,10 +133,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
                         format: (v) => Formatters.currency.format(v),
                         color: AppColors.onHero(context),
                         semanticLabel: 'Net cash flow',
-                        style: AppText.onGradient(
-                          size: 32,
-                          weight: FontWeight.w800,
-                        ).copyWith(color: AppColors.onHero(context)),
+                        style: AppText.amount(context,
+                            size: 32, color: AppColors.onHero(context)),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -245,7 +243,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                         child: Text(
                           'Over budget: ${summary.overBudgetCategories.join(', ')}',
                           style: AppText.label(context)
-                              .copyWith(color: AppColors.expenseRed),
+                              .copyWith(color: AppColors.expenseColor(context)),
                         ),
                       ),
                   ],

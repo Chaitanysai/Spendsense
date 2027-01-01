@@ -296,23 +296,23 @@ class _ModeChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
     final selectedBg = AppColors.pillSelectedFillFor(dark);
-    final selectedEdge = dark ? AppColors.brandBright : AppColors.filledBrand;
+    final selectedEdge = AppColors.brandInk(context);
     final selectedInk = dark
         ? AppColors.textPrimary(context)
-        : AppColors.resolveInk(AppColors.palette.inkLight, selectedBg);
+        : AppColors.navSelectedInk(context);
+    void select() {
+      if (!selected) SoundScope.play(context, SoundEventType.selectionChanged);
+      onTap();
+    }
 
     return Semantics(
       button: true,
       selected: selected,
       label: AppearanceScreen.modeLabel(mode),
+      onTap: select,
       excludeSemantics: true,
       child: Pressable(
-        onTap: () {
-          if (!selected) {
-            SoundScope.play(context, SoundEventType.selectionChanged);
-          }
-          onTap();
-        },
+        onTap: select,
         sound: null,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
@@ -340,9 +340,8 @@ class _ModeChoice extends StatelessWidget {
                 AppGlyphIcon(
                   _icons[mode]!,
                   size: 20,
-                  color: selected
-                      ? selectedInk
-                      : AppColors.textSecondary(context),
+                  color:
+                      selected ? selectedInk : AppColors.textSecondary(context),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
@@ -391,18 +390,19 @@ class _PalettePreviewCard extends StatelessWidget {
         ? (activeDark ? palette.bright : palette.filledBrand)
         : AppColors.border(context);
 
+    void select() {
+      if (!selected) SoundScope.play(context, SoundEventType.selectionChanged);
+      onTap();
+    }
+
     return Semantics(
       button: true,
       selected: selected,
       label: '${palette.label}${isDefault ? ', default' : ''}',
+      onTap: select,
       excludeSemantics: true,
       child: Pressable(
-        onTap: () {
-          if (!selected) {
-            SoundScope.play(context, SoundEventType.selectionChanged);
-          }
-          onTap();
-        },
+        onTap: select,
         sound: null,
         child: AnimatedContainer(
           duration: AppMotion.respect(context, AppMotion.fast),
@@ -413,7 +413,7 @@ class _PalettePreviewCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.card - 2),
             border: Border.all(
               color: edgeColor,
-              width: selected ? 2.0 : 1.0,
+              width: selected ? AppSpacing.focusStroke : 1.0,
             ),
             boxShadow: selected ? AppShadows.card(context) : null,
           ),
@@ -433,7 +433,7 @@ class _PalettePreviewCard extends StatelessWidget {
                       children: [
                         Text(
                           palette.label,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppText.label(context).copyWith(
                             fontSize: 13,
@@ -465,9 +465,8 @@ class _PalettePreviewCard extends StatelessWidget {
                         ? Icons.check_circle_rounded
                         : Icons.circle_outlined,
                     size: 20,
-                    color: selected
-                        ? edgeColor
-                        : AppColors.textTertiary(context),
+                    color:
+                        selected ? edgeColor : AppColors.textTertiary(context),
                   ),
                 ],
               ),
@@ -493,16 +492,16 @@ class _MiniDashboardPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canvas = dark ? AppPalette.amoledBackground : palette.background;
-    final tileSurface =
-        dark ? AppPalette.amoledSurfaceAlt : palette.surface;
-    final heroBg = dark
-        ? AppPalette.amoledSurface
-        : palette.resolvedLightHeroFill;
+    final tileSurface = dark ? AppPalette.amoledSurfaceAlt : palette.surface;
+    final heroBg =
+        dark ? AppPalette.amoledSurface : palette.resolvedLightHeroFill;
     final heroInk = dark ? Colors.white : palette.resolvedLightHeroInk;
     final border = dark ? AppPalette.amoledBorder : palette.borderLight;
     final accentA = dark ? palette.bright : palette.softTints[0];
     final accentB = dark ? AppPalette.darkIncome : palette.softTints[1];
-    final accentC = dark ? AppPalette.darkInfo : palette.softTints[2 % palette.softTints.length];
+    final accentC = dark
+        ? AppPalette.darkInfo
+        : palette.softTints[2 % palette.softTints.length];
 
     return AspectRatio(
       aspectRatio: 1.24,
@@ -536,7 +535,9 @@ class _MiniDashboardPreview extends StatelessWidget {
                           width: 22,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: dark ? palette.bright : heroInk.withValues(alpha: 0.65),
+                            color: dark
+                                ? palette.bright
+                                : heroInk.withValues(alpha: 0.65),
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -605,9 +606,8 @@ class _MiniDashboardPreview extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: dark ? tileSurface : accentB,
                         borderRadius: BorderRadius.circular(7),
-                        border: dark
-                            ? Border.all(color: border, width: 0.6)
-                            : null,
+                        border:
+                            dark ? Border.all(color: border, width: 0.6) : null,
                       ),
                       child: Align(
                         alignment: Alignment.bottomLeft,
@@ -631,9 +631,8 @@ class _MiniDashboardPreview extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: dark ? tileSurface : accentA,
                         borderRadius: BorderRadius.circular(7),
-                        border: dark
-                            ? Border.all(color: border, width: 0.6)
-                            : null,
+                        border:
+                            dark ? Border.all(color: border, width: 0.6) : null,
                       ),
                       child: Align(
                         alignment: Alignment.bottomLeft,

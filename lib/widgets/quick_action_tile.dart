@@ -122,6 +122,7 @@ class QuickActionTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: action.label,
+      onTap: action.onTap,
       excludeSemantics: true,
       child: Pressable(
         onTap: action.onTap,

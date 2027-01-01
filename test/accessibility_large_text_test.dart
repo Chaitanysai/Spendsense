@@ -103,7 +103,7 @@ void main() {
     testWidgets('dashboard with data has no overflow at ${scale}x text',
         (tester) async {
       await pumpDashboard(tester, textScale: scale, seed: sampleTransactions());
-      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('Hi, Asha!'), findsOneWidget);
       // Any layout exception (e.g. RenderFlex overflow) fails the test and is
       // reported by the binding with the full widget chain.
     });
@@ -111,7 +111,7 @@ void main() {
     testWidgets('empty dashboard has no overflow at ${scale}x text',
         (tester) async {
       await pumpDashboard(tester, textScale: scale);
-      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('Hi, Asha!'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
