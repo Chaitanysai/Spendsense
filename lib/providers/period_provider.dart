@@ -1,3 +1,4 @@
+import 'package:spendsense/utils/startup_trace.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -56,7 +57,11 @@ class PeriodProvider with ChangeNotifier {
 
   // ── Init ──────────────────────────────────────────────────────────────────
 
-  Future<void> init() async {
+  Future<void>? _pending;
+  Future<void> get ready => _pending ??= _load();
+  Future<void> init() => _pending = _load();
+  Future<void> _load() => StartupTrace.measure('salaryCycle', _readCycle);
+  Future<void> _readCycle() async {
     final prefs = await SharedPreferences.getInstance();
     _salaryDay = prefs.getInt(_keySalaryDay) ?? 1;
     _setupDone = prefs.getBool(_keySetupDone) ?? false;

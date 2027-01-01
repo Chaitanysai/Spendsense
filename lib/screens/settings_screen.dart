@@ -11,6 +11,8 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/planner_provider.dart';
+import '../widgets/planner_backup_dialog.dart';
 import '../services/auth/auth_service.dart';
 import '../providers/period_provider.dart';
 import '../providers/sound_provider.dart';
@@ -514,7 +516,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.upload_file_outlined,
                 iconColor: AppColors.warning,
                 title: 'Export JSON backup',
-                subtitle: 'Save a JSON backup file',
+                subtitle: 'Save transactions only',
                 onTap: () => _exportBackup(context, transactions),
               ),
               _divider(context),
@@ -522,10 +524,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.download_outlined,
                 iconColor: AppColors.warning,
                 title: 'Import JSON backup',
-                subtitle: 'Restore a JSON backup file',
+                subtitle: 'Restore transactions only',
                 onTap: () => _importBackup(context, transactions),
               ),
               _divider(context),
+              if (context.read<PlannerProvider?>() case final planner?) ...[
+                _SettingsTile(
+                    icon: Icons.lock_outline,
+                    iconColor: AppColors.warning,
+                    title: 'Encrypted planner backup',
+                    subtitle: 'Save or restore bills and category budgets',
+                    onTap: () => showDialog<void>(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) => PlannerBackupDialog(planner))),
+                _divider(context),
+              ],
               _SettingsTile(
                 icon: Icons.delete_sweep_outlined,
                 iconColor: AppColors.danger,

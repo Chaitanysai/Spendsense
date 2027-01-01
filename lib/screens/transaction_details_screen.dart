@@ -165,7 +165,9 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                       Text(
                         widget.transaction.source == 'Manual'
                             ? 'Notes'
-                            : 'Original SMS',
+                            : widget.transaction.source.startsWith('SMS-')
+                                ? 'Original SMS'
+                                : 'Source',
                         style: AppText.title(context),
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -181,9 +183,14 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                               // display unchanged.
                               ? (widget.transaction.source == 'Manual'
                                   ? 'No note added.'
-                                  : 'The source message is not stored. '
-                                      'Amount, merchant and date were read '
-                                      'from your bank SMS.')
+                                  : widget.transaction.source == 'Imported'
+                                      ? 'Original source unavailable in this backup.'
+                                      : widget.transaction.source ==
+                                              'Email-Gmail'
+                                          ? 'Imported from Gmail.'
+                                          : 'The source message is not stored. '
+                                              'Amount, merchant and date were read '
+                                              'from your bank SMS.')
                               : SmsContentPolicy.preserve(
                                   widget.transaction.originalSms),
                           style: AppText.body(context).copyWith(height: 1.5),

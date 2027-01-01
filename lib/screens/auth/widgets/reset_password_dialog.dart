@@ -94,7 +94,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
     return AlertDialog(
       title: Text('Reset password', style: AppText.title(context)),
       content: AnimatedSize(
-        duration: AppMotion.respect(context, AppMotion.base),
+        duration: AppMotion.respect(context, AppMotion.expansion),
         curve: AppMotion.easeOut,
         alignment: Alignment.topCenter,
         child: SingleChildScrollView(

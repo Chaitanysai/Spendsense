@@ -1,3 +1,4 @@
+import 'package:spendsense/utils/startup_trace.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -43,9 +44,15 @@ import 'widgets/sound_scope.dart';
 /// (CI/development) or from the in-app AI settings, which persist them in
 /// platform-encrypted storage on the user's device.
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  StartupTrace.mark('dartMain');
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  if (StartupTrace.enabled) {
+    binding.waitUntilFirstFrameRasterized.then((_) {
+      StartupTrace.mark('firstFrameRasterized');
+    });
+  }
 
-  await _initializeFirebase();
+  final authReady = StartupTrace.measure('firebase', _initializeFirebase);
 
   runApp(
     // Sound is a garnish that any screen may emit, so it is published above the
@@ -67,7 +74,7 @@ void main() async {
           // manifest check when OTA_MANIFEST_URL was supplied at build time.
           ChangeNotifierProvider(create: (_) => UpdateProvider()..init()),
         ],
-        child: const SpendSenseApp(),
+        child: SpendSenseApp(authReady: authReady),
       ),
     ),
   );
@@ -125,7 +132,8 @@ class AuthGate extends StatelessWidget {
 }
 
 class SpendSenseApp extends StatelessWidget {
-  const SpendSenseApp({super.key});
+  final Future<void>? authReady;
+  const SpendSenseApp({super.key, this.authReady});
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +146,11 @@ class SpendSenseApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           title: 'SpendSense',
           themeMode: theme.themeMode,
+          themeAnimationDuration:
+              MediaQuery.maybeDisableAnimationsOf(context) == true
+                  ? Duration.zero
+                  : AppMotion.theme,
+          themeAnimationCurve: AppMotion.emphasized,
           theme: _buildTheme(Brightness.light, theme.fontPreset),
           darkTheme: _buildTheme(Brightness.dark, theme.fontPreset),
           // Pushed routes use a transparent Scaffold over an AppBackground in
@@ -159,7 +172,7 @@ class SpendSenseApp extends StatelessWidget {
           navigatorObservers: [PageEntryRouteObserver.instance],
           // Release-only branded hold until the local ledger is readable, so
           // the first paint of Home is the saved balance — never ₹0.
-          home: const AppLaunchGate(child: AuthGate()),
+          home: AppLaunchGate(authReady: authReady, child: const AuthGate()),
         );
       },
     );
@@ -502,6 +515,7 @@ class _MainNavigationShellState extends State<MainNavigationShell>
     // second shell, or a resume moments later cannot start a second scan.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      StartupTrace.mark('smsScheduled');
       context.read<TransactionProvider>().ensureAutoSync();
     });
   }
@@ -509,6 +523,7 @@ class _MainNavigationShellState extends State<MainNavigationShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    StartupTrace.mark('resume');
     if (!mounted) return;
     // Same gate as launch: the five-minute cooldown means a quick trip to the
     // notification shade or a permission dialog does not re-scan the inbox.

@@ -24,6 +24,7 @@ import '../widgets/glass_card.dart';
 import '../widgets/gradient_hero_card.dart';
 import '../widgets/page_entry.dart';
 import '../widgets/plan_editor.dart';
+import '../widgets/bill_reference.dart';
 import '../widgets/app_svg_icon.dart';
 
 /// Bills: recurring and upcoming payments, plus payments that already look
@@ -197,6 +198,7 @@ class _BillsScreenState extends State<BillsScreen> {
                     child: PageEntrance(
                       index: index,
                       offset: 0.04,
+                      duration: AppMotion.listChange,
                       child: _BillRow(
                         view: view,
                         onTap: () => _openDetail(context, view),
@@ -253,7 +255,6 @@ class _BillsScreenState extends State<BillsScreen> {
   void _openDetail(BuildContext context, BillView view) {
     showAppSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
       builder: (sheetContext) => _BillDetail(
         view: view,
         onHide: view.isAutoDetected
@@ -530,8 +531,7 @@ class _BillDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = DateFormat('d MMM yyyy');
-    return SafeArea(
-      top: false,
+    return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.page),
         child: Column(
@@ -562,6 +562,16 @@ class _BillDetail extends StatelessWidget {
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
+            if (view.plan case final plan?) ...[
+              if (plan.identifier != null) BillReference(plan),
+              TextButton(
+                  onPressed: () {
+                    final navigator = Navigator.of(context);
+                    navigator.pop();
+                    showPlanEditor(navigator.context, plan: plan);
+                  },
+                  child: const Text('Edit bill')),
+            ],
             Text('PAYMENT HISTORY', style: AppText.overline(context)),
             const SizedBox(height: AppSpacing.sm),
             if (view.history.isEmpty)

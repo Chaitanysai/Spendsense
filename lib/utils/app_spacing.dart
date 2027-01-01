@@ -189,13 +189,18 @@ class AppMotion {
   static const Duration bannerOut = Duration(milliseconds: 220);
   static const Duration barChange = Duration(milliseconds: 280);
   static const Duration donutChange = Duration(milliseconds: 300);
+  static const Duration selection = Duration(milliseconds: 220);
+  static const Duration expansion = Duration(milliseconds: 280);
+  static const Duration sheet = Duration(milliseconds: 310);
+  static const Duration listChange = Duration(milliseconds: 260);
+  static const Curve settle = Cubic(.2, .92, .32, 1.08);
   static const Duration fast = Duration(milliseconds: 150);
 
   /// Press feedback halves. Touch-down must read as immediate, so it is shorter
   /// than a normal micro-interaction; the release settles a little slower so
   /// the surface never snaps back.
   static const Duration pressIn = Duration(milliseconds: 90);
-  static const Duration pressOut = Duration(milliseconds: 160);
+  static const Duration pressOut = Duration(milliseconds: 140);
 
   static const Duration base = Duration(milliseconds: 250);
   static const Duration slow = Duration(milliseconds: 400);
@@ -211,7 +216,7 @@ class AppMotion {
   static const Duration tooltip = Duration(milliseconds: 180);
 
   /// Longer cross-fade used when the whole app re-themes under the user.
-  static const Duration theme = Duration(milliseconds: 320);
+  static const Duration theme = Duration(milliseconds: 250);
 
   static const Curve easeOut = Curves.easeOutCubic;
   static const Curve emphasized = Cubic(0.16, 1.0, 0.3, 1.0);
@@ -237,8 +242,8 @@ class AppSpring {
   /// overshoot, no wobble.
   static const SpringDescription nav = SpringDescription(
     mass: 1,
-    stiffness: 380,
-    damping: 30,
+    stiffness: 480,
+    damping: 36,
   );
 
   /// Theme-switch thumb. Stiffer and more damped so the small control feels

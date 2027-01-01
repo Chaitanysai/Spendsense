@@ -1,4 +1,6 @@
+import 'package:spendsense/utils/startup_trace.dart';
 import 'dart:convert';
+import '../services/planner_backup.dart';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,10 +57,9 @@ class PlannerProvider with ChangeNotifier {
 
   PlannerProvider({LedgerEncryptionService? encryption})
       : _encryption = encryption ?? LedgerEncryptionService() {
-    _initialization = _load();
+    _initialization = StartupTrace.measure('planner', _load);
   }
 
-  @visibleForTesting
   Future<void> get ready => _initialization;
 
   bool get isLoaded => _isLoaded;
@@ -92,6 +93,10 @@ class PlannerProvider with ChangeNotifier {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // A validated restore interrupted by process death is replayed
+      // before any provider fields can be observed as ready.
+      final pending = await _readRecord(prefs, _pending, _pending);
+      if (pending != null) await _activate(prefs, pending);
       _thresholds = _readThresholds(prefs);
 
       final budgets =
@@ -258,14 +263,77 @@ class PlannerProvider with ChangeNotifier {
 
   /// Warning thresholds are percentages, not amounts, so they live in ordinary
   /// preferences. Only the supported choices are accepted.
-  Future<void> setThresholds(Iterable<int> values) async {
-    await _initialization;
-    final next = normalizeBudgetThresholds(values);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-        _thresholdsPrefsKey, [for (final t in next) t.toString()]);
-    _thresholds = next;
-    _notify();
+  Future<void> setThresholds(Iterable<int> values) => _serialized(() async {
+        await _initialization;
+        _requireWritable();
+        final next = normalizeBudgetThresholds(values);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(
+            _thresholdsPrefsKey, [for (final t in next) t.toString()]);
+        _thresholds = next;
+        _notify();
+      });
+
+  static const _pending = 'planner.restore.pending.v1';
+  Future<String> exportPlanner(String passphrase) => _serialized(() async {
+        await _initialization;
+        _requireWritable();
+        return PlannerBackup.seal(
+            jsonEncode({
+              'budgets': _budgetsJson(_categoryBudgets),
+              'plans': _plansJson(_plans),
+              'hidden': _hiddenBillsJson(_hiddenBillKeys),
+              'thresholds': _thresholds,
+            }),
+            passphrase);
+      });
+
+  Future<void> restorePlanner(String data, String passphrase) =>
+      _serialized(() async {
+        await _initialization;
+        _requireWritable();
+        final raw =
+            jsonDecode(await PlannerBackup.open(data.trim(), passphrase));
+        final prefs = await SharedPreferences.getInstance();
+        await _activate(prefs, raw, stage: true);
+        _notify();
+      });
+
+  Future<void> _activate(SharedPreferences prefs, Object? raw,
+      {bool stage = false}) async {
+    if (raw is! Map || raw['thresholds'] is! List) {
+      throw const FormatException('Invalid planner.');
+    }
+    final plans = _decodePlans(raw['plans'] as Object);
+    final budgets = _decodeBudgets(raw['budgets'] as Object);
+    final hidden = _decodeHiddenBills(raw['hidden'] as Object);
+    final thresholds = List<int>.from(raw['thresholds'] as List);
+    if (thresholds.any((t) => !kBudgetThresholdChoices.contains(t)) ||
+        thresholds.toSet().length != thresholds.length) {
+      throw const FormatException('Invalid thresholds.');
+    }
+    thresholds.sort();
+    if (stage) await _writeRecord(_pending, _pending, raw);
+    try {
+      await _writeRecord(_plansPrefsKey, plansRecordId, _plansJson(plans));
+      await _writeRecord(
+          _budgetsPrefsKey, budgetsRecordId, _budgetsJson(budgets));
+      await _writeRecord(
+          _hiddenBillsPrefsKey, hiddenBillsRecordId, _hiddenBillsJson(hidden));
+      if (!await prefs.setStringList(_thresholdsPrefsKey,
+              thresholds.map((t) => t.toString()).toList()) ||
+          !await prefs.remove(_pending)) {
+        throw StateError('Restore incomplete.');
+      }
+    } catch (e) {
+      _loadError = e;
+      _notify();
+      rethrow;
+    }
+    _plans = plans;
+    _categoryBudgets = budgets;
+    _hiddenBillKeys = hidden;
+    _thresholds = thresholds;
   }
 
   Future<void> addPlan(RecurringPlan plan) => _serialized(() async {

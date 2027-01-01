@@ -1,3 +1,4 @@
+import 'package:spendsense/utils/startup_trace.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -95,10 +96,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final period = context.watch<PeriodProvider>();
     final showHistory = prefs?.includeHistory ?? false;
 
+    if (provider.isLoadingCache && provider.transactions.isEmpty) {
+      return const Scaffold(
+          body: Center(
+              child: CircularProgressIndicator(
+                  semanticsLabel: 'Loading encrypted ledger')));
+    }
+    StartupTrace.mark('homeBuild');
+    final activePeriod = period.currentPeriod;
     final allTransactions = provider.trackedTransactions.toList()
       ..sort((a, b) => b.date.compareTo(a.date));
-    final allExpenses = provider.trackedExpenses.toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    final allExpenses = allTransactions
+        .where((t) => t.type == TransactionType.expense)
+        .toList();
 
     // Home is a current-cycle dashboard. When history is off, every card below
     // the hero (category mix, recent list) is filtered to the active salary
@@ -108,14 +118,14 @@ class _HomeScreenState extends State<HomeScreen> {
         ? allTransactions
         : allTransactions
             .where(
-              (t) => PeriodMath.containsLocalDate(period.currentPeriod, t.date),
+              (t) => PeriodMath.containsLocalDate(activePeriod, t.date),
             )
             .toList();
     final trackedExpenses = showHistory
         ? allExpenses
         : allExpenses
             .where(
-              (t) => PeriodMath.containsLocalDate(period.currentPeriod, t.date),
+              (t) => PeriodMath.containsLocalDate(activePeriod, t.date),
             )
             .toList();
     final planner = context.watch<PlannerProvider?>();
@@ -140,6 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
               slivers: [
                 SliverToBoxAdapter(
                   child: PageEntrance(
+                    duration: Duration.zero,
                     child: _HeaderSection(
                       auth: auth,
                       provider: provider,
@@ -733,12 +744,13 @@ class _CycleSection extends StatelessWidget {
       builder: (context, period, _) {
         final current = period.currentPeriod;
         final previous = period.previousPeriod;
+        StartupTrace.mark('summaryBegin');
         final cycleIncome = provider.trackedTransactions
             .where((t) =>
                 t.type == TransactionType.income &&
                 PeriodMath.containsLocalDate(current, t.date))
             .fold<int>(0, (sum, t) => sum + t.amountMinor);
-        return CycleHero(
+        final hero = CycleHero(
           spentMinor: provider.totalExpensesForPeriod(current),
           incomeMinor: cycleIncome,
           budgetMinor: provider.monthlyBudgetMinor,
@@ -755,6 +767,11 @@ class _CycleSection extends StatelessWidget {
           onSetBudget: () => Navigator.of(context)
               .push(AppPageRoute(builder: (_) => const BudgetsScreen())),
         );
+        StartupTrace.mark('summaryEnd');
+        if (!provider.hasLedgerInitError && !provider.isLoadingCache) {
+          StartupTrace.dashboardFrame();
+        }
+        return hero;
       },
     );
   }

@@ -72,8 +72,8 @@ class AppFilterPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
               vertical: (AppSpacing.touchTarget - AppSpacing.filterHeight) / 2),
           child: AnimatedContainer(
-            duration: AppMotion.respect(context, AppMotion.fast),
-            curve: AppMotion.easeOut,
+            duration: AppMotion.respect(context, AppMotion.selection),
+            curve: AppMotion.settle,
             alignment: Alignment.center,
             constraints: const BoxConstraints(
                 minHeight: AppSpacing.filterHeight,
@@ -231,7 +231,7 @@ class SegmentedTrackControl<T> extends StatelessWidget {
             ? AppColors.navSelectedInkFor(true)
             : AppColors.textPrimary(context));
     final idle = AppColors.textSecondary(context);
-    final duration = AppMotion.respect(context, AppMotion.fast);
+    final duration = AppMotion.respect(context, AppMotion.selection);
     final position = segments.length == 1
         ? 0.0
         : -1.0 + 2.0 * selectedIndex / (segments.length - 1);
@@ -264,7 +264,7 @@ class SegmentedTrackControl<T> extends StatelessWidget {
           bottom: inset + gutter,
           child: AnimatedAlign(
             duration: duration,
-            curve: AppMotion.easeOut,
+            curve: AppMotion.settle,
             alignment: AlignmentDirectional(position, 0),
             child: FractionallySizedBox(
               widthFactor: 1 / segments.length,

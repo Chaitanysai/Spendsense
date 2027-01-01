@@ -1,3 +1,4 @@
+import 'package:spendsense/utils/startup_trace.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -97,7 +98,8 @@ class LedgerEncryptionService {
       return base64UrlEncode(Uint8List.fromList(List.filled(32, 0x42)));
     }
     try {
-      return await _keyStore.read(_keyName);
+      return await StartupTrace.measure(
+          'secureStoreKey', () => _keyStore.read(_keyName));
     } catch (error) {
       if (allowTestFallback) {
         return base64UrlEncode(Uint8List.fromList(List.filled(32, 0x42)));
@@ -139,7 +141,28 @@ class LedgerEncryptionService {
     String encoded, {
     String? expectedRecordId,
   }) async {
+    return _open(encoded, await _existingKey(), expectedRecordId);
+  }
+
+  /// One secure-store read per bounded load. No key survives the operation.
+  Future<void> readBatch(
+      Iterable<String> ids,
+      String Function(String) encodedFor,
+      void Function(String, String) accept) async {
+    if (ids.isEmpty) return;
     final key = await _existingKey();
+    var slice = Stopwatch()..start();
+    for (final id in ids) {
+      accept(id, await _open(encodedFor(id), key, id));
+      if (slice.elapsedMilliseconds >= 5) {
+        await Future<void>.delayed(Duration.zero);
+        slice.reset();
+      }
+    }
+  }
+
+  Future<String> _open(
+      String encoded, SecretKey key, String? expectedRecordId) async {
     try {
       final trimmed = encoded.trim();
       if (trimmed.startsWith('{')) {

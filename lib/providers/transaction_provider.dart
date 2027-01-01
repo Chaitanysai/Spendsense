@@ -1,3 +1,4 @@
+import 'package:spendsense/utils/startup_trace.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -163,7 +164,7 @@ class TransactionProvider with ChangeNotifier {
     @visibleForTesting SmsService? smsService,
   })  : _resyncFetcher = resyncFetcher,
         _smsServiceOverride = smsService {
-    _initialization = _init();
+    _initialization = StartupTrace.measure('transactions', _init);
   }
 
   final Future<List<SmsMessageModel>> Function()? _resyncFetcher;
@@ -235,8 +236,11 @@ class TransactionProvider with ChangeNotifier {
 
   Future<void> _init() async {
     try {
-      await _cache.init();
-      await Future.wait([_loadBudget(), _loadFromCache()]);
+      await StartupTrace.measure('ledgerInit', _cache.init);
+      await Future.wait([
+        StartupTrace.measure('budget', _loadBudget),
+        StartupTrace.measure('ledgerLoad', _loadFromCache)
+      ]);
       _lastSynced = _cache.lastSyncTime;
       _ledgerInitError = null;
     } catch (error) {
@@ -796,10 +800,10 @@ class TransactionProvider with ChangeNotifier {
       late List<TransactionModel> ledger;
       await _locked(() async {
         final preserved = _transactions
-            .where((t) => t.source == 'Manual' || t.source == 'Email-Gmail')
+            .where((t) => t.source != 'SMS-Parser' && t.source != 'SMS-AI')
             .toList(growable: false);
         final unique = <String, TransactionModel>{
-          for (final t in [...preserved, ...staged]) t.id: t,
+          for (final t in [...staged, ...preserved]) t.id: t,
         };
         ledger = unique.values.toList()
           ..sort((a, b) => b.date.compareTo(a.date));
@@ -1025,6 +1029,7 @@ class TransactionProvider with ChangeNotifier {
     _isSyncing = true;
     _newThisSync = 0;
     _notifyIfAlive();
+    StartupTrace.mark('gmailRequested');
     final gmailSource = source ?? GmailEmailSource();
     try {
       // Skip bodies already turned into records, and bodies already rejected:
