@@ -36,18 +36,30 @@ class _FadeIndexedStackState extends State<FadeIndexedStack>
     value: 1,
   );
 
+  final _hosts = <int, GlobalKey>{};
+  bool _reduced = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = MediaQuery.maybeDisableAnimationsOf(context) == true;
+    if (_reduced && _c.isAnimating) {
+      _c.value = 1;
+    }
+  }
+
   // Built once instead of on every rebuild.
   late final Animation<double> _curve =
       CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
-  late final Animation<Offset> _slide = Tween<Offset>(
-    begin: const Offset(0, 0.015),
-    end: Offset.zero,
-  ).animate(_curve);
+  final _travel = Tween<Offset>(begin: Offset.zero, end: Offset.zero);
+  late final _slide =
+      _travel.animate(_c.drive(CurveTween(curve: AppMotion.settle)));
 
   @override
   void didUpdateWidget(covariant FadeIndexedStack oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.index != widget.index) {
+    if (!_reduced && oldWidget.index != widget.index) {
+      _travel.begin =
+          Offset(widget.index > oldWidget.index ? 0.025 : -0.025, 0);
       _c.forward(from: 0);
     }
   }
@@ -65,14 +77,9 @@ class _FadeIndexedStackState extends State<FadeIndexedStack>
     return Stack(
       children: List.generate(widget.children.length, (i) {
         final active = i == widget.index;
-        // With reduced motion no wrapper exists for ANY child, so the chain is
-        // still identical for active and inactive tabs and nothing is rebuilt
-        // on a switch.
-        // Every tab gets a page-entry host, even while off-screen. It is the
-        // retained tab's replay signal: the host sees `active` flip when the
-        // tab is selected and restarts the page's own entrance animations
-        // without remounting the tab or losing its scroll position.
+        // Reparent the same retained tab when motion is switched off.
         final Widget hosted = PageEntryHost(
+          key: _hosts.putIfAbsent(i, () => GlobalKey()),
           active: active,
           child: widget.children[i],
         );

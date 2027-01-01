@@ -33,7 +33,9 @@ class ProviderAssistantLedger implements AssistantLedger {
   List<TransactionModel> get transactions => _transactions.transactions;
 
   @override
-  List<RecurringPlan> get plans => _planner?.plans ?? const [];
+  List<RecurringPlan> get plans =>
+      _planner?.plans.map((p) => p.copyWith(clearIdentifier: true)).toList() ??
+      const [];
 
   @override
   Set<String> get hiddenBillKeys => _planner?.hiddenBillKeys ?? const {};

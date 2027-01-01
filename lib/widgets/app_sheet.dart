@@ -15,7 +15,7 @@ const Color kSheetBarrierColor = AppColors.scrim;
 AnimationStyle appSheetAnimation(BuildContext context) {
   final reduced = MediaQuery.maybeDisableAnimationsOf(context) == true;
   return AnimationStyle(
-    duration: reduced ? Duration.zero : AppMotion.base,
+    duration: reduced ? Duration.zero : AppMotion.sheet,
     reverseDuration: reduced ? Duration.zero : AppMotion.fast,
     curve: AppMotion.emphasized,
     reverseCurve: AppMotion.easeOut,

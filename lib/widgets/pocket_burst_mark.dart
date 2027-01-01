@@ -49,6 +49,7 @@ class PocketBurstPalette {
 class PocketBurstMark extends StatelessWidget {
   /// Animation elapsed time in milliseconds (`0`..`2900`).
   final double timeMs;
+  final double coinPhase;
 
   /// When true, renders `SpendSense` and `SMART MONEY PILOT` beneath the wallet.
   final bool showWordmark;
@@ -65,6 +66,7 @@ class PocketBurstMark extends StatelessWidget {
   const PocketBurstMark({
     super.key,
     required this.timeMs,
+    this.coinPhase = 0,
     this.showWordmark = true,
     this.designScale = 1.0,
   });
@@ -74,7 +76,8 @@ class PocketBurstMark extends StatelessWidget {
     super.key,
     this.showWordmark = true,
     this.designScale = 1.0,
-  }) : timeMs = 2900;
+  })  : timeMs = 2900,
+        coinPhase = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +99,7 @@ class PocketBurstMark extends StatelessWidget {
             height: markH,
             child: CustomPaint(
               size: Size(markW, markH),
-              painter: PocketBurstPainter(timeMs: t),
+              painter: PocketBurstPainter(timeMs: t, coinPhase: coinPhase),
             ),
           ),
           if (showWordmark) ...[
@@ -153,8 +156,9 @@ class PocketBurstMark extends StatelessWidget {
 /// without clipping).
 class PocketBurstPainter extends CustomPainter {
   final double timeMs;
+  final double coinPhase;
 
-  const PocketBurstPainter({required this.timeMs});
+  const PocketBurstPainter({required this.timeMs, this.coinPhase = 0});
 
   static const double _walletW = 104.0;
   static const double _walletH = 54.0;
@@ -173,7 +177,8 @@ class PocketBurstPainter extends CustomPainter {
     // Stage 1: Wallet materialization (0–440ms) — starts gently so 200ms sits
     // around ~0.55x scale before subtle elastic overshoot into rest.
     final matP = _seg(t, 60, 460);
-    final matScale = matP <= 0 ? 0.0 : _easeOutBack(matP * matP, overshoot: 1.25);
+    final matScale =
+        matP <= 0 ? 0.0 : _easeOutBack(matP * matP, overshoot: 1.25);
 
     // Stage 4: Impact squash/expand when returning coins hit (1210–1450ms)
     double impactSx = 1.0;
@@ -463,7 +468,17 @@ class PocketBurstPainter extends CustomPainter {
               math.pi;
     } else {
       x = restX;
-      y = restY;
+      // Stationary at both loop boundaries, with staggered takeoff.
+      final progress = ((coinPhase -
+                  (restX < 0
+                      ? 0.0
+                      : restX > 0
+                          ? 0.32
+                          : 0.16)) /
+              0.56)
+          .clamp(0.0, 1.0);
+      final lift = math.sin(math.pi * progress);
+      y = restY - lift * lift * (restX == 0 ? 8 : 6);
       // Settle cleanly face-forward (0 rad) so ₹ is razor sharp at rest.
       spinAngle = 0.0;
     }
@@ -593,7 +608,7 @@ class PocketBurstPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant PocketBurstPainter oldDelegate) =>
-      oldDelegate.timeMs != timeMs;
+      oldDelegate.timeMs != timeMs || oldDelegate.coinPhase != coinPhase;
 }
 
 double _seg(double t, double a, double b) =>

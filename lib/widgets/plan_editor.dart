@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_sheet.dart';
+import 'bill_reference.dart';
 import 'app_button.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -41,10 +42,19 @@ class _PlanEditor extends StatefulWidget {
   State<_PlanEditor> createState() => _PlanEditorState();
 }
 
-class _PlanEditorState extends State<_PlanEditor> {
+class _PlanEditorState extends State<_PlanEditor> with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _showReference) {
+      setState(() => _showReference = false);
+    }
+  }
+
   late final TextEditingController _title;
   late final TextEditingController _amount;
   late String _category;
+  final _reference = TextEditingController();
+  bool _showReference = false;
   late PlanFrequency _frequency;
   late DateTime _due;
   String? _error;
@@ -53,7 +63,9 @@ class _PlanEditorState extends State<_PlanEditor> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final p = widget.plan;
+    _reference.text = p?.identifier ?? '';
     final t = widget.from;
     _title = TextEditingController(text: p?.title ?? t?.merchant ?? '');
     final minor = p?.amountMinor ?? t?.amountMinor;
@@ -82,6 +94,8 @@ class _PlanEditorState extends State<_PlanEditor> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _reference.dispose();
     _title.dispose();
     _amount.dispose();
     super.dispose();
@@ -99,26 +113,31 @@ class _PlanEditorState extends State<_PlanEditor> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final planner = context.read<PlannerProvider>();
     final existing = widget.plan;
     try {
+      final reference = RecurringPlan.cleanIdentifier(_reference.text);
       final minor = parseRupeesToPaise(_amount.text);
       final candidate = existing == null
           ? RecurringPlan.create(
               id: 'plan_${DateTime.now().microsecondsSinceEpoch}',
               title: _title.text,
               category: _category,
+              identifier: reference,
               amountMinor: minor,
               frequency: _frequency,
               nextDue: _due,
               sourceTransactionId: widget.from?.id,
             )
           : existing.copyWith(
+              clearIdentifier: reference == null,
               title: _title.text,
               category: _category,
+              identifier: reference,
               amountMinor: minor,
               frequency: _frequency,
-              nextDue: _due,
+              nextDue: _due == existing.nextDue ? null : _due,
             );
       candidate.validate();
       setState(() {
@@ -145,6 +164,7 @@ class _PlanEditorState extends State<_PlanEditor> {
   Widget build(BuildContext context) {
     final categories = {
       ...CategoryStyle.pickerCategories,
+      ...billLabels.keys,
       _category,
     }.toList();
     return Padding(
@@ -200,6 +220,27 @@ class _PlanEditorState extends State<_PlanEditor> {
               ],
               onChanged: (v) => setState(() => _category = v ?? _category),
             ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+                controller: _reference,
+                obscureText: !_showReference,
+                enableSuggestions: false,
+                autocorrect: false,
+                enableIMEPersonalizedLearning: false,
+                decoration: InputDecoration(
+                    labelText: '${referenceLabel(_category)} (optional)',
+                    helperText:
+                        'Up to 64 characters. Never enter payment credentials.',
+                    helperMaxLines: 3,
+                    suffixIcon: IconButton(
+                        tooltip: _showReference
+                            ? 'Hide reference'
+                            : 'Reveal reference',
+                        onPressed: () =>
+                            setState(() => _showReference = !_showReference),
+                        icon: AppGlyphIcon(_showReference
+                            ? Icons.visibility_off
+                            : Icons.visibility)))),
             const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<PlanFrequency>(
               initialValue: _frequency,

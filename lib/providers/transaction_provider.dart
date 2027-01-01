@@ -1,3 +1,4 @@
+import 'package:spendsense/utils/startup_trace.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -163,7 +164,7 @@ class TransactionProvider with ChangeNotifier {
     @visibleForTesting SmsService? smsService,
   })  : _resyncFetcher = resyncFetcher,
         _smsServiceOverride = smsService {
-    _initialization = _init();
+    _initialization = StartupTrace.measure('transactions', _init);
   }
 
   final Future<List<SmsMessageModel>> Function()? _resyncFetcher;
@@ -235,8 +236,11 @@ class TransactionProvider with ChangeNotifier {
 
   Future<void> _init() async {
     try {
-      await _cache.init();
-      await Future.wait([_loadBudget(), _loadFromCache()]);
+      await StartupTrace.measure('ledgerInit', _cache.init);
+      await Future.wait([
+        StartupTrace.measure('budget', _loadBudget),
+        StartupTrace.measure('ledgerLoad', _loadFromCache)
+      ]);
       _lastSynced = _cache.lastSyncTime;
       _ledgerInitError = null;
     } catch (error) {
@@ -746,9 +750,7 @@ class TransactionProvider with ChangeNotifier {
         return false;
       }
 
-      final staged = <TransactionModel>[];
-      final cache = TransactionCacheService();
-      await cache.init();
+      final staged = <String, TransactionModel>{};
       final smartParser = SmartParser();
       final aiParser = GeminiService();
 
@@ -768,20 +770,7 @@ class TransactionProvider with ChangeNotifier {
           }
         }
         if (result != null) {
-          result = _withBillHint(result, msg.body);
-          // A rebuild must not discard a user's own edits to a known row.
-          final existing =
-              _transactions.where((t) => t.id == result!.id).firstOrNull;
-          staged.add(existing == null
-              ? _stampSyncMeta(result)
-              : result.copyWith(
-                  category: existing.category,
-                  isExcluded: existing.isExcluded,
-                  needsReview: false,
-                  bank: existing.bank,
-                  syncId: existing.syncId,
-                  updatedAtMs: existing.updatedAtMs,
-                ));
+          staged[result.id] = _withBillHint(result, msg.body);
         }
       }
 
@@ -789,27 +778,23 @@ class TransactionProvider with ChangeNotifier {
         debugPrint('↩️ Resync parsed nothing — ledger left unchanged');
         return false;
       }
-      // Build and activate the replacement ledger inside the shared lock, so a
-      // concurrent save cannot be read as "old" state and then dropped by the
-      // replacement. Manual entries AND email imports cannot be recreated from
-      // SMS, so both are carried over.
-      late List<TransactionModel> ledger;
+      // Resolve edits only after acquiring the lock. A user may have
+      // saved a correction while the message scan was still running.
       await _locked(() async {
-        final preserved = _transactions
-            .where((t) => t.source == 'Manual' || t.source == 'Email-Gmail')
-            .toList(growable: false);
-        final unique = <String, TransactionModel>{
-          for (final t in [...preserved, ...staged]) t.id: t,
-        };
-        ledger = unique.values.toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
-        await _cache.replaceAllWithIds(
-          ledger,
-          expectedIds: {for (final t in ledger) t.id},
-        );
+        final saved = {for (final tx in _transactions) tx.id: tx};
+        final ledger = <TransactionModel>[
+          for (final row in staged.values)
+            saved[row.id]?.rebuiltFrom(row) ?? _stampSyncMeta(row),
+          // A missing SMS must never erase an edit or ambiguous history.
+          for (final old in saved.values)
+            if (!staged.containsKey(old.id) &&
+                (!old.fromSms || old.smsEdits?.isEmpty != true))
+              old,
+        ]..sort((a, b) => b.date.compareTo(a.date));
+        await _cache.replaceAllWithIds(ledger,
+            expectedIds: {for (final row in ledger) row.id});
+        _transactions = ledger;
       });
-
-      _transactions = ledger;
       _lastSynced = DateTime.now();
       _notifyIfAlive();
       return true;
@@ -838,21 +823,22 @@ class TransactionProvider with ChangeNotifier {
     _transactions = next;
   }
 
-  Future<void> toggleExclude(String id) async {
+  Future<void> _editRow(
+      String id, TransactionModel Function(TransactionModel) edit) async {
     await _initialization;
     if (_ledgerInitError != null) return;
-    final index = _transactions.indexWhere((t) => t.id == id);
-    if (index != -1) {
-      final updated = _stampSyncMeta(_transactions[index].copyWith(
-        isExcluded: !_transactions[index].isExcluded,
-      ));
-      // Persist inside the shared lock before touching memory, so a concurrent
-      // SMS/email activation cannot be dropped by this single-record write.
-      await _locked(() => _cache.put(updated));
+    await _locked(() async {
+      final index = _transactions.indexWhere((t) => t.id == id);
+      if (index < 0) return;
+      final updated = _stampSyncMeta(edit(_transactions[index]));
+      await _cache.put(updated);
       _replaceAt(index, updated);
       _notifyIfAlive();
-    }
+    });
   }
+
+  Future<void> toggleExclude(String id) =>
+      _editRow(id, (row) => row.userEdit(isExcluded: !row.isExcluded));
 
   /// Sets the exclusion flag on several records through ONE journalled write.
   ///
@@ -873,7 +859,7 @@ class TransactionProvider with ChangeNotifier {
       final updated = <TransactionModel>[];
       for (final tx in _transactions) {
         if (!ids.contains(tx.id) || tx.isExcluded == isExcluded) continue;
-        updated.add(_stampSyncMeta(tx.copyWith(isExcluded: isExcluded)));
+        updated.add(_stampSyncMeta(tx.userEdit(isExcluded: isExcluded)));
       }
       if (updated.isEmpty) return 0;
       await _cache.putAll(updated);
@@ -947,7 +933,7 @@ class TransactionProvider with ChangeNotifier {
       for (final tx in _transactions) {
         final target = previousStates[tx.id];
         if (target == null || tx.isExcluded == target) continue;
-        updated.add(_stampSyncMeta(tx.copyWith(isExcluded: target)));
+        updated.add(_stampSyncMeta(tx.userEdit(isExcluded: target)));
       }
       if (updated.isEmpty) return 0;
       await _cache.putAll(updated);
@@ -961,20 +947,10 @@ class TransactionProvider with ChangeNotifier {
     });
   }
 
-  Future<void> updateCategory(String id, String newCategory) async {
-    await _initialization;
-    if (_ledgerInitError != null) return;
-    final index = _transactions.indexWhere((t) => t.id == id);
-    if (index != -1) {
-      final updated = _stampSyncMeta(_transactions[index].copyWith(
-        category: newCategory,
-        needsReview: false,
-      ));
-      await _locked(() => _cache.put(updated));
-      _replaceAt(index, updated);
-      _notifyIfAlive();
-    }
-  }
+  Future<void> updateCategory(String id, String newCategory) => _editRow(
+      id,
+      (row) =>
+          row.userEdit(category: newCategory).copyWith(needsReview: false));
 
   Future<void> updateTransaction(
     String id, {
@@ -984,27 +960,23 @@ class TransactionProvider with ChangeNotifier {
     required TransactionType type,
     required bool isExcluded,
     String? bank,
-  }) async {
-    await _initialization;
-    if (_ledgerInitError != null) return;
-    final index = _transactions.indexWhere((t) => t.id == id);
-    if (index == -1) return;
-
-    final updated = _stampSyncMeta(_transactions[index].copyWith(
-      amountMinor: amount,
-      merchant: merchant,
-      category: category,
-      type: type,
-      isExcluded: isExcluded,
-      needsReview: false,
-      // A supplied value (including an empty string, which clears the bank)
-      // wins; omitting it preserves whatever was already stored.
-      bank: bank,
-    ));
-    await _locked(() => _cache.put(updated));
-    _replaceAt(index, updated);
-    _notifyIfAlive();
-  }
+    TransactionModel? editorBaseline,
+  }) =>
+      _editRow(id, (row) {
+        // Compare the explicit save to the form as opened, not to a parser
+        // result. Untouched form fields must not undo a concurrent refresh.
+        final before = editorBaseline ?? row;
+        return row
+            .userEdit(
+              amountMinor: amount == before.amountMinor ? null : amount,
+              merchant: merchant == before.merchant.trim() ? null : merchant,
+              category: category == before.category ? null : category,
+              type: type == before.type ? null : type,
+              isExcluded: isExcluded == before.isExcluded ? null : isExcluded,
+              bank: bank == (before.bank?.trim() ?? '') ? null : bank,
+            )
+            .copyWith(needsReview: false);
+      });
 
   /// Imports bank alert emails from Gmail.
   ///
@@ -1025,6 +997,7 @@ class TransactionProvider with ChangeNotifier {
     _isSyncing = true;
     _newThisSync = 0;
     _notifyIfAlive();
+    StartupTrace.mark('gmailRequested');
     final gmailSource = source ?? GmailEmailSource();
     try {
       // Skip bodies already turned into records, and bodies already rejected:

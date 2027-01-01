@@ -301,7 +301,7 @@ class _AuthScreenState extends State<AuthScreen> {
           // Inline error strip — never a SnackBar. Slides in as it appears
           // so the button below moves instead of jumping.
           AnimatedSize(
-            duration: AppMotion.respect(context, AppMotion.fast),
+            duration: AppMotion.respect(context, AppMotion.expansion),
             curve: AppMotion.easeOut,
             alignment: Alignment.topCenter,
             child: error == null

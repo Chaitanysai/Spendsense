@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/transaction_provider.dart';
+import '../providers/period_provider.dart';
+import '../providers/planner_provider.dart';
 import '../widgets/pocket_burst_mark.dart';
 
 /// Branded pure-black launch gate using **Pocket Burst 5E** (UI-009).
@@ -17,18 +19,20 @@ import '../widgets/pocket_burst_mark.dart';
 ///   resume, navigation, or palette rebuilds.
 /// * Respects `MediaQuery.maybeDisableAnimationsOf(context)` by showing the
 ///   settled resting mark immediately and handing off as soon as data is ready.
-/// * Release-only by default so debug widget tests keep direct routing;
+/// * Enabled on real launches. Standalone debug previews keep direct routing;
 ///   [forceShow] enables deterministic testing and evidence capture.
 class AppLaunchGate extends StatefulWidget {
   final Widget child;
   final bool? forceShow;
   final Duration minimumDuration;
+  final Future<void>? authReady;
 
   const AppLaunchGate({
     super.key,
     required this.child,
     this.forceShow,
-    this.minimumDuration = const Duration(milliseconds: 1650),
+    this.authReady,
+    this.minimumDuration = Duration.zero,
   });
 
   @override
@@ -38,8 +42,10 @@ class AppLaunchGate extends StatefulWidget {
 class _AppLaunchGateState extends State<AppLaunchGate> {
   bool _started = false;
   bool _ready = false;
+  bool _failed = false;
 
-  bool get _enabled => widget.forceShow ?? kReleaseMode;
+  bool get _enabled =>
+      widget.forceShow ?? (widget.authReady != null || !kDebugMode);
 
   @override
   void didChangeDependencies() {
@@ -52,17 +58,19 @@ class _AppLaunchGateState extends State<AppLaunchGate> {
   Future<void> _hold() async {
     final started = DateTime.now();
 
-    TransactionProvider? transactions;
+    final transactions = context.read<TransactionProvider?>();
+    final period = context.read<PeriodProvider?>();
+    final planner = context.read<PlannerProvider?>();
     try {
-      transactions = context.read<TransactionProvider>();
+      await Future.wait<void>([
+        if (widget.authReady case final ready?) ready,
+        if (transactions != null) transactions.ready,
+        if (period != null) period.ready,
+        if (planner != null) planner.ready,
+      ]);
     } catch (_) {
-      // Embedded previews may not publish TransactionProvider.
-    }
-
-    try {
-      await transactions?.ready.timeout(const Duration(seconds: 8));
-    } catch (_) {
-      // A failed ledger still opens the app; Home surfaces the error state.
+      if (mounted) setState(() => _failed = true);
+      return;
     }
 
     final reduced =
@@ -79,8 +87,21 @@ class _AppLaunchGateState extends State<AppLaunchGate> {
   Widget build(BuildContext context) {
     if (!_enabled) return widget.child;
 
+    if (_failed) {
+      return Scaffold(
+          body: Center(
+              child: TextButton(
+                  onPressed: () {
+                    setState(() => _failed = false);
+                    context.read<PeriodProvider?>()?.init();
+                    unawaited(_hold());
+                  },
+                  child: const Text('Unable to load saved settings. Retry'))));
+    }
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 320),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 240),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       child: _ready
@@ -97,7 +118,7 @@ class _AppLaunchGateState extends State<AppLaunchGate> {
 /// flash, no ring, and no icon container.
 class SpendSenseLaunchScreen extends StatefulWidget {
   /// Optional pinned timestamp in milliseconds for deterministic frame capture
-  /// and animation tests. When null, plays the real 2.9 s choreography once.
+  /// and animation tests. When null, plays the entrance once and loops only coins.
   final double? fixedTimeMs;
 
   const SpendSenseLaunchScreen({super.key, this.fixedTimeMs});
@@ -110,10 +131,20 @@ class _SpendSenseLaunchScreenState extends State<SpendSenseLaunchScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: PocketBurstMark.totalDuration,
+    duration: const Duration(milliseconds: 1720),
   );
 
   bool _played = false;
+  bool _loop = false;
+  void _repeat(AnimationStatus status) {
+    if (status != AnimationStatus.completed ||
+        _loop ||
+        widget.fixedTimeMs != null) {
+      return;
+    }
+    _loop = true;
+    _controller.repeat(period: const Duration(milliseconds: 1440));
+  }
 
   @override
   void didChangeDependencies() {
@@ -126,11 +157,14 @@ class _SpendSenseLaunchScreenState extends State<SpendSenseLaunchScreen>
     }
     final reduced = MediaQuery.maybeDisableAnimationsOf(context) == true;
     if (reduced) {
+      _controller.removeStatusListener(_repeat);
+      _loop = false;
       _controller.stop();
       _controller.value = 1.0;
       _played = true;
     } else if (!_played) {
       _played = true;
+      _controller.addStatusListener(_repeat);
       _controller.forward();
     }
   }
@@ -175,14 +209,16 @@ class _SpendSenseLaunchScreenState extends State<SpendSenseLaunchScreen>
                     animation: _controller,
                     builder: (context, _) {
                       final ms = widget.fixedTimeMs ??
-                          _controller.value *
-                              PocketBurstMark.totalDuration.inMilliseconds;
+                          (_loop ? 1720.0 : _controller.value * 1720.0);
                       return Semantics(
                         label: 'SpendSense',
                         image: true,
                         excludeSemantics: true,
                         child: PocketBurstMark(
                           timeMs: ms,
+                          coinPhase: _loop && widget.fixedTimeMs == null
+                              ? _controller.value
+                              : 0,
                           showWordmark: true,
                           designScale: scale,
                         ),

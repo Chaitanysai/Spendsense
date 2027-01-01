@@ -209,7 +209,7 @@ class _PressFeedbackState extends State<PressFeedback> {
           context,
           pressing ? AppMotion.pressIn : AppMotion.pressOut,
         ),
-        curve: pressing ? AppMotion.easeOut : AppMotion.emphasized,
+        curve: pressing ? AppMotion.easeOut : AppMotion.settle,
         child: widget.child,
       ),
     );

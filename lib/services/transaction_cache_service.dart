@@ -717,6 +717,8 @@ class TransactionCacheService {
       a.needsReview == b.needsReview &&
       a.billKindHint == b.billKindHint &&
       a.billReminderHint == b.billReminderHint &&
+      // Only SMS rows persist edit metadata; compare what serialization keeps.
+      setEquals(a.fromSms ? a.smsEdits : null, b.fromSms ? b.smsEdits : null) &&
       a.updatedAtMs == b.updatedAtMs;
 
   bool contains(String smsId) =>
@@ -910,13 +912,25 @@ class TransactionCacheService {
   Future<List<TransactionModel>> loadAll() async {
     _assertInit();
     final results = <TransactionModel>[];
-    for (final id in _cachedIds) {
-      final tx = await get(id);
-      if (tx == null) {
-        throw const LedgerMigrationException('missing_encrypted_record',
-            'An encrypted ledger record is missing.');
-      }
-      results.add(tx);
+    try {
+      await _encryption.readBatch(_cachedIds.toList(growable: false), (id) {
+        final raw = _prefs.getString('$_encryptedPrefix$id');
+        if (raw == null) {
+          throw const LedgerMigrationException('missing_encrypted_record',
+              'An encrypted ledger record is missing.');
+        }
+        return raw;
+      }, (id, clear) {
+        final tx = TransactionModel.fromJson(
+            jsonDecode(clear) as Map<String, dynamic>);
+        if (tx.id != id) throw const FormatException('Record id mismatch');
+        results.add(tx);
+      });
+    } on LedgerMigrationException {
+      rethrow;
+    } catch (_) {
+      throw const LedgerMigrationException(
+          'decrypt_failed', 'A ledger record could not be authenticated.');
     }
     results.sort((a, b) => b.date.compareTo(a.date));
     debugPrint('📦 Local DB loaded ${results.length} transactions');
@@ -1216,6 +1230,18 @@ class TransactionCacheService {
                   'currency': 'INR',
                   'amountMinor': tx.amountMinor,
                   'id': tx.id,
+                  // Bank values stay private. Retain the override marker for
+                  // an explicit clear, but never export a bank name here.
+                  if (tx.fromSms && tx.smsEdits != null)
+                    'smsEdits': tx.encodedSmsEdits,
+                  'source': const {
+                    'Manual',
+                    'Email-Gmail',
+                    'SMS-Parser',
+                    'SMS-AI'
+                  }.contains(tx.source)
+                      ? tx.source
+                      : 'Imported',
                   'type':
                       tx.type == TransactionType.income ? 'income' : 'expense',
                   'merchant': tx.merchant,
@@ -1506,6 +1532,15 @@ class TransactionCacheService {
       throw bad('invalid_field', 'A record has a field of the wrong type.');
     }
 
+    // Legacy redacted backups cannot prove that a row is recoverable from SMS.
+    if ((json['source'] as String?)?.trim().isEmpty ?? true) {
+      json['source'] = 'Imported';
+    }
+    try {
+      TransactionModel.decodeSmsEdits(json['smsEdits']);
+    } on FormatException {
+      throw bad('invalid_field', 'Invalid SMS edit metadata.');
+    }
     return TransactionModel.fromJson(json);
   }
 

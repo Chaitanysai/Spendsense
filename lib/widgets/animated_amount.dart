@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../utils/app_spacing.dart';
 
-/// Animated numeric text: eases from zero on first build, then eases between
+/// Animated numeric text: starts at the supplied value, then eases between
 /// value changes. Respects reduced-motion by snapping to the end value.
 ///
 /// It deliberately does NOT re-count from zero when the page is re-entered.
@@ -36,7 +36,7 @@ class AnimatedAmount extends StatelessWidget {
     // (or a page re-entry) keeps the finished value and only a genuine `value`
     // change animates — from wherever it currently is.
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: value),
+      tween: Tween<double>(begin: value, end: value),
       duration: d,
       curve: AppMotion.emphasized,
       builder: (context, v, _) => Text(format(v), style: style),

@@ -57,6 +57,23 @@ class RecurringPlan {
 
   /// Transaction this plan was created from, if any (reference only).
   final String? sourceTransactionId;
+  final String? identifier;
+
+  static String? cleanIdentifier(String? input) {
+    final v = input?.trim() ?? '';
+    if (v.isEmpty) return null;
+    if (v.length > 64 ||
+        !RegExp(r'^[a-zA-Z0-9 ./_-]+$').hasMatch(v) ||
+        !RegExp('[a-zA-Z0-9]').hasMatch(v)) {
+      throw const FormatException(
+          'Use up to 64 letters, digits, spaces or . / _ -');
+    }
+    if (RegExp(r'^\d{13,19}$').hasMatch(v.replaceAll(RegExp(r'[ ./_-]'), ''))) {
+      throw const FormatException(
+          'Use a short reference, never a full payment card number.');
+    }
+    return v;
+  }
 
   const RecurringPlan({
     required this.id,
@@ -67,6 +84,7 @@ class RecurringPlan {
     required this.nextDue,
     required this.anchorDay,
     this.sourceTransactionId,
+    this.identifier,
   });
 
   factory RecurringPlan.create({
@@ -77,6 +95,7 @@ class RecurringPlan {
     required PlanFrequency frequency,
     required DateTime nextDue,
     String? sourceTransactionId,
+    String? identifier,
   }) {
     final due = PeriodMath.dateOnly(nextDue);
     return RecurringPlan(
@@ -88,11 +107,16 @@ class RecurringPlan {
       nextDue: due,
       anchorDay: due.day,
       sourceTransactionId: sourceTransactionId,
+      identifier: cleanIdentifier(identifier),
     );
   }
 
   /// Throws [FormatException] for an invalid plan.
   void validate() {
+    if (identifier != cleanIdentifier(identifier)) {
+      throw const FormatException('Invalid reference.');
+    }
+
     if (id.isEmpty) throw const FormatException('Plan id is empty.');
     if (title.trim().isEmpty || title.length > 80) {
       throw const FormatException('Plan name must be 1-80 characters.');
@@ -146,6 +170,7 @@ class RecurringPlan {
         nextDue: followingDue,
         anchorDay: anchorDay,
         sourceTransactionId: sourceTransactionId,
+        identifier: cleanIdentifier(identifier),
       );
 
   /// The same plan rolled forward to its first due date on or after [today].
@@ -166,6 +191,8 @@ class RecurringPlan {
     int? amountMinor,
     PlanFrequency? frequency,
     DateTime? nextDue,
+    String? identifier,
+    bool clearIdentifier = false,
   }) {
     final due = nextDue == null ? this.nextDue : PeriodMath.dateOnly(nextDue);
     return RecurringPlan(
@@ -177,6 +204,9 @@ class RecurringPlan {
       nextDue: due,
       anchorDay: nextDue == null ? anchorDay : due.day,
       sourceTransactionId: sourceTransactionId,
+      identifier: clearIdentifier
+          ? null
+          : cleanIdentifier(identifier ?? this.identifier),
     );
   }
 
@@ -188,6 +218,7 @@ class RecurringPlan {
         'frequency': frequency.name,
         'nextDue': _ymd(nextDue),
         'anchorDay': anchorDay,
+        if (identifier != null) 'identifier': identifier,
         if (sourceTransactionId != null)
           'sourceTransactionId': sourceTransactionId,
       };
@@ -204,7 +235,8 @@ class RecurringPlan {
     final due = raw['nextDue'];
     final anchor = raw['anchorDay'];
     final source = raw['sourceTransactionId'];
-    if (id is! String ||
+    if ((raw['identifier'] != null && raw['identifier'] is! String) ||
+        id is! String ||
         title is! String ||
         category is! String ||
         amount is! int ||
@@ -228,6 +260,7 @@ class RecurringPlan {
       nextDue: DateTime(parsed.year, parsed.month, parsed.day),
       anchorDay: anchor,
       sourceTransactionId: source as String?,
+      identifier: cleanIdentifier(raw['identifier'] as String?),
     );
     plan.validate();
     return plan;
