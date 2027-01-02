@@ -9,6 +9,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -18,6 +19,8 @@ import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
@@ -144,10 +147,19 @@ object AutoSyncWorkManager {
                 SOURCE_GMAIL -> WORK_GMAIL
                 else -> return null
             }
-            val infos = WorkManager.getInstance(context.applicationContext)
-                .getWorkInfosForUniqueWork(uniqueName)
-                .get()
+            val infos = runBlocking {
+                withTimeoutOrNull(5_000L) {
+                    WorkManager.getInstance(context.applicationContext)
+                        .getWorkInfosForUniqueWorkFlow(uniqueName)
+                        .first()
+                }
+            } ?: return null
             val next = infos
+                .filter {
+                    it.state == WorkInfo.State.ENQUEUED ||
+                        it.state == WorkInfo.State.RUNNING ||
+                        it.state == WorkInfo.State.BLOCKED
+                }
                 .map { it.nextScheduleTimeMillis }
                 .filter { it > 0L && it < Long.MAX_VALUE }
                 .minOrNull()
