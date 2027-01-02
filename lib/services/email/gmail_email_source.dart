@@ -29,6 +29,18 @@ class EmailAuthUnavailableException implements Exception {
   String toString() => 'EmailAuthUnavailableException: $message';
 }
 
+/// Thrown when a previously granted Gmail session or access token has expired
+/// or been revoked and the user must reconnect interactively.
+class EmailAuthExpiredException extends EmailAuthUnavailableException {
+  const EmailAuthExpiredException([
+    super.message = 'Gmail authorization expired. Reconnect Gmail in '
+        'Email import settings.',
+  ]);
+
+  @override
+  String toString() => 'EmailAuthExpiredException: $message';
+}
+
 /// One bank alert message returned by [GmailEmailSource].
 class GmailAlert {
   final String id;
@@ -305,9 +317,7 @@ class GmailEmailSource {
     } catch (_) {
       // Fall through to the actionable error below.
     }
-    throw const EmailAuthUnavailableException(
-      'Gmail needs to be reconnected before syncing.',
-    );
+    throw const EmailAuthExpiredException();
   }
 
   Future<GoogleSignInAccount> _connectInteractive() async {
@@ -359,8 +369,16 @@ class GmailEmailSource {
     }
     await _initialise();
     final account = await _syncSilently();
-    final authorization =
-        await account.authorizationClient.authorizeScopes(const [scope]);
+    late final GoogleSignInClientAuthorization authorization;
+    try {
+      authorization =
+          await account.authorizationClient.authorizeScopes(const [scope]);
+    } catch (_) {
+      throw const EmailAuthExpiredException();
+    }
+    if (authorization.accessToken.isEmpty) {
+      throw const EmailAuthExpiredException();
+    }
     final client = GmailTokenClient(authorization.accessToken);
     final api = gmail.GmailApi(client);
     // The Gmail client owns no request-specific auth state; the bearer header
@@ -409,6 +427,11 @@ class GmailEmailSource {
         );
       }
       return results;
+    } on gmail.DetailedApiRequestError catch (e) {
+      if (e.status == 401) {
+        throw const EmailAuthExpiredException();
+      }
+      rethrow;
     } finally {
       client.close();
     }

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
 import 'providers/transaction_provider.dart';
+import 'providers/auto_sync_controller.dart';
 import 'providers/auth_provider.dart';
 import 'providers/period_provider.dart';
 import 'providers/planner_provider.dart';
@@ -64,6 +65,13 @@ void main() async {
       child: MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => TransactionProvider()),
+          ChangeNotifierProxyProvider<TransactionProvider, AutoSyncController>(
+            create: (ctx) => AutoSyncController(
+              transactions: ctx.read<TransactionProvider>(),
+            ),
+            update: (ctx, tx, previous) =>
+                previous ?? AutoSyncController(transactions: tx),
+          ),
           ChangeNotifierProvider(create: (_) => AuthProvider()),
           ChangeNotifierProvider(create: (_) => PeriodProvider()..init()),
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
@@ -516,7 +524,12 @@ class _MainNavigationShellState extends State<MainNavigationShell>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       StartupTrace.mark('smsScheduled');
-      context.read<TransactionProvider>().ensureAutoSync();
+      final autoSync = context.read<AutoSyncController?>();
+      if (autoSync != null) {
+        autoSync.onAppForeground();
+      } else {
+        context.read<TransactionProvider>().ensureAutoSync();
+      }
     });
   }
 
@@ -525,9 +538,12 @@ class _MainNavigationShellState extends State<MainNavigationShell>
     if (state != AppLifecycleState.resumed) return;
     StartupTrace.mark('resume');
     if (!mounted) return;
-    // Same gate as launch: the five-minute cooldown means a quick trip to the
-    // notification shade or a permission dialog does not re-scan the inbox.
-    context.read<TransactionProvider>().ensureAutoSync();
+    final autoSync = context.read<AutoSyncController?>();
+    if (autoSync != null) {
+      autoSync.onAppForeground();
+    } else {
+      context.read<TransactionProvider>().ensureAutoSync();
+    }
   }
 
   @override

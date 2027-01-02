@@ -1,4 +1,5 @@
 import 'package:spendsense/utils/startup_trace.dart';
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -63,6 +64,20 @@ class TransactionProvider with ChangeNotifier {
   bool _disposed = false;
   Future<void>? _smsSyncInFlight;
   Future<bool>? _resyncInFlight;
+  Future<void>? _gmailSyncInFlight;
+  SmsSyncReport _lastSmsSyncReport = const SmsSyncReport(
+    outcome: SmsSyncOutcome.idle,
+  );
+
+  /// True if any ledger import operation (SMS scan, full rebuild, or Gmail
+  /// import) is currently active. Used to guarantee zero overlapping syncs.
+  bool get _hasAnySyncInFlight =>
+      _smsSyncInFlight != null ||
+      _resyncInFlight != null ||
+      _gmailSyncInFlight != null ||
+      _isSyncing;
+
+  SmsSyncReport get lastSmsSyncReport => _lastSmsSyncReport;
 
   void _notifyIfAlive() {
     if (!_disposed) notifyListeners();
@@ -504,8 +519,16 @@ class TransactionProvider with ChangeNotifier {
   Future<void> syncFromSms({bool userInitiated = false}) {
     final current = _smsSyncInFlight;
     if (current != null) return current;
+    // Never overlap an SMS scan with an in-flight Gmail import or full resync.
+    if (_resyncInFlight != null || _gmailSyncInFlight != null || _isSyncing) {
+      _lastSmsSyncReport = const SmsSyncReport(outcome: SmsSyncOutcome.busy);
+      return _resyncInFlight ?? _gmailSyncInFlight ?? Future<void>.value();
+    }
 
-    final operation = _syncFromSms(userInitiated: userInitiated);
+    final operation = _syncFromSms(
+      userInitiated: userInitiated,
+      requestPermission: true,
+    ).then<void>((_) {});
     _smsSyncInFlight = operation;
     operation.then<void>(
       (_) {
@@ -516,6 +539,32 @@ class TransactionProvider with ChangeNotifier {
       },
     );
     return operation;
+  }
+
+  /// Runs an incremental SMS sync and returns a structured outcome so callers
+  /// (such as [AutoSyncController]) never confuse busy, denied, unavailable,
+  /// or failed runs with an empty successful scan.
+  Future<SmsSyncReport> syncFromSmsDetailed({
+    bool userInitiated = false,
+    bool requestPermission = false,
+  }) async {
+    if (_hasAnySyncInFlight) {
+      return const SmsSyncReport(outcome: SmsSyncOutcome.busy);
+    }
+    late SmsSyncReport report;
+    final operation = _syncFromSms(
+      userInitiated: userInitiated,
+      requestPermission: requestPermission,
+    ).then((value) {
+      report = value;
+    });
+    _smsSyncInFlight = operation;
+    try {
+      await operation;
+      return report;
+    } finally {
+      if (identical(_smsSyncInFlight, operation)) _smsSyncInFlight = null;
+    }
   }
 
   /// The automatic trigger: app launch and resume from background.
@@ -558,28 +607,45 @@ class TransactionProvider with ChangeNotifier {
     }
   }
 
-  Future<void> _syncFromSms({bool userInitiated = false}) async {
+  Future<SmsSyncReport> _syncFromSms({
+    bool userInitiated = false,
+    bool requestPermission = true,
+  }) async {
     await _initialization;
-    if (_ledgerInitError != null) return;
+    if (_ledgerInitError != null) {
+      final report =
+          const SmsSyncReport(outcome: SmsSyncOutcome.ledgerUnavailable);
+      _lastSmsSyncReport = report;
+      return report;
+    }
     _isSyncing = true;
     _newThisSync = 0;
     _notifyIfAlive();
+
+    var scanned = 0;
+    var imported = 0;
+    var skipped = 0;
+    SmsSyncReport report = const SmsSyncReport(outcome: SmsSyncOutcome.failed);
 
     try {
       final smsService = _smsServiceOverride ?? SmsService();
       final smartParser = SmartParser();
       final aiParser = GeminiService();
 
-      final hasPermission = await smsService.requestPermissions(
-        openSettingsIfBlocked: userInitiated,
-      );
+      // Automatic/background syncs check current grant status without showing
+      // an OS permission dialog or opening settings.
+      final hasPermission = requestPermission
+          ? await smsService.requestPermissions(
+              openSettingsIfBlocked: userInitiated,
+            )
+          : await smsService.hasPermission();
       if (!hasPermission) {
-        // A denied permission is a real, actionable state: nothing was scanned
-        // and the user can fix it. It used to return in silence.
+        // A denied or revoked permission is a real, actionable state: nothing
+        // was scanned and the user can fix it. It used to return in silence.
         _syncFailure = SyncFailure.permissionDenied;
-        _isSyncing = false;
-        _notifyIfAlive();
-        return;
+        report = const SmsSyncReport(outcome: SmsSyncOutcome.permissionDenied);
+        _lastSmsSyncReport = report;
+        return report;
       }
 
       final fetcher = _resyncFetcher;
@@ -588,6 +654,7 @@ class TransactionProvider with ChangeNotifier {
           : await smsService.fetchTransactionSms(
               fromDate: _smsScanStartDate,
             );
+      scanned = messages.length;
 
       final newMessages = messages
           .where((msg) => msg.id.isNotEmpty && !_cache.contains(msg.id))
@@ -600,9 +667,12 @@ class TransactionProvider with ChangeNotifier {
         _lastSynced = DateTime.now();
         _syncFailure = null;
         await _cache.updateSyncMeta();
-        _isSyncing = false;
-        _notifyIfAlive();
-        return;
+        report = SmsSyncReport(
+          outcome: SmsSyncOutcome.succeeded,
+          scanned: scanned,
+        );
+        _lastSmsSyncReport = report;
+        return report;
       }
 
       final newTxs = <TransactionModel>[];
@@ -640,6 +710,7 @@ class TransactionProvider with ChangeNotifier {
         }
       }
 
+      skipped = rejected.length;
       if (rejected.isNotEmpty) {
         debugPrint('SMS FILTER: ${rejected.length} messages skipped');
       }
@@ -658,6 +729,7 @@ class TransactionProvider with ChangeNotifier {
             if (!byId.containsKey(tx.id)) tx,
         ]..sort((a, b) => b.date.compareTo(a.date));
         _newThisSync = byId.length;
+        imported = byId.length;
       }
 
       if (rejected.isNotEmpty) {
@@ -671,6 +743,13 @@ class TransactionProvider with ChangeNotifier {
 
       _lastSynced = DateTime.now();
       _syncFailure = null;
+      report = SmsSyncReport(
+        outcome: SmsSyncOutcome.succeeded,
+        scanned: scanned,
+        imported: imported,
+        skipped: skipped,
+      );
+      _lastSmsSyncReport = report;
       debugPrint(
           '✅ Sync complete — ${newTxs.length} new transactions saved locally');
     } catch (e) {
@@ -678,6 +757,8 @@ class TransactionProvider with ChangeNotifier {
       // must not imply it did.
       debugPrint('❌ Sync error: ${e.runtimeType}');
       _syncFailure = SyncFailure.scanFailed;
+      report = const SmsSyncReport(outcome: SmsSyncOutcome.failed);
+      _lastSmsSyncReport = report;
       // The batch is written all-or-nothing, so anything parsed but not
       // committed must not stay on screen. Reload what is actually stored.
       try {
@@ -694,13 +775,14 @@ class TransactionProvider with ChangeNotifier {
     // The budget alert is a notification side effect, not part of the sync.
     // It runs after the outcome is recorded and its own failure is contained:
     // a broken alert must never relabel a successful sync as failed.
-    if (_syncFailure == null) {
+    if (_syncFailure == null && report.outcome == SmsSyncOutcome.succeeded) {
       try {
         await _budgetMonitor.checkBudgetAlert(this);
       } catch (e) {
         debugPrint('Budget alert skipped (${e.runtimeType})');
       }
     }
+    return report;
   }
 
   /// Rebuilds every SMS-derived transaction from the current scan window.
@@ -719,6 +801,9 @@ class TransactionProvider with ChangeNotifier {
   Future<bool> resyncFromSms() {
     final current = _resyncInFlight;
     if (current != null) return current;
+    if (_smsSyncInFlight != null || _gmailSyncInFlight != null || _isSyncing) {
+      return Future.value(false);
+    }
 
     final operation = _performResyncFromSms();
     _resyncInFlight = operation;
@@ -992,8 +1077,13 @@ class TransactionProvider with ChangeNotifier {
   /// parser fix can still pick it up on a later sync.
   Future<GmailSyncReport> importFromGmail({GmailEmailSource? source}) async {
     await _initialization;
-    if (_ledgerInitError != null) return GmailSyncReport.empty;
-    if (_isSyncing) throw const EmailImportBusyException();
+    if (_ledgerInitError != null) {
+      throw const LedgerUnavailableException();
+    }
+    if (_hasAnySyncInFlight) throw const EmailImportBusyException();
+    final flightCompleter = Completer<void>();
+    final flight = flightCompleter.future;
+    _gmailSyncInFlight = flight;
     _isSyncing = true;
     _newThisSync = 0;
     _notifyIfAlive();
@@ -1111,6 +1201,8 @@ class TransactionProvider with ChangeNotifier {
       rethrow;
     } finally {
       _isSyncing = false;
+      if (identical(_gmailSyncInFlight, flight)) _gmailSyncInFlight = null;
+      if (!flightCompleter.isCompleted) flightCompleter.complete();
       _notifyIfAlive();
     }
   }
@@ -1242,6 +1334,33 @@ class InstrumentStat {
   int spent = 0;
   int received = 0;
   int count = 0;
+}
+
+/// Outcome of one incremental SMS sync run.
+enum SmsSyncOutcome {
+  idle,
+  succeeded,
+  permissionDenied,
+  ledgerUnavailable,
+  busy,
+  failed,
+}
+
+/// Structured result of one incremental SMS sync run.
+class SmsSyncReport {
+  final SmsSyncOutcome outcome;
+  final int scanned;
+  final int imported;
+  final int skipped;
+
+  const SmsSyncReport({
+    required this.outcome,
+    this.scanned = 0,
+    this.imported = 0,
+    this.skipped = 0,
+  });
+
+  bool get succeeded => outcome == SmsSyncOutcome.succeeded;
 }
 
 /// Why a sync attempt did not complete.

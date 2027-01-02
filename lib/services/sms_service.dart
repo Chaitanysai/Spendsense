@@ -15,18 +15,29 @@ class SmsMessageModel {
 }
 
 class SmsService {
-  /// The permission request and the system-settings opener are injectable so
-  /// the denial flow can be tested without a device.
+  /// The permission check, request, and system-settings opener are injectable
+  /// so denial and revocation flows can be tested without a device.
   SmsService({
+    Future<PermissionStatus> Function()? checkSmsPermission,
     Future<PermissionStatus> Function()? requestSmsPermission,
     Future<bool> Function()? openSettings,
-  })  : _requestSmsPermission =
+  })  : _checkSmsPermission =
+            checkSmsPermission ?? (() => Permission.sms.status),
+        _requestSmsPermission =
             requestSmsPermission ?? (() => Permission.sms.request()),
         _openSettings = openSettings ?? openAppSettings;
 
   final SmsQuery _query = SmsQuery();
+  final Future<PermissionStatus> Function() _checkSmsPermission;
   final Future<PermissionStatus> Function() _requestSmsPermission;
   final Future<bool> Function() _openSettings;
+
+  /// Checks whether SMS permission is currently granted without showing any
+  /// system prompt or opening settings. Used by automatic syncs.
+  Future<bool> hasPermission() async {
+    final status = await _checkSmsPermission();
+    return status.isGranted;
+  }
 
   /// Requests SMS permission and reports whether it is granted.
   ///
@@ -47,6 +58,9 @@ class SmsService {
   }
 
   // 📩 Fetch SMS from inbox
+  //
+  // Errors propagate to the caller so a failed inbox query is never mistaken
+  // for a successful empty scan.
   Future<List<SmsMessageModel>> fetchTransactionSms({
     DateTime? fromDate,
   }) async {
@@ -78,8 +92,9 @@ class SmsService {
         return !smsDay.isBefore(normalizedFromDate);
       }).toList();
     } catch (e) {
-      debugPrint("❌ SMS fetch error: $e");
-      return [];
+      // Type only: platform error text could reference message metadata.
+      debugPrint("❌ SMS fetch error: ${e.runtimeType}");
+      rethrow;
     }
   }
 
