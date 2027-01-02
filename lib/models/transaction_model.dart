@@ -77,6 +77,7 @@ class TransactionModel {
       bank: edits.contains(SmsEdit.bank) ? (bank ?? '') : null,
       isExcluded: edits.contains(SmsEdit.exclusion) ? isExcluded : null,
       needsReview: edits.isEmpty ? parsed.needsReview : needsReview,
+      duplicateCandidateOf: duplicateCandidateOf,
       syncId: syncId,
       updatedAtMs: updatedAtMs,
       smsEdits: edits,
@@ -120,6 +121,11 @@ class TransactionModel {
   /// reference, merchant text or message body is duplicated here.
   final String? billKindHint;
   final bool billReminderHint;
+
+  /// When set, this row was retained as an ambiguous cross-source duplicate
+  /// candidate for user review (kept with `needsReview: true` and
+  /// `isExcluded: true` so it cannot silently double-count or delete data).
+  final String? duplicateCandidateOf;
 
   /// Globally unique sync identity, 32 lowercase hex chars (16 random bytes).
   /// Assigned once at creation and never changed by edits, so the sync layer
@@ -165,6 +171,7 @@ class TransactionModel {
     Set<SmsEdit>? smsEdits = const {},
     this.billKindHint,
     this.billReminderHint = false,
+    this.duplicateCandidateOf,
     String? syncId,
     this.updatedAtMs = 0,
   })  : assert((amount == null) != (amountMinor == null)),
@@ -211,6 +218,8 @@ class TransactionModel {
         'needsReview': needsReview,
         if (billKindHint != null) 'billKindHint': billKindHint,
         if (billReminderHint) 'billReminderHint': true,
+        if (duplicateCandidateOf != null)
+          'duplicateCandidateOf': duplicateCandidateOf,
         'syncId': syncId,
         'updatedAtMs': updatedAtMs,
       };
@@ -256,6 +265,10 @@ class TransactionModel {
           ? json['billKindHint'] as String
           : null,
       billReminderHint: json['billReminderHint'] == true,
+      duplicateCandidateOf: json['duplicateCandidateOf'] is String &&
+              (json['duplicateCandidateOf'] as String).isNotEmpty
+          ? json['duplicateCandidateOf'] as String
+          : null,
       // A legacy record without a syncId gets a fresh one here; the cache
       // migration then persists it so it stays stable across reads.
       syncId: json['syncId'] is String && (json['syncId'] as String).isNotEmpty
@@ -288,6 +301,7 @@ class TransactionModel {
     Set<SmsEdit>? smsEdits,
     String? billKindHint,
     bool? billReminderHint,
+    String? duplicateCandidateOf,
     String? syncId,
     int? updatedAtMs,
   }) {
@@ -312,6 +326,7 @@ class TransactionModel {
       smsEdits: smsEdits ?? this.smsEdits,
       billKindHint: billKindHint ?? this.billKindHint,
       billReminderHint: billReminderHint ?? this.billReminderHint,
+      duplicateCandidateOf: duplicateCandidateOf ?? this.duplicateCandidateOf,
       syncId: syncId ?? this.syncId,
       updatedAtMs: updatedAtMs ?? this.updatedAtMs,
     );

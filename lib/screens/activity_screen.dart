@@ -4,6 +4,7 @@ import '../widgets/section_header.dart';
 import '../widgets/app_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import '../providers/auto_sync_controller.dart';
 import '../providers/transaction_provider.dart';
 import '../models/transaction_model.dart';
 import '../services/sound_service.dart';
@@ -139,6 +140,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
 
   void _startAutomaticSync() {
     if (!mounted) return;
+    final autoSync = Provider.of<AutoSyncController?>(context, listen: false);
+    if (autoSync != null) {
+      autoSync.maybeRunScheduledSync();
+      return;
+    }
     final provider = Provider.of<TransactionProvider>(context, listen: false);
     // A sync already in flight is never started twice.
     if (provider.isSyncing) return;
@@ -152,11 +158,17 @@ class _ActivityScreenState extends State<ActivityScreen> {
     if (active && !_tabActive) {
       // Deferred like the initState call: sync may notify listeners, which is
       // not allowed while the framework is still building.
+      final autoSync = Provider.of<AutoSyncController?>(context, listen: false);
       final provider = Provider.of<TransactionProvider>(context, listen: false);
       Future.microtask(() {
+        if (!mounted) return;
+        if (autoSync != null) {
+          autoSync.maybeRunScheduledSync();
+          return;
+        }
         // A sync already in flight is not started a second time, so rapid tab
         // switching cannot stack up overlapping SMS scans.
-        if (mounted && !provider.isSyncing) provider.syncFromSms();
+        if (!provider.isSyncing) provider.syncFromSms();
       });
     }
     _tabActive = active;

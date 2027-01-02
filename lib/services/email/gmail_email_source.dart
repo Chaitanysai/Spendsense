@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/gmail/v1.dart' as gmail;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../work_manager_bridge.dart';
 import 'gmail_token_client.dart';
 
 /// Thrown when an email import is requested while another ledger sync is
@@ -27,6 +28,18 @@ class EmailAuthUnavailableException implements Exception {
 
   @override
   String toString() => 'EmailAuthUnavailableException: $message';
+}
+
+/// Thrown when a previously granted Gmail session or access token has expired
+/// or been revoked and the user must reconnect interactively.
+class EmailAuthExpiredException extends EmailAuthUnavailableException {
+  const EmailAuthExpiredException([
+    super.message = 'Gmail authorization expired. Reconnect Gmail in '
+        'Email import settings.',
+  ]);
+
+  @override
+  String toString() => 'EmailAuthExpiredException: $message';
 }
 
 /// One bank alert message returned by [GmailEmailSource].
@@ -57,11 +70,15 @@ class GmailSyncReport {
   final int found;
   final int imported;
   final int skipped;
+  final int duplicates;
+  final int ambiguous;
 
   const GmailSyncReport({
     required this.found,
     required this.imported,
     required this.skipped,
+    this.duplicates = 0,
+    this.ambiguous = 0,
   });
 
   static const empty = GmailSyncReport(found: 0, imported: 0, skipped: 0);
@@ -305,9 +322,7 @@ class GmailEmailSource {
     } catch (_) {
       // Fall through to the actionable error below.
     }
-    throw const EmailAuthUnavailableException(
-      'Gmail needs to be reconnected before syncing.',
-    );
+    throw const EmailAuthExpiredException();
   }
 
   Future<GoogleSignInAccount> _connectInteractive() async {
@@ -340,6 +355,10 @@ class GmailEmailSource {
     }
     // setConsent(false) also drops the cursor and the connected address.
     await setConsent(false);
+    // Stop any scheduled background Gmail worker immediately on disconnect.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('auto_sync_gmail_enabled_v1', false);
+    await AndroidWorkManagerBridge.shared.cancelSource('gmail');
   }
 
   /// Lists bank alert messages and returns extracted text.
@@ -359,8 +378,16 @@ class GmailEmailSource {
     }
     await _initialise();
     final account = await _syncSilently();
-    final authorization =
-        await account.authorizationClient.authorizeScopes(const [scope]);
+    late final GoogleSignInClientAuthorization authorization;
+    try {
+      authorization =
+          await account.authorizationClient.authorizeScopes(const [scope]);
+    } catch (_) {
+      throw const EmailAuthExpiredException();
+    }
+    if (authorization.accessToken.isEmpty) {
+      throw const EmailAuthExpiredException();
+    }
     final client = GmailTokenClient(authorization.accessToken);
     final api = gmail.GmailApi(client);
     // The Gmail client owns no request-specific auth state; the bearer header
@@ -409,6 +436,11 @@ class GmailEmailSource {
         );
       }
       return results;
+    } on gmail.DetailedApiRequestError catch (e) {
+      if (e.status == 401) {
+        throw const EmailAuthExpiredException();
+      }
+      rethrow;
     } finally {
       client.close();
     }

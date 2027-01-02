@@ -11,6 +11,7 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/auto_sync_controller.dart';
 import '../providers/planner_provider.dart';
 import '../widgets/planner_backup_dialog.dart';
 import '../services/auth/auth_service.dart';
@@ -42,6 +43,7 @@ import '../utils/formatters.dart';
 import '../utils/money_parser.dart';
 import 'ai_settings_screen.dart';
 import 'appearance_screen.dart';
+import 'auto_sync_settings_screen.dart';
 import 'assistant_privacy_screen.dart';
 import 'assistant_screen.dart';
 import 'budgets_screen.dart';
@@ -445,6 +447,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Navigator.push(
                     context,
                     AppPageRoute(builder: (_) => const EmailImportScreen()),
+                  );
+                },
+              ),
+              _divider(context),
+              _SettingsTile(
+                icon: Icons.sync_outlined,
+                iconColor: AppColors.azure,
+                title: 'Automatic sync',
+                subtitle: context.watch<AutoSyncController?>()?.summaryText ??
+                    'Off · manual only',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    AppPageRoute(
+                      builder: (_) => const AutoSyncSettingsScreen(),
+                    ),
                   );
                 },
               ),

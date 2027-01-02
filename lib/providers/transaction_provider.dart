@@ -1,5 +1,7 @@
 import 'package:spendsense/utils/startup_trace.dart';
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +14,9 @@ import '../services/bill_classifier.dart';
 import '../services/smart_parser.dart';
 import '../services/gemini_service.dart';
 import '../services/transaction_cache_service.dart';
+import '../services/auto_sync_settings.dart';
+import '../services/cross_source_reconciler.dart';
+import '../services/ledger_lock.dart';
 import '../services/ledger_encryption_service.dart';
 import '../services/ledger_tombstone_store.dart';
 import '../services/budget_monitor_service.dart';
@@ -63,6 +68,20 @@ class TransactionProvider with ChangeNotifier {
   bool _disposed = false;
   Future<void>? _smsSyncInFlight;
   Future<bool>? _resyncInFlight;
+  Future<void>? _gmailSyncInFlight;
+  SmsSyncReport _lastSmsSyncReport = const SmsSyncReport(
+    outcome: SmsSyncOutcome.idle,
+  );
+
+  /// True if any ledger import operation (SMS scan, full rebuild, or Gmail
+  /// import) is currently active. Used to guarantee zero overlapping syncs.
+  bool get _hasAnySyncInFlight =>
+      _smsSyncInFlight != null ||
+      _resyncInFlight != null ||
+      _gmailSyncInFlight != null ||
+      _isSyncing;
+
+  SmsSyncReport get lastSmsSyncReport => _lastSmsSyncReport;
 
   void _notifyIfAlive() {
     if (!_disposed) notifyListeners();
@@ -162,13 +181,17 @@ class TransactionProvider with ChangeNotifier {
   TransactionProvider({
     @visibleForTesting Future<List<SmsMessageModel>> Function()? resyncFetcher,
     @visibleForTesting SmsService? smsService,
+    LedgerLock? ledgerLock,
   })  : _resyncFetcher = resyncFetcher,
-        _smsServiceOverride = smsService {
+        _smsServiceOverride = smsService,
+        _ledgerLock = ledgerLock ?? PlatformLedgerLock() {
     _initialization = StartupTrace.measure('transactions', _init);
   }
 
   final Future<List<SmsMessageModel>> Function()? _resyncFetcher;
   final SmsService? _smsServiceOverride;
+  final LedgerLock _ledgerLock;
+  int _ledgerRevision = 0;
 
   /// Completes when the initial cache/budget load has finished.
   ///
@@ -186,15 +209,52 @@ class TransactionProvider with ChangeNotifier {
     }());
   }
 
-  /// Serialises database writes so an in-flight sync can never interleave with
-  /// a user edit or a second sync (audit R4).
-  Future<void> _dbLock = Future.value();
-
+  /// Serialises database writes across BOTH in-isolate async callers and
+  /// separate Flutter engines / OS processes (foreground UI + headless
+  /// Android WorkManager worker). Checks the persisted ledger revision inside
+  /// the lock and reloads fresh disk state whenever another engine committed,
+  /// preventing stale-cache overwrites of concurrent manual edits or imports.
   Future<T> _locked<T>(Future<T> Function() action) {
-    final previous = _dbLock;
-    final done = previous.then((_) => action());
-    _dbLock = done.then((_) {}, onError: (_) {});
-    return done;
+    return _ledgerLock.run(() async {
+      if (_cacheReady) {
+        final diskRev = Platform.isAndroid
+            ? await AutoSyncStore.readLedgerRevision()
+            : _cache.ledgerRevision;
+        if (diskRev != _ledgerRevision) {
+          await _cache.reloadFromDisk();
+          await _loadFromCache();
+          _ledgerRevision = diskRev;
+        }
+      }
+      final result = await action();
+      if (_cacheReady) {
+        _ledgerRevision = _cache.ledgerRevision;
+      }
+      return result;
+    });
+  }
+
+  bool _cacheReady = false;
+
+  /// Refreshes the in-memory ledger when a background worker has bumped the
+  /// cross-engine revision counter. Safe to call on app resume.
+  Future<bool> reloadIfRevisionChanged() async {
+    await _initialization;
+    if (_ledgerInitError != null) return false;
+    var reloaded = false;
+    await _ledgerLock.run(() async {
+      final diskRev = Platform.isAndroid
+          ? await AutoSyncStore.readLedgerRevision()
+          : _cache.ledgerRevision;
+      if (diskRev != _ledgerRevision) {
+        await _cache.reloadFromDisk();
+        await _loadFromCache();
+        _ledgerRevision = diskRev;
+        reloaded = true;
+      }
+    });
+    if (reloaded) _notifyIfAlive();
+    return reloaded;
   }
 
   /// Stamps a transaction with sync metadata: a fresh syncId when it has
@@ -237,6 +297,8 @@ class TransactionProvider with ChangeNotifier {
   Future<void> _init() async {
     try {
       await StartupTrace.measure('ledgerInit', _cache.init);
+      _cacheReady = true;
+      _ledgerRevision = _cache.ledgerRevision;
       await Future.wait([
         StartupTrace.measure('budget', _loadBudget),
         StartupTrace.measure('ledgerLoad', _loadFromCache)
@@ -343,6 +405,7 @@ class TransactionProvider with ChangeNotifier {
     final normalized = DateTime(date.year, date.month, date.day);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_smsScanStartKey, normalized.toIso8601String());
+    await AutoSyncStore().resetSmsCursor();
     _smsScanStartDate = normalized;
     _notifyIfAlive();
 
@@ -504,8 +567,16 @@ class TransactionProvider with ChangeNotifier {
   Future<void> syncFromSms({bool userInitiated = false}) {
     final current = _smsSyncInFlight;
     if (current != null) return current;
+    // Never overlap an SMS scan with an in-flight Gmail import or full resync.
+    if (_resyncInFlight != null || _gmailSyncInFlight != null || _isSyncing) {
+      _lastSmsSyncReport = const SmsSyncReport(outcome: SmsSyncOutcome.busy);
+      return _resyncInFlight ?? _gmailSyncInFlight ?? Future<void>.value();
+    }
 
-    final operation = _syncFromSms(userInitiated: userInitiated);
+    final operation = _syncFromSms(
+      userInitiated: userInitiated,
+      requestPermission: true,
+    ).then<void>((_) {});
     _smsSyncInFlight = operation;
     operation.then<void>(
       (_) {
@@ -516,6 +587,32 @@ class TransactionProvider with ChangeNotifier {
       },
     );
     return operation;
+  }
+
+  /// Runs an incremental SMS sync and returns a structured outcome so callers
+  /// (such as [AutoSyncController]) never confuse busy, denied, unavailable,
+  /// or failed runs with an empty successful scan.
+  Future<SmsSyncReport> syncFromSmsDetailed({
+    bool userInitiated = false,
+    bool requestPermission = false,
+  }) async {
+    if (_hasAnySyncInFlight) {
+      return const SmsSyncReport(outcome: SmsSyncOutcome.busy);
+    }
+    late SmsSyncReport report;
+    final operation = _syncFromSms(
+      userInitiated: userInitiated,
+      requestPermission: requestPermission,
+    ).then((value) {
+      report = value;
+    });
+    _smsSyncInFlight = operation;
+    try {
+      await operation;
+      return report;
+    } finally {
+      if (identical(_smsSyncInFlight, operation)) _smsSyncInFlight = null;
+    }
   }
 
   /// The automatic trigger: app launch and resume from background.
@@ -558,40 +655,70 @@ class TransactionProvider with ChangeNotifier {
     }
   }
 
-  Future<void> _syncFromSms({bool userInitiated = false}) async {
+  Future<SmsSyncReport> _syncFromSms({
+    bool userInitiated = false,
+    bool requestPermission = true,
+  }) async {
     await _initialization;
-    if (_ledgerInitError != null) return;
+    if (_ledgerInitError != null) {
+      final report =
+          const SmsSyncReport(outcome: SmsSyncOutcome.ledgerUnavailable);
+      _lastSmsSyncReport = report;
+      return report;
+    }
     _isSyncing = true;
     _newThisSync = 0;
     _notifyIfAlive();
+
+    var scanned = 0;
+    var imported = 0;
+    var skipped = 0;
+    var duplicates = 0;
+    var ambiguous = 0;
+    SmsSyncReport report = const SmsSyncReport(outcome: SmsSyncOutcome.failed);
 
     try {
       final smsService = _smsServiceOverride ?? SmsService();
       final smartParser = SmartParser();
       final aiParser = GeminiService();
+      final autoStore = AutoSyncStore();
 
-      final hasPermission = await smsService.requestPermissions(
-        openSettingsIfBlocked: userInitiated,
-      );
+      // Automatic/background syncs check current grant status without showing
+      // an OS permission dialog or opening settings.
+      final hasPermission = requestPermission
+          ? await smsService.requestPermissions(
+              openSettingsIfBlocked: userInitiated,
+            )
+          : await smsService.hasPermission();
       if (!hasPermission) {
-        // A denied permission is a real, actionable state: nothing was scanned
-        // and the user can fix it. It used to return in silence.
+        // A denied or revoked permission is a real, actionable state: nothing
+        // was scanned and the user can fix it. It used to return in silence.
         _syncFailure = SyncFailure.permissionDenied;
-        _isSyncing = false;
-        _notifyIfAlive();
-        return;
+        report = const SmsSyncReport(outcome: SmsSyncOutcome.permissionDenied);
+        _lastSmsSyncReport = report;
+        return report;
       }
 
+      // Ensure we see any background-committed ids before deduping.
+      await reloadIfRevisionChanged();
+      final smsCursor = await autoStore.loadSmsCursor();
+
       final fetcher = _resyncFetcher;
-      final messages = fetcher != null
-          ? await fetcher()
-          : await smsService.fetchTransactionSms(
+      final batch = fetcher != null
+          ? SmsFetchBatch(messages: await fetcher(), truncated: false)
+          : await smsService.fetchTransactionSmsBatch(
               fromDate: _smsScanStartDate,
+              since: smsCursor,
             );
+      final messages = batch.messages;
+      scanned = messages.length;
 
       final newMessages = messages
           .where((msg) => msg.id.isNotEmpty && !_cache.contains(msg.id))
           .toList();
+      duplicates += messages
+          .where((msg) => msg.id.isNotEmpty && _cache.contains(msg.id))
+          .length;
 
       debugPrint('📩 SMS fetched: ${messages.length}');
       debugPrint('🆕 New to process: ${newMessages.length}');
@@ -599,10 +726,26 @@ class TransactionProvider with ChangeNotifier {
       if (newMessages.isEmpty) {
         _lastSynced = DateTime.now();
         _syncFailure = null;
-        await _cache.updateSyncMeta();
-        _isSyncing = false;
-        _notifyIfAlive();
-        return;
+        await _locked(() => _cache.updateSyncMeta());
+        if (messages.isNotEmpty && !batch.truncated) {
+          final newest = messages
+              .map((m) => m.date)
+              .reduce((a, b) => a.isAfter(b) ? a : b);
+          await autoStore.advanceSmsCursor(newest);
+        } else if (batch.truncated) {
+          debugPrint(
+            '⚠️ SMS scan hit ceiling (${messages.length} in window); '
+            'cursor held',
+          );
+        }
+        report = SmsSyncReport(
+          outcome: SmsSyncOutcome.succeeded,
+          scanned: scanned,
+          duplicates: duplicates,
+          truncated: batch.truncated,
+        );
+        _lastSmsSyncReport = report;
+        return report;
       }
 
       final newTxs = <TransactionModel>[];
@@ -640,44 +783,95 @@ class TransactionProvider with ChangeNotifier {
         }
       }
 
+      skipped = rejected.length;
       if (rejected.isNotEmpty) {
         debugPrint('SMS FILTER: ${rejected.length} messages skipped');
       }
 
-      if (newTxs.isNotEmpty) {
-        final byId = <String, TransactionModel>{
-          for (final tx in newTxs) tx.id: tx,
-        };
-        // ONE journalled activation for the whole scan. Saving each message as
-        // it was parsed rewrote the journal and re-encrypted the full id index
-        // for every SMS, which is what made a first sync take minutes.
-        await _locked(() => _cache.putAll(byId.values.toList(growable: false)));
-        _transactions = [
-          ...byId.values,
-          for (final tx in _transactions)
-            if (!byId.containsKey(tx.id)) tx,
-        ]..sort((a, b) => b.date.compareTo(a.date));
-        _newThisSync = byId.length;
-      }
+      // Reconcile against the FRESH ledger inside the cross-engine lock so a
+      // concurrent manual edit or background Gmail commit is never overwritten
+      // or double-counted.
+      await _locked(() async {
+        final accepted = <String, TransactionModel>{};
+        final comparison = List<TransactionModel>.of(_transactions);
+        for (final candidate in newTxs) {
+          if (accepted.containsKey(candidate.id)) {
+            duplicates++;
+            continue;
+          }
+          final decision =
+              CrossSourceReconciler.evaluate(candidate, comparison);
+          switch (decision.kind) {
+            case ReconciliationKind.exactDuplicate:
+            case ReconciliationKind.crossSourceDuplicate:
+              duplicates++;
+              rejected[candidate.id] =
+                  decision.kind == ReconciliationKind.crossSourceDuplicate
+                      ? 'DUPLICATE_CROSS_SOURCE'
+                      : 'DUPLICATE_ID';
+            case ReconciliationKind.ambiguousForReview:
+              ambiguous++;
+              final flagged = CrossSourceReconciler.markAmbiguousForReview(
+                candidate,
+                matchedId: decision.matchedId!,
+              );
+              accepted[flagged.id] = flagged;
+              comparison.add(flagged);
+            case ReconciliationKind.unique:
+              accepted[candidate.id] = candidate;
+              comparison.add(candidate);
+          }
+        }
+        if (accepted.isNotEmpty) {
+          await _cache.putAll(accepted.values.toList(growable: false));
+          _transactions = [
+            ...accepted.values,
+            for (final tx in _transactions)
+              if (!accepted.containsKey(tx.id)) tx,
+          ]..sort((a, b) => b.date.compareTo(a.date));
+          _newThisSync = accepted.length;
+          imported = accepted.length;
+        }
+        if (rejected.isNotEmpty) {
+          await _cache.markRejectedAll(rejected);
+        }
+      });
 
-      if (rejected.isNotEmpty) {
-        // One flush for the whole scan, not one per skipped message.
-        await _cache.markRejectedAll(rejected);
+      await _locked(() => _cache.updateSyncMeta());
+      // Cursor advances ONLY after durable commit succeeded and only when the
+      // inbox query was not truncated at its safety ceiling.
+      if (messages.isNotEmpty && !batch.truncated) {
+        final newest =
+            messages.map((m) => m.date).reduce((a, b) => a.isAfter(b) ? a : b);
+        await autoStore.advanceSmsCursor(newest);
+      } else if (batch.truncated) {
+        debugPrint(
+          '⚠️ SMS scan hit ceiling (${messages.length} in window); '
+          'cursor held',
+        );
       }
-
-      await Future.wait([
-        _cache.updateSyncMeta(),
-      ]);
 
       _lastSynced = DateTime.now();
       _syncFailure = null;
-      debugPrint(
-          '✅ Sync complete — ${newTxs.length} new transactions saved locally');
+      report = SmsSyncReport(
+        outcome: SmsSyncOutcome.succeeded,
+        scanned: scanned,
+        imported: imported,
+        skipped: skipped,
+        duplicates: duplicates,
+        ambiguous: ambiguous,
+        truncated: batch.truncated,
+      );
+      _lastSmsSyncReport = report;
+      debugPrint('✅ Sync complete — $imported new transactions saved locally '
+          '($duplicates duplicates, $ambiguous flagged for review)');
     } catch (e) {
       // Never silent: a scan that threw did not update the ledger, so the UI
       // must not imply it did.
       debugPrint('❌ Sync error: ${e.runtimeType}');
       _syncFailure = SyncFailure.scanFailed;
+      report = const SmsSyncReport(outcome: SmsSyncOutcome.failed);
+      _lastSmsSyncReport = report;
       // The batch is written all-or-nothing, so anything parsed but not
       // committed must not stay on screen. Reload what is actually stored.
       try {
@@ -694,13 +888,14 @@ class TransactionProvider with ChangeNotifier {
     // The budget alert is a notification side effect, not part of the sync.
     // It runs after the outcome is recorded and its own failure is contained:
     // a broken alert must never relabel a successful sync as failed.
-    if (_syncFailure == null) {
+    if (_syncFailure == null && report.outcome == SmsSyncOutcome.succeeded) {
       try {
         await _budgetMonitor.checkBudgetAlert(this);
       } catch (e) {
         debugPrint('Budget alert skipped (${e.runtimeType})');
       }
     }
+    return report;
   }
 
   /// Rebuilds every SMS-derived transaction from the current scan window.
@@ -719,6 +914,9 @@ class TransactionProvider with ChangeNotifier {
   Future<bool> resyncFromSms() {
     final current = _resyncInFlight;
     if (current != null) return current;
+    if (_smsSyncInFlight != null || _gmailSyncInFlight != null || _isSyncing) {
+      return Future.value(false);
+    }
 
     final operation = _performResyncFromSms();
     _resyncInFlight = operation;
@@ -992,14 +1190,22 @@ class TransactionProvider with ChangeNotifier {
   /// parser fix can still pick it up on a later sync.
   Future<GmailSyncReport> importFromGmail({GmailEmailSource? source}) async {
     await _initialization;
-    if (_ledgerInitError != null) return GmailSyncReport.empty;
-    if (_isSyncing) throw const EmailImportBusyException();
+    if (_ledgerInitError != null) {
+      throw const LedgerUnavailableException();
+    }
+    if (_hasAnySyncInFlight) throw const EmailImportBusyException();
+    final flightCompleter = Completer<void>();
+    final flight = flightCompleter.future;
+    _gmailSyncInFlight = flight;
     _isSyncing = true;
     _newThisSync = 0;
     _notifyIfAlive();
     StartupTrace.mark('gmailRequested');
     final gmailSource = source ?? GmailEmailSource();
     try {
+      // Refresh disk state before building the dedupe set so any background
+      // worker commit is visible before we query Gmail.
+      await reloadIfRevisionChanged();
       // Skip bodies already turned into records, and bodies already rejected:
       // re-downloading the same non-transaction mail on every sync was pure
       // cost. A rejection is still retryable after `clearRejected`, because the
@@ -1024,9 +1230,12 @@ class TransactionProvider with ChangeNotifier {
       }
 
       final parser = SmartParser();
-      final accepted = <TransactionModel>[];
+      final parsedBatch = <TransactionModel>[];
       final rejected = <String, String>{};
       final retryable = <String>{};
+      var duplicates = 0;
+      var ambiguous = 0;
+      var imported = 0;
       for (final alert in alerts) {
         final id = 'gmail:${alert.id}';
         // A message with no debit wording is a definitive non-transaction and
@@ -1042,30 +1251,63 @@ class TransactionProvider with ChangeNotifier {
           retryable.add(id);
           continue;
         }
-        accepted.add(parsed.copyWith(
+        parsedBatch.add(_stampSyncMeta(parsed.copyWith(
           source: 'Email-Gmail',
           originalSms: '',
           paymentMethod:
               parsed.paymentMethod == 'SMS' ? 'Email' : parsed.paymentMethod,
-        ));
+        )));
       }
 
-      if (accepted.isNotEmpty) {
-        final byId = <String, TransactionModel>{
-          for (final tx in accepted) tx.id: _stampSyncMeta(tx),
-        };
-        await _locked(() => _cache.putAll(byId.values.toList(growable: false)));
-        _transactions = [
-          ...byId.values,
-          for (final tx in _transactions)
-            if (!byId.containsKey(tx.id)) tx,
-        ]..sort((a, b) => b.date.compareTo(a.date));
-        _newThisSync = byId.length;
-      }
-      if (rejected.isNotEmpty) {
-        await _cache.markRejectedAll(rejected);
-      }
-      await _cache.updateSyncMeta();
+      // Reconcile against the FRESH ledger inside the cross-engine lock so a
+      // concurrent manual edit or SMS commit is never overwritten or
+      // double-counted.
+      await _locked(() async {
+        final accepted = <String, TransactionModel>{};
+        final comparison = List<TransactionModel>.of(_transactions);
+        for (final candidate in parsedBatch) {
+          if (accepted.containsKey(candidate.id)) {
+            duplicates++;
+            continue;
+          }
+          final decision =
+              CrossSourceReconciler.evaluate(candidate, comparison);
+          switch (decision.kind) {
+            case ReconciliationKind.exactDuplicate:
+            case ReconciliationKind.crossSourceDuplicate:
+              duplicates++;
+              rejected[candidate.id] =
+                  decision.kind == ReconciliationKind.crossSourceDuplicate
+                      ? 'DUPLICATE_CROSS_SOURCE'
+                      : 'DUPLICATE_ID';
+            case ReconciliationKind.ambiguousForReview:
+              ambiguous++;
+              final flagged = CrossSourceReconciler.markAmbiguousForReview(
+                candidate,
+                matchedId: decision.matchedId!,
+              );
+              accepted[flagged.id] = flagged;
+              comparison.add(flagged);
+            case ReconciliationKind.unique:
+              accepted[candidate.id] = candidate;
+              comparison.add(candidate);
+          }
+        }
+        if (accepted.isNotEmpty) {
+          await _cache.putAll(accepted.values.toList(growable: false));
+          _transactions = [
+            ...accepted.values,
+            for (final tx in _transactions)
+              if (!accepted.containsKey(tx.id)) tx,
+          ]..sort((a, b) => b.date.compareTo(a.date));
+          _newThisSync = accepted.length;
+          imported = accepted.length;
+        }
+        if (rejected.isNotEmpty) {
+          await _cache.markRejectedAll(rejected);
+        }
+      });
+      await _locked(() => _cache.updateSyncMeta());
 
       // Commit succeeded: only now is it safe to move the cursor.
       //
@@ -1096,8 +1338,10 @@ class TransactionProvider with ChangeNotifier {
       _syncFailure = null;
       return GmailSyncReport(
         found: alerts.length,
-        imported: accepted.length,
-        skipped: rejected.length,
+        imported: imported,
+        skipped: rejected.length - duplicates,
+        duplicates: duplicates,
+        ambiguous: ambiguous,
       );
     } catch (e) {
       debugPrint('❌ Email import error: ${e.runtimeType}');
@@ -1111,6 +1355,8 @@ class TransactionProvider with ChangeNotifier {
       rethrow;
     } finally {
       _isSyncing = false;
+      if (identical(_gmailSyncInFlight, flight)) _gmailSyncInFlight = null;
+      if (!flightCompleter.isCompleted) flightCompleter.complete();
       _notifyIfAlive();
     }
   }
@@ -1197,7 +1443,8 @@ class TransactionProvider with ChangeNotifier {
   /// reconsidered.
   Future<int> recheckSkippedMessages() async {
     await _initialization;
-    final n = await _cache.clearRejected();
+    final n = await _locked(() => _cache.clearRejected());
+    await AutoSyncStore().resetSmsCursor();
     _notifyIfAlive();
     if (n > 0) await syncFromSms();
     return n;
@@ -1205,10 +1452,12 @@ class TransactionProvider with ChangeNotifier {
 
   Future<void> clearAll() async {
     await _initialization;
-    _transactions = <TransactionModel>[];
-    _lastSynced = null;
-    _newThisSync = 0;
-    await _cache.clearAll();
+    await _locked(() async {
+      await _cache.clearAll();
+      _transactions = <TransactionModel>[];
+      _lastSynced = null;
+      _newThisSync = 0;
+    });
     _notifyIfAlive();
   }
 
@@ -1224,9 +1473,12 @@ class TransactionProvider with ChangeNotifier {
   Future<int> importBackupJson(String jsonString,
       {bool replace = false}) async {
     await _initialization;
-    final count =
-        await _cache.importFromJsonString(jsonString, replace: replace);
-    await _loadFromCache();
+    final count = await _locked(() async {
+      final importedCount =
+          await _cache.importFromJsonString(jsonString, replace: replace);
+      await _loadFromCache();
+      return importedCount;
+    });
     _notifyIfAlive();
     return count;
   }
@@ -1242,6 +1494,39 @@ class InstrumentStat {
   int spent = 0;
   int received = 0;
   int count = 0;
+}
+
+/// Outcome of one incremental SMS sync run.
+enum SmsSyncOutcome {
+  idle,
+  succeeded,
+  permissionDenied,
+  ledgerUnavailable,
+  busy,
+  failed,
+}
+
+/// Structured result of one incremental SMS sync run.
+class SmsSyncReport {
+  final SmsSyncOutcome outcome;
+  final int scanned;
+  final int imported;
+  final int skipped;
+  final int duplicates;
+  final int ambiguous;
+  final bool truncated;
+
+  const SmsSyncReport({
+    required this.outcome,
+    this.scanned = 0,
+    this.imported = 0,
+    this.skipped = 0,
+    this.duplicates = 0,
+    this.ambiguous = 0,
+    this.truncated = false,
+  });
+
+  bool get succeeded => outcome == SmsSyncOutcome.succeeded;
 }
 
 /// Why a sync attempt did not complete.
