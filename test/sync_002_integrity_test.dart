@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_sms_inbox/flutter_sms_inbox.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -658,6 +659,61 @@ void main() {
         manifest,
         isNot(contains('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS')),
       );
+    });
+
+    test(
+        'SMS 800-message ceiling marks truncated and holds smsCursor until clear',
+        () async {
+      final queriedCounts = <int>[];
+      final base = DateTime.utc(2026, 10, 20, 12, 0);
+      final priorCursor = DateTime.utc(2026, 10, 10, 12, 0);
+      final store = AutoSyncStore();
+      await store.advanceSmsCursor(priorCursor);
+
+      var returnOlderPastWindow = false;
+      final sms = SmsService(
+        checkSmsPermission: () async => PermissionStatus.granted,
+        requestSmsPermission: () async => PermissionStatus.granted,
+        queryInbox: ({required int count}) async {
+          queriedCounts.add(count);
+          return List.generate(count, (i) {
+            final isOldest = i == count - 1;
+            final date = (returnOlderPastWindow && isOldest)
+                ? DateTime(2026, 10, 1, 8, 0)
+                : base.subtract(Duration(minutes: i));
+            return SmsMessage.fromJson({
+              '_id': i + 1,
+              'body': i == 0
+                  ? 'Rs 250 debited from A/c XX1234 to Metro on 20-10-26'
+                  : 'Your OTP is 123456',
+              'date': date.millisecondsSinceEpoch,
+            });
+          });
+        },
+      );
+
+      final tx = TransactionProvider(smsService: sms);
+      await tx.ready;
+      final report1 = await tx.syncFromSmsDetailed(requestPermission: false);
+      expect(queriedCounts, [150, 800]);
+      expect(report1.succeeded, isTrue);
+      expect(report1.truncated, isTrue);
+      expect(report1.imported, 1);
+      // Cursor must NOT advance past unprocessed older messages.
+      expect(await store.loadSmsCursor(), priorCursor);
+
+      // Once the oldest returned message reaches past the overlap window, the
+      // incremental scan stays at 150 and advances the cursor without dupes.
+      returnOlderPastWindow = true;
+      queriedCounts.clear();
+      final report2 = await tx.syncFromSmsDetailed(requestPermission: false);
+      expect(queriedCounts, [150]);
+      expect(report2.succeeded, isTrue);
+      expect(report2.truncated, isFalse);
+      expect(report2.imported, 0);
+      expect(await store.loadSmsCursor(), base);
+
+      tx.dispose();
     });
   });
 }

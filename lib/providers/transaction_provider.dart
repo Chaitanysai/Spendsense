@@ -704,12 +704,13 @@ class TransactionProvider with ChangeNotifier {
       final smsCursor = await autoStore.loadSmsCursor();
 
       final fetcher = _resyncFetcher;
-      final messages = fetcher != null
-          ? await fetcher()
-          : await smsService.fetchTransactionSms(
+      final batch = fetcher != null
+          ? SmsFetchBatch(messages: await fetcher(), truncated: false)
+          : await smsService.fetchTransactionSmsBatch(
               fromDate: _smsScanStartDate,
               since: smsCursor,
             );
+      final messages = batch.messages;
       scanned = messages.length;
 
       final newMessages = messages
@@ -726,16 +727,22 @@ class TransactionProvider with ChangeNotifier {
         _lastSynced = DateTime.now();
         _syncFailure = null;
         await _locked(() => _cache.updateSyncMeta());
-        if (messages.isNotEmpty) {
+        if (messages.isNotEmpty && !batch.truncated) {
           final newest = messages
               .map((m) => m.date)
               .reduce((a, b) => a.isAfter(b) ? a : b);
           await autoStore.advanceSmsCursor(newest);
+        } else if (batch.truncated) {
+          debugPrint(
+            '⚠️ SMS scan hit ceiling (${messages.length} in window); '
+            'cursor held',
+          );
         }
         report = SmsSyncReport(
           outcome: SmsSyncOutcome.succeeded,
           scanned: scanned,
           duplicates: duplicates,
+          truncated: batch.truncated,
         );
         _lastSmsSyncReport = report;
         return report;
@@ -831,11 +838,17 @@ class TransactionProvider with ChangeNotifier {
       });
 
       await _locked(() => _cache.updateSyncMeta());
-      // Cursor advances ONLY after durable commit succeeded.
-      if (messages.isNotEmpty) {
+      // Cursor advances ONLY after durable commit succeeded and only when the
+      // inbox query was not truncated at its safety ceiling.
+      if (messages.isNotEmpty && !batch.truncated) {
         final newest =
             messages.map((m) => m.date).reduce((a, b) => a.isAfter(b) ? a : b);
         await autoStore.advanceSmsCursor(newest);
+      } else if (batch.truncated) {
+        debugPrint(
+          '⚠️ SMS scan hit ceiling (${messages.length} in window); '
+          'cursor held',
+        );
       }
 
       _lastSynced = DateTime.now();
@@ -847,6 +860,7 @@ class TransactionProvider with ChangeNotifier {
         skipped: skipped,
         duplicates: duplicates,
         ambiguous: ambiguous,
+        truncated: batch.truncated,
       );
       _lastSmsSyncReport = report;
       debugPrint('✅ Sync complete — $imported new transactions saved locally '
@@ -1500,6 +1514,7 @@ class SmsSyncReport {
   final int skipped;
   final int duplicates;
   final int ambiguous;
+  final bool truncated;
 
   const SmsSyncReport({
     required this.outcome,
@@ -1508,6 +1523,7 @@ class SmsSyncReport {
     this.skipped = 0,
     this.duplicates = 0,
     this.ambiguous = 0,
+    this.truncated = false,
   });
 
   bool get succeeded => outcome == SmsSyncOutcome.succeeded;

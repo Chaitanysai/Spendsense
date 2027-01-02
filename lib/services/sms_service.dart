@@ -14,23 +14,48 @@ class SmsMessageModel {
   });
 }
 
+/// One SMS inbox read together with whether the query ceiling cut off older
+/// messages that are still inside the requested date/cursor window.
+class SmsFetchBatch {
+  final List<SmsMessageModel> messages;
+  final bool truncated;
+
+  const SmsFetchBatch({
+    required this.messages,
+    required this.truncated,
+  });
+}
+
 class SmsService {
-  /// The permission check, request, and system-settings opener are injectable
-  /// so denial and revocation flows can be tested without a device.
+  static const int incrementalCount = 150;
+  static const int maxScanCount = 800;
+
+  /// The permission check, request, settings opener, and inbox reader are
+  /// injectable so denial, revocation, and ceiling-truncation flows can be
+  /// tested without a device.
   SmsService({
     Future<PermissionStatus> Function()? checkSmsPermission,
     Future<PermissionStatus> Function()? requestSmsPermission,
     Future<bool> Function()? openSettings,
+    Future<List<SmsMessage>> Function({required int count})? queryInbox,
   })  : _checkSmsPermission =
             checkSmsPermission ?? (() => Permission.sms.status),
         _requestSmsPermission =
             requestSmsPermission ?? (() => Permission.sms.request()),
-        _openSettings = openSettings ?? openAppSettings;
+        _openSettings = openSettings ?? openAppSettings,
+        _queryInbox = queryInbox;
 
   final SmsQuery _query = SmsQuery();
   final Future<PermissionStatus> Function() _checkSmsPermission;
   final Future<PermissionStatus> Function() _requestSmsPermission;
   final Future<bool> Function() _openSettings;
+  final Future<List<SmsMessage>> Function({required int count})? _queryInbox;
+
+  Future<List<SmsMessage>> _readInbox(int count) {
+    final override = _queryInbox;
+    if (override != null) return override(count: count);
+    return _query.querySms(kinds: [SmsQueryKind.inbox], count: count);
+  }
 
   /// Checks whether SMS permission is currently granted without showing any
   /// system prompt or opening settings. Used by automatic syncs.
@@ -68,35 +93,61 @@ class SmsService {
     DateTime? since,
     int? count,
   }) async {
-    try {
-      final effectiveCount = count ?? (since != null ? 150 : 800);
-      final overlapSince = since?.subtract(const Duration(days: 1));
-      var messages = await _query.querySms(
-        kinds: [SmsQueryKind.inbox],
-        count: effectiveCount,
-      );
-      // If an incremental query filled its 150-message cap and the oldest
-      // returned SMS is still inside the cursor window, expand once to 800 so
-      // advancing the cursor cannot skip older unread bank alerts.
-      if (count == null &&
-          overlapSince != null &&
-          messages.length >= effectiveCount) {
-        final oldestDate = messages
-            .map((m) => _safeDate(m.date))
-            .reduce((a, b) => a.isBefore(b) ? a : b);
-        if (!oldestDate.isBefore(overlapSince)) {
-          messages = await _query.querySms(
-            kinds: [SmsQueryKind.inbox],
-            count: 800,
-          );
-        }
-      }
+    final batch = await fetchTransactionSmsBatch(
+      fromDate: fromDate,
+      since: since,
+      count: count,
+    );
+    return batch.messages;
+  }
 
+  /// Fetches transaction SMS plus a [SmsFetchBatch.truncated] flag so callers
+  /// never advance the incremental cursor past unprocessed messages when the
+  /// inbox query ceiling is filled inside the active window.
+  Future<SmsFetchBatch> fetchTransactionSmsBatch({
+    DateTime? fromDate,
+    DateTime? since,
+    int? count,
+  }) async {
+    try {
       final normalizedFromDate = fromDate == null
           ? null
           : DateTime(fromDate.year, fromDate.month, fromDate.day);
+      final overlapSince = since?.subtract(const Duration(days: 1));
+      var effectiveCount =
+          count ?? (since != null ? incrementalCount : maxScanCount);
+      var raw = await _readInbox(effectiveCount);
 
-      return messages.map((msg) {
+      bool oldestStillInWindow(List<SmsMessage> list) {
+        if (list.isEmpty) return false;
+        final oldest = list
+            .map((m) => _safeDate(m.date))
+            .reduce((a, b) => a.isBefore(b) ? a : b);
+        if (overlapSince != null) {
+          return !oldest.isBefore(overlapSince);
+        }
+        if (normalizedFromDate != null) {
+          final oldestDay = DateTime(oldest.year, oldest.month, oldest.day);
+          return !oldestDay.isBefore(normalizedFromDate);
+        }
+        return true;
+      }
+
+      // If an incremental query filled its 150-message cap and the oldest
+      // returned SMS is still inside the cursor window, expand once to 800.
+      if (count == null &&
+          overlapSince != null &&
+          effectiveCount < maxScanCount &&
+          raw.length >= effectiveCount &&
+          oldestStillInWindow(raw)) {
+        effectiveCount = maxScanCount;
+        raw = await _readInbox(effectiveCount);
+      }
+
+      final truncated =
+          raw.length >= effectiveCount && oldestStillInWindow(raw);
+
+      final filtered = raw.map((msg) {
         // ─── FIX: msg.date from flutter_sms_inbox is DateTime?, NOT int ───
         // The previous `msg.date is int` check was always false, causing
         // every transaction to use DateTime.now() instead of the real date.
@@ -117,6 +168,8 @@ class SmsService {
         }
         return true;
       }).toList();
+
+      return SmsFetchBatch(messages: filtered, truncated: truncated);
     } catch (e) {
       // Type only: platform error text could reference message metadata.
       debugPrint("❌ SMS fetch error: ${e.runtimeType}");
