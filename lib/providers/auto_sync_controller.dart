@@ -524,7 +524,10 @@ class AutoSyncController with ChangeNotifier {
     final now = _clock();
     _wasInterruptedOnLastLaunch = false;
     await _store.setInProgress(true);
-    _snapshot = _snapshot.copyWith(
+    // Merge onto fresh disk state so foreground and headless WorkManager runs
+    // never overwrite each other's timestamps or cumulative counters.
+    final (startFresh, _) = await _store.loadSnapshot();
+    _snapshot = startFresh.copyWith(
       status: AutoSyncStatus.running,
       lastAttemptAt: now,
       lastSmsAttemptAt: runSms ? now : null,
@@ -556,7 +559,8 @@ class AutoSyncController with ChangeNotifier {
           gmailError = msg;
           gmailStatus = AutoSyncStatus.ledgerUnavailable;
         }
-        _snapshot = _snapshot.copyWith(
+        final (unavailFresh, _) = await _store.loadSnapshot();
+        _snapshot = unavailFresh.copyWith(
           status: AutoSyncStatus.ledgerUnavailable,
           smsStatus: runSms ? smsStatus : null,
           gmailStatus: runGmail ? gmailStatus : null,
@@ -664,7 +668,8 @@ class AutoSyncController with ChangeNotifier {
       final newAmbiguous = (smsOk ? (smsReport?.ambiguous ?? 0) : 0) +
           (gmailOk ? (gmailReport?.ambiguous ?? 0) : 0);
 
-      _snapshot = _snapshot.copyWith(
+      final (doneFresh, _) = await _store.loadSnapshot();
+      _snapshot = doneFresh.copyWith(
         status: overall,
         smsStatus: runSms ? smsStatus : null,
         gmailStatus: runGmail ? gmailStatus : null,
@@ -682,9 +687,9 @@ class AutoSyncController with ChangeNotifier {
         lastGmailFound: gmailOk ? (gmailReport?.found ?? 0) : null,
         lastGmailDuplicates: gmailOk ? (gmailReport?.duplicates ?? 0) : null,
         lastGmailAmbiguous: gmailOk ? (gmailReport?.ambiguous ?? 0) : null,
-        totalImported: _snapshot.totalImported + newImported,
-        totalDuplicates: _snapshot.totalDuplicates + newDuplicates,
-        totalAmbiguous: _snapshot.totalAmbiguous + newAmbiguous,
+        totalImported: doneFresh.totalImported + newImported,
+        totalDuplicates: doneFresh.totalDuplicates + newDuplicates,
+        totalAmbiguous: doneFresh.totalAmbiguous + newAmbiguous,
       );
       await _store.saveSnapshot(_snapshot);
       await _refreshNextScheduleTimes();
@@ -696,7 +701,8 @@ class AutoSyncController with ChangeNotifier {
         gmailError: gmailError,
       );
     } catch (_) {
-      _snapshot = _snapshot.copyWith(
+      final (errFresh, _) = await _store.loadSnapshot();
+      _snapshot = errFresh.copyWith(
         status: AutoSyncStatus.failed,
         smsStatus: runSms ? AutoSyncStatus.failed : null,
         gmailStatus: runGmail ? AutoSyncStatus.failed : null,

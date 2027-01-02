@@ -70,15 +70,31 @@ class SmsService {
   }) async {
     try {
       final effectiveCount = count ?? (since != null ? 150 : 800);
-      final messages = await _query.querySms(
+      final overlapSince = since?.subtract(const Duration(days: 1));
+      var messages = await _query.querySms(
         kinds: [SmsQueryKind.inbox],
         count: effectiveCount,
       );
+      // If an incremental query filled its 150-message cap and the oldest
+      // returned SMS is still inside the cursor window, expand once to 800 so
+      // advancing the cursor cannot skip older unread bank alerts.
+      if (count == null &&
+          overlapSince != null &&
+          messages.length >= effectiveCount) {
+        final oldestDate = messages
+            .map((m) => _safeDate(m.date))
+            .reduce((a, b) => a.isBefore(b) ? a : b);
+        if (!oldestDate.isBefore(overlapSince)) {
+          messages = await _query.querySms(
+            kinds: [SmsQueryKind.inbox],
+            count: 800,
+          );
+        }
+      }
 
       final normalizedFromDate = fromDate == null
           ? null
           : DateTime(fromDate.year, fromDate.month, fromDate.day);
-      final overlapSince = since?.subtract(const Duration(days: 1));
 
       return messages.map((msg) {
         // ─── FIX: msg.date from flutter_sms_inbox is DateTime?, NOT int ───

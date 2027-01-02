@@ -618,6 +618,23 @@ void main() {
       expect(auto.snapshot.lastGmailSuccessAt, isNotNull);
       expect(auto.snapshot.totalImported, 1);
 
+      // Simulate a concurrent headless worker writing an SMS success timestamp
+      // and imported count directly to disk while foreground holds stale state.
+      final bgTime = DateTime.utc(2027, 1, 2, 16, 0);
+      final store = AutoSyncStore();
+      final (diskSnap, _) = await store.loadSnapshot();
+      await store.saveSnapshot(
+        diskSnap.copyWith(
+          lastSmsSuccessAt: bgTime,
+          totalImported: diskSnap.totalImported + 3,
+        ),
+      );
+      // Foreground runs Gmail again with stale _snapshot; SMS timestamp and
+      // background import counter must be preserved via fresh-disk merge.
+      expect(await auto.runWorkerSource('gmail'), 'succeeded');
+      expect(auto.snapshot.lastSmsSuccessAt, bgTime);
+      expect(auto.snapshot.totalImported, 4);
+
       auto.dispose();
       tx.dispose();
     });

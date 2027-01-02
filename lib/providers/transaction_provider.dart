@@ -725,7 +725,7 @@ class TransactionProvider with ChangeNotifier {
       if (newMessages.isEmpty) {
         _lastSynced = DateTime.now();
         _syncFailure = null;
-        await _cache.updateSyncMeta();
+        await _locked(() => _cache.updateSyncMeta());
         if (messages.isNotEmpty) {
           final newest = messages
               .map((m) => m.date)
@@ -830,7 +830,7 @@ class TransactionProvider with ChangeNotifier {
         }
       });
 
-      await _cache.updateSyncMeta();
+      await _locked(() => _cache.updateSyncMeta());
       // Cursor advances ONLY after durable commit succeeded.
       if (messages.isNotEmpty) {
         final newest =
@@ -1293,7 +1293,7 @@ class TransactionProvider with ChangeNotifier {
           await _cache.markRejectedAll(rejected);
         }
       });
-      await _cache.updateSyncMeta();
+      await _locked(() => _cache.updateSyncMeta());
 
       // Commit succeeded: only now is it safe to move the cursor.
       //
@@ -1429,7 +1429,7 @@ class TransactionProvider with ChangeNotifier {
   /// reconsidered.
   Future<int> recheckSkippedMessages() async {
     await _initialization;
-    final n = await _cache.clearRejected();
+    final n = await _locked(() => _cache.clearRejected());
     await AutoSyncStore().resetSmsCursor();
     _notifyIfAlive();
     if (n > 0) await syncFromSms();
@@ -1438,10 +1438,12 @@ class TransactionProvider with ChangeNotifier {
 
   Future<void> clearAll() async {
     await _initialization;
-    _transactions = <TransactionModel>[];
-    _lastSynced = null;
-    _newThisSync = 0;
-    await _cache.clearAll();
+    await _locked(() async {
+      await _cache.clearAll();
+      _transactions = <TransactionModel>[];
+      _lastSynced = null;
+      _newThisSync = 0;
+    });
     _notifyIfAlive();
   }
 
@@ -1457,9 +1459,12 @@ class TransactionProvider with ChangeNotifier {
   Future<int> importBackupJson(String jsonString,
       {bool replace = false}) async {
     await _initialization;
-    final count =
-        await _cache.importFromJsonString(jsonString, replace: replace);
-    await _loadFromCache();
+    final count = await _locked(() async {
+      final importedCount =
+          await _cache.importFromJsonString(jsonString, replace: replace);
+      await _loadFromCache();
+      return importedCount;
+    });
     _notifyIfAlive();
     return count;
   }
