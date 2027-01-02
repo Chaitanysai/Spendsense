@@ -635,6 +635,11 @@ void main() {
       expect(auto.snapshot.lastSmsSuccessAt, bgTime);
       expect(auto.snapshot.totalImported, 4);
 
+      // When WorkManager returns null (e.g. 5s Flow timeout or no active
+      // worker), never fabricate a scheduled run from prior attempt/success.
+      expect(auto.snapshot.nextGmailApproxAt, isNull);
+      expect(auto.snapshot.nextSmsApproxAt, isNull);
+
       auto.dispose();
       tx.dispose();
     });

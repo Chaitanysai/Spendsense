@@ -149,12 +149,14 @@ class _FloatingNavBarState extends State<FloatingNavBar>
     // underneath and below gently softens while the capsule stays crisp.
     // Dropped entirely when transparency is reduced or high contrast is on.
     final glass = !AppEffectsScope.isReduced(context);
+    final highContrast = MediaQuery.maybeOf(context)?.highContrast == true;
     final fadeBase = dark ? AppColors.darkBackground : AppColors.background;
+    final bottomOffset = MediaQuery.paddingOf(context).bottom + bottomClearance;
 
     final capsule = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: AppShadows.floating(context),
+        boxShadow: highContrast ? null : AppShadows.floating(context),
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
@@ -240,38 +242,63 @@ class _FloatingNavBarState extends State<FloatingNavBar>
       ),
     );
 
-    // Note: use ClipRect (not ClipRRect) for the lower blur apron so the
-    // capsule's ClipRRect remains the first ClipRRect inside FloatingNavBar.
+    // FLUID-002: clip the single BackdropFilter strictly to the rounded capsule
+    // plus the optional lower apron below capsule.bottom. Previously top: -8
+    // with a rectangular ClipRect blurred content above the pill and outside
+    // its rounded top corners.
+    // Note: use ClipPath (not ClipRRect) so the capsule's ClipRRect remains
+    // the first ClipRRect inside FloatingNavBar.
     return Stack(
       alignment: Alignment.bottomCenter,
       clipBehavior: Clip.none,
       children: [
         if (glass)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: -8,
-            bottom: 0,
+          Positioned.fill(
             child: IgnorePointer(
-              child: ClipRect(
+              child: ClipPath(
+                clipper: _NavGlassClipper(
+                  horizontalInset: AppSpacing.md,
+                  bottomOffset: bottomOffset,
+                ),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(
                     sigmaX: _lowerBlurSigma,
                     sigmaY: _lowerBlurSigma,
                   ),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          fadeBase.withValues(alpha: 0.0),
-                          fadeBase.withValues(alpha: dark ? 0.05 : 0.06),
-                          fadeBase.withValues(alpha: dark ? 0.12 : 0.14),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final capsuleBottom =
+                          (constraints.maxHeight - bottomOffset)
+                              .clamp(0.0, constraints.maxHeight);
+                      return Stack(
+                        children: [
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: capsuleBottom,
+                            bottom: 0,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    fadeBase.withValues(alpha: 0.0),
+                                    fadeBase.withValues(
+                                      alpha: dark ? 0.05 : 0.06,
+                                    ),
+                                    fadeBase.withValues(
+                                      alpha: dark ? 0.12 : 0.14,
+                                    ),
+                                  ],
+                                  stops: const [0.0, 0.45, 1.0],
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
-                        stops: const [0.0, 0.45, 1.0],
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -292,6 +319,48 @@ class _FloatingNavBarState extends State<FloatingNavBar>
       ],
     );
   }
+}
+
+/// Clips the navigation [BackdropFilter] to the exact rounded capsule stadium
+/// plus the region strictly below the capsule's bottom tangent so nothing
+/// above or outside the pill corners is ever blurred or tinted.
+class _NavGlassClipper extends CustomClipper<Path> {
+  final double horizontalInset;
+  final double bottomOffset;
+
+  const _NavGlassClipper({
+    required this.horizontalInset,
+    required this.bottomOffset,
+  });
+
+  @override
+  Path getClip(Size size) {
+    final capsuleBottom = (size.height - bottomOffset).clamp(0.0, size.height);
+    final capsuleWidth =
+        (size.width - horizontalInset * 2).clamp(0.0, size.width);
+    final path = Path();
+    if (capsuleWidth > 0 && capsuleBottom > 0) {
+      final capsuleRect = Rect.fromLTWH(
+        horizontalInset,
+        0,
+        capsuleWidth,
+        capsuleBottom,
+      );
+      final radius = Radius.circular(
+        capsuleBottom < capsuleWidth ? capsuleBottom / 2 : capsuleWidth / 2,
+      );
+      path.addRRect(RRect.fromRectAndRadius(capsuleRect, radius));
+    }
+    if (capsuleBottom < size.height) {
+      path.addRect(Rect.fromLTRB(0, capsuleBottom, size.width, size.height));
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant _NavGlassClipper oldClipper) =>
+      oldClipper.horizontalInset != horizontalInset ||
+      oldClipper.bottomOffset != bottomOffset;
 }
 
 class _NavSlot extends StatelessWidget {

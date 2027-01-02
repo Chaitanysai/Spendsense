@@ -168,20 +168,16 @@ class AutoSyncController with ChangeNotifier {
   }
 
   Future<void> _refreshNextScheduleTimes() async {
+    // Only report a next scheduled time when the scheduler actually confirms an
+    // active worker. If WorkManager times out (5s) or has no enqueued work,
+    // leave it null rather than fabricating a timestamp from last attempt.
     DateTime? nextSms;
     DateTime? nextGmail;
-    final smsDur = _config.effectiveSmsInterval.duration;
-    if (smsDur != null) {
+    if (_config.effectiveSmsInterval.duration != null) {
       nextSms = await _backgroundScheduler.nextApproximateRun('sms');
-      nextSms ??= (_snapshot.lastSmsAttemptAt ?? _snapshot.lastSmsSuccessAt)
-          ?.add(smsDur);
     }
-    final gmailDur = _config.effectiveGmailInterval.duration;
-    if (gmailDur != null) {
+    if (_config.effectiveGmailInterval.duration != null) {
       nextGmail = await _backgroundScheduler.nextApproximateRun('gmail');
-      nextGmail ??=
-          (_snapshot.lastGmailAttemptAt ?? _snapshot.lastGmailSuccessAt)
-              ?.add(gmailDur);
     }
     _snapshot = _snapshot.copyWith(
       nextSmsApproxAt: nextSms,

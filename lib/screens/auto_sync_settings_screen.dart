@@ -234,7 +234,7 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
 
   String _formatApproxNext(DateTime? time, AutoSyncInterval effective) {
     if (!effective.isEnabled) return 'Off (manual only)';
-    if (time == null) return 'Approx. after next trigger (OS may defer)';
+    if (time == null) return 'Schedule unavailable (pending OS)';
     return 'Approx. ${DateFormat('dd MMM · HH:mm').format(time.toLocal())} '
         '(OS may defer)';
   }
