@@ -59,21 +59,26 @@ class SmsService {
 
   // 📩 Fetch SMS from inbox
   //
-  // Errors propagate to the caller so a failed inbox query is never mistaken
-  // for a successful empty scan.
+  // Uses an incremental cursor window when [since] is supplied (1-day overlap
+  // to absorb timezone/clock skew) and caps the query count so scheduled syncs
+  // avoid scanning the full SMS history every tick. Errors propagate so a
+  // failed inbox query is never mistaken for a successful empty scan.
   Future<List<SmsMessageModel>> fetchTransactionSms({
     DateTime? fromDate,
+    DateTime? since,
+    int? count,
   }) async {
     try {
+      final effectiveCount = count ?? (since != null ? 150 : 800);
       final messages = await _query.querySms(
         kinds: [SmsQueryKind.inbox],
-        count:
-            800, // Process larger chunk so we don't miss past sms due to inbox limit
+        count: effectiveCount,
       );
 
       final normalizedFromDate = fromDate == null
           ? null
           : DateTime(fromDate.year, fromDate.month, fromDate.day);
+      final overlapSince = since?.subtract(const Duration(days: 1));
 
       return messages.map((msg) {
         // ─── FIX: msg.date from flutter_sms_inbox is DateTime?, NOT int ───
@@ -87,9 +92,14 @@ class SmsService {
           date: resolvedDate,
         );
       }).where((msg) {
-        if (normalizedFromDate == null) return true;
-        final smsDay = DateTime(msg.date.year, msg.date.month, msg.date.day);
-        return !smsDay.isBefore(normalizedFromDate);
+        if (normalizedFromDate != null) {
+          final smsDay = DateTime(msg.date.year, msg.date.month, msg.date.day);
+          if (smsDay.isBefore(normalizedFromDate)) return false;
+        }
+        if (overlapSince != null && msg.date.isBefore(overlapSince)) {
+          return false;
+        }
+        return true;
       }).toList();
     } catch (e) {
       // Type only: platform error text could reference message metadata.

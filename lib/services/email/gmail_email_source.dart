@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/gmail/v1.dart' as gmail;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../work_manager_bridge.dart';
 import 'gmail_token_client.dart';
 
 /// Thrown when an email import is requested while another ledger sync is
@@ -69,11 +70,15 @@ class GmailSyncReport {
   final int found;
   final int imported;
   final int skipped;
+  final int duplicates;
+  final int ambiguous;
 
   const GmailSyncReport({
     required this.found,
     required this.imported,
     required this.skipped,
+    this.duplicates = 0,
+    this.ambiguous = 0,
   });
 
   static const empty = GmailSyncReport(found: 0, imported: 0, skipped: 0);
@@ -350,6 +355,10 @@ class GmailEmailSource {
     }
     // setConsent(false) also drops the cursor and the connected address.
     await setConsent(false);
+    // Stop any scheduled background Gmail worker immediately on disconnect.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('auto_sync_gmail_enabled_v1', false);
+    await AndroidWorkManagerBridge.shared.cancelSource('gmail');
   }
 
   /// Lists bank alert messages and returns extracted text.

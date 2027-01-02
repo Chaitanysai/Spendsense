@@ -21,12 +21,7 @@ import '../widgets/sms_import_prompt.dart';
 import 'email_import_screen.dart';
 
 /// Settings screen for configurable automatic financial-message sync (SMS and
-/// Gmail).
-///
-/// Explains required permissions and Gmail read-only consent BEFORE enabling
-/// either source, exposes manual Sync now, shows sanitized status/errors and
-/// last successful sync timestamps, and states Android background-scheduling
-/// limitations plainly.
+/// Gmail) backed by foreground timers, resume catch-up, and Android WorkManager.
 class AutoSyncSettingsScreen extends StatefulWidget {
   const AutoSyncSettingsScreen({super.key});
 
@@ -71,6 +66,8 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
           '• SpendSense does not request RECEIVE_SMS and cannot send or delete SMS.\n'
           '• New records do not store raw SMS message bodies.\n'
           '• Existing transactions and your manual edits are preserved.\n'
+          '• Confirmed SMS/Gmail duplicates are not double-counted; ambiguous '
+          'matches are retained for review.\n'
           '• You can turn this off or revoke READ_SMS in Android Settings at any time.\n\n'
           'If you opt in to cloud AI parsing separately in SMS parsing AI keys, '
           'low-confidence alerts follow that consent.',
@@ -100,6 +97,7 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
           'to check allowlisted bank sender domains directly on this device.\n\n'
           '• SpendSense cannot send, delete, or modify email.\n'
           '• Raw email bodies are not stored in the encrypted ledger.\n'
+          '• Background workers never show interactive sign-in prompts.\n'
           '• If Gmail authorization expires or you are offline, the sync fails '
           'visibly and never marks an empty run as successful.\n'
           '• You can disable or disconnect Gmail at any time.',
@@ -154,11 +152,51 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
     await _refreshSourceReadiness();
   }
 
+  Future<void> _selectSmsInterval(
+    AutoSyncController controller,
+    AutoSyncInterval option,
+  ) async {
+    if (option == AutoSyncInterval.off) {
+      await controller.setSmsInterval(AutoSyncInterval.off);
+      return;
+    }
+    if (!controller.config.smsEnabled) {
+      if (!await _confirmEnableSms()) return;
+    }
+    await controller.setSmsInterval(option);
+    await _refreshSourceReadiness();
+  }
+
+  Future<void> _selectGmailInterval(
+    AutoSyncController controller,
+    AutoSyncInterval option,
+  ) async {
+    if (option == AutoSyncInterval.off) {
+      await controller.setGmailInterval(AutoSyncInterval.off);
+      return;
+    }
+    if (!controller.config.gmailEnabled) {
+      if (!await _confirmEnableGmail()) return;
+      if (!mounted) return;
+      final hasConsent = await _gmailSource.hasConsent();
+      await controller.setGmailInterval(option);
+      if (!hasConsent && mounted) {
+        await Navigator.push(
+          context,
+          AppPageRoute(builder: (_) => const EmailImportScreen()),
+        );
+      }
+      await _refreshSourceReadiness();
+      return;
+    }
+    await controller.setGmailInterval(option);
+  }
+
   Future<void> _syncNow(AutoSyncController controller) async {
     if (!controller.config.hasAnySource) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Enable SMS or Gmail above before running Sync now.'),
+          content: Text('Enable SMS or Gmail below before running Sync now.'),
         ),
       );
       return;
@@ -179,16 +217,26 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
   }
 
   String _successSummary(AutoSyncRunResult result) {
-    final smsImported = result.smsReport?.imported ?? 0;
-    final gmailImported = result.gmailReport?.imported ?? 0;
-    final total = smsImported + gmailImported;
-    if (total > 0) return 'Sync complete · $total new transaction(s) imported';
+    final imported =
+        (result.smsReport?.imported ?? 0) + (result.gmailReport?.imported ?? 0);
+    final dupes = (result.smsReport?.duplicates ?? 0) +
+        (result.gmailReport?.duplicates ?? 0);
+    if (imported > 0 || dupes > 0) {
+      return 'Sync complete · $imported imported, $dupes duplicate(s) skipped';
+    }
     return 'Sync complete · no new transactions';
   }
 
   String _formatTime(DateTime? time) {
     if (time == null) return 'Never';
     return DateFormat('dd MMM yyyy · HH:mm').format(time.toLocal());
+  }
+
+  String _formatApproxNext(DateTime? time, AutoSyncInterval effective) {
+    if (!effective.isEnabled) return 'Off (manual only)';
+    if (time == null) return 'Approx. after next trigger (OS may defer)';
+    return 'Approx. ${DateFormat('dd MMM · HH:mm').format(time.toLocal())} '
+        '(OS may defer)';
   }
 
   Color _statusColor(BuildContext context, AutoSyncStatus status) {
@@ -207,8 +255,8 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
     final config = controller.config;
     final snap = controller.snapshot;
     final statusColor = _statusColor(context, snap.status);
-    final selectedInterval =
-        config.enabled ? config.interval : AutoSyncInterval.off;
+    final smsEffective = config.effectiveSmsInterval;
+    final gmailEffective = config.effectiveGmailInterval;
 
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
@@ -225,7 +273,7 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
             AppSpacing.xxl,
           ),
           children: [
-            _sectionLabel(context, 'STATUS'),
+            _sectionLabel(context, 'STATUS & SUMMARY'),
             const SizedBox(height: AppSpacing.sm),
             GlassCard(
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -261,8 +309,8 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
                   const SizedBox(height: AppSpacing.md),
                   _metaRow(
                     context,
-                    'Last successful sync',
-                    _formatTime(snap.lastSuccessAt),
+                    'Last attempted sync',
+                    _formatTime(snap.lastAttemptAt),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   _metaRow(
@@ -276,43 +324,88 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
                     'Gmail last success',
                     _formatTime(snap.lastGmailSuccessAt),
                   ),
+                  const SizedBox(height: AppSpacing.xs),
+                  _metaRow(
+                    context,
+                    'Next SMS check',
+                    _formatApproxNext(snap.nextSmsApproxAt, smsEffective),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  _metaRow(
+                    context,
+                    'Next Gmail check',
+                    _formatApproxNext(snap.nextGmailApproxAt, gmailEffective),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Divider(height: 1, color: AppColors.divider(context)),
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _statTile(
+                          context,
+                          'IMPORTED',
+                          '${snap.totalImported}',
+                        ),
+                      ),
+                      Expanded(
+                        child: _statTile(
+                          context,
+                          'DUPLICATES',
+                          '${snap.totalDuplicates}',
+                        ),
+                      ),
+                      Expanded(
+                        child: _statTile(
+                          context,
+                          'REVIEW',
+                          '${snap.totalAmbiguous}',
+                        ),
+                      ),
+                    ],
+                  ),
                   if (snap.smsError != null) ...[
                     const SizedBox(height: AppSpacing.md),
                     _errorBox(
                       context,
-                      'SMS: ${snap.smsError}',
+                      'SMS (${snap.smsStatus.label}): ${snap.smsError}',
                       actionLabel:
-                          snap.status == AutoSyncStatus.permissionDenied
+                          snap.smsStatus == AutoSyncStatus.permissionDenied
                               ? 'Open app settings'
                               : null,
-                      onAction: snap.status == AutoSyncStatus.permissionDenied
-                          ? openAppSettings
-                          : null,
+                      onAction:
+                          snap.smsStatus == AutoSyncStatus.permissionDenied
+                              ? openAppSettings
+                              : null,
                     ),
                   ],
                   if (snap.gmailError != null) ...[
                     const SizedBox(height: AppSpacing.sm),
                     _errorBox(
                       context,
-                      'Gmail: ${snap.gmailError}',
-                      actionLabel: (snap.status == AutoSyncStatus.authExpired ||
-                              snap.status == AutoSyncStatus.consentRequired ||
-                              snap.gmailError!.contains('Email import'))
-                          ? 'Open Email import'
-                          : null,
-                      onAction: (snap.status == AutoSyncStatus.authExpired ||
-                              snap.status == AutoSyncStatus.consentRequired ||
-                              snap.gmailError!.contains('Email import'))
-                          ? () async {
-                              await Navigator.push(
-                                context,
-                                AppPageRoute(
-                                  builder: (_) => const EmailImportScreen(),
-                                ),
-                              );
-                              await _refreshSourceReadiness();
-                            }
-                          : null,
+                      'Gmail (${snap.gmailStatus.label}): ${snap.gmailError}',
+                      actionLabel:
+                          (snap.gmailStatus == AutoSyncStatus.authExpired ||
+                                  snap.gmailStatus ==
+                                      AutoSyncStatus.consentRequired ||
+                                  snap.gmailError!.contains('Email import'))
+                              ? 'Open Email import'
+                              : null,
+                      onAction:
+                          (snap.gmailStatus == AutoSyncStatus.authExpired ||
+                                  snap.gmailStatus ==
+                                      AutoSyncStatus.consentRequired ||
+                                  snap.gmailError!.contains('Email import'))
+                              ? () async {
+                                  await Navigator.push(
+                                    context,
+                                    AppPageRoute(
+                                      builder: (_) => const EmailImportScreen(),
+                                    ),
+                                  );
+                                  await _refreshSourceReadiness();
+                                }
+                              : null,
                     ),
                   ],
                   const SizedBox(height: AppSpacing.lg),
@@ -328,7 +421,7 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.xxl),
-            _sectionLabel(context, 'SCHEDULE'),
+            _sectionLabel(context, 'SMS BACKGROUND SYNC'),
             const SizedBox(height: AppSpacing.sm),
             GlassCard(
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -339,18 +432,21 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
                     domain: 'sync',
                     contentPadding: EdgeInsets.zero,
                     leading: IconWell(
-                      icon: Icons.schedule_rounded,
+                      icon: Icons.sms_outlined,
                       color: AppColors.azure,
                     ),
-                    title: 'Automatic sync',
-                    subtitle: config.enabled
-                        ? 'Default 1 hour · runs every ${config.interval.label}'
-                        : 'Off · manual Sync now only',
-                    value: config.enabled,
-                    onChanged: (v) => controller.setEnabled(v),
+                    title: 'SMS automatic sync',
+                    subtitle: _smsGranted
+                        ? 'READ_SMS granted · works offline'
+                        : 'Requires READ_SMS permission',
+                    value: config.smsEnabled && config.enabled,
+                    onChanged: (v) => _toggleSms(controller, v),
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text('Sync interval', style: AppText.label(context)),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'SMS frequency · default 1 hour',
+                    style: AppText.label(context),
+                  ),
                   const SizedBox(height: AppSpacing.sm),
                   Wrap(
                     spacing: AppSpacing.sm,
@@ -358,10 +454,11 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
                     children: [
                       for (final option in AutoSyncInterval.values)
                         ChoiceChip(
-                          key: ValueKey('interval-${option.minutes}'),
+                          key: ValueKey('sms-interval-${option.minutes}'),
                           label: Text(option.shortLabel),
-                          selected: selectedInterval == option,
-                          onSelected: (_) => controller.setInterval(option),
+                          selected: smsEffective == option,
+                          onSelected: (_) =>
+                              _selectSmsInterval(controller, option),
                         ),
                     ],
                   ),
@@ -369,30 +466,13 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.xxl),
-            _sectionLabel(context, 'SOURCES'),
+            _sectionLabel(context, 'GMAIL BACKGROUND SYNC'),
             const SizedBox(height: AppSpacing.sm),
             GlassCard(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.xs,
-              ),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppSquishSwitchTile(
-                    domain: 'sync',
-                    contentPadding: EdgeInsets.zero,
-                    leading: IconWell(
-                      icon: Icons.sms_outlined,
-                      color: AppColors.azure,
-                    ),
-                    title: 'SMS import',
-                    subtitle: _smsGranted
-                        ? 'READ_SMS granted · on-device inbox scan'
-                        : 'Requires READ_SMS permission',
-                    value: config.smsEnabled,
-                    onChanged: (v) => _toggleSms(controller, v),
-                  ),
-                  Divider(height: 1, color: AppColors.divider(context)),
                   AppSquishSwitchTile(
                     domain: 'sync',
                     contentPadding: EdgeInsets.zero,
@@ -400,18 +480,38 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
                       icon: Icons.mail_outlined,
                       color: AppColors.azure,
                     ),
-                    title: 'Gmail import',
+                    title: 'Gmail automatic sync',
                     subtitle: _gmailConnected
-                        ? 'Read-only Gmail consent active'
+                        ? 'Read-only Gmail consent active · requires network'
                         : 'Requires Gmail read-only consent',
-                    value: config.gmailEnabled,
+                    value: config.gmailEnabled && config.enabled,
                     onChanged: (v) => _toggleGmail(controller, v),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Gmail frequency · default 1 hour',
+                    style: AppText.label(context),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (final option in AutoSyncInterval.values)
+                        ChoiceChip(
+                          key: ValueKey('gmail-interval-${option.minutes}'),
+                          label: Text(option.shortLabel),
+                          selected: gmailEffective == option,
+                          onSelected: (_) =>
+                              _selectGmailInterval(controller, option),
+                        ),
+                    ],
                   ),
                 ],
               ),
             ),
             const SizedBox(height: AppSpacing.xxl),
-            _sectionLabel(context, 'ANDROID LIMITATIONS'),
+            _sectionLabel(context, 'ANDROID SCHEDULING LIMITS'),
             const SizedBox(height: AppSpacing.sm),
             Container(
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -434,17 +534,16 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
                   Expanded(
                     child: Text(
                       'Exact timing and immediate delivery are not guaranteed '
-                      'on Android. In this version, automatic sync runs on your '
-                      'selected interval while SpendSense is open and catches up '
-                      'when you reopen the app after the interval elapses. It '
-                      'does not run while the app process is closed, protecting '
-                      'the single-writer encrypted ledger from concurrent writes.\n\n'
-                      'Even with OS background scheduling (WorkManager), Android '
-                      'enforces a 15-minute minimum period, defers work under '
-                      'Doze mode, App Standby buckets, battery optimization, and '
-                      'OEM task killers, requires connectivity for Gmail, and '
-                      'may require interactive reconnection when Gmail OAuth '
-                      'expires.',
+                      'on Android. Background sync uses WorkManager with no '
+                      'exact alarms, no permanent notification, no foreground '
+                      'service, and no battery-optimization exemption.\n\n'
+                      'WorkManager supports background runs when the screen is '
+                      'locked, the app process is reclaimed, or the device '
+                      'restarts (once storage is unlocked), with a 15-minute '
+                      'minimum interval. Android force-stop pauses scheduled '
+                      'work until you reopen SpendSense. Doze, App Standby, '
+                      'OEM battery savers, network availability (Gmail), and '
+                      'expired OAuth tokens may defer or halt background runs.',
                       style: AppText.bodySmall(context).copyWith(height: 1.45),
                     ),
                   ),
@@ -456,6 +555,15 @@ class _AutoSyncSettingsScreenState extends State<AutoSyncSettingsScreen> {
       ),
     );
   }
+
+  Widget _statTile(BuildContext context, String label, String value) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: AppText.overline(context)),
+          const SizedBox(height: 2),
+          Text(value, style: AppText.title(context)),
+        ],
+      );
 
   Widget _sectionLabel(BuildContext context, String text) => Padding(
         padding: const EdgeInsets.only(left: 2),

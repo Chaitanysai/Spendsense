@@ -14,8 +14,36 @@ import 'package:spendsense/screens/auto_sync_settings_screen.dart';
 import 'package:spendsense/services/auto_sync_settings.dart';
 import 'package:spendsense/services/email/gmail_email_source.dart';
 import 'package:spendsense/services/sms_service.dart';
+import 'package:spendsense/services/work_manager_bridge.dart';
 import 'package:spendsense/utils/app_colors.dart';
 import 'package:spendsense/utils/app_palette.dart';
+
+class _FakeBackgroundWorkScheduler implements BackgroundWorkScheduler {
+  AutoSyncConfig? lastConfig;
+  bool? lastReplace;
+  int cancelAllCalls = 0;
+  final List<String> cancelledSources = [];
+
+  @override
+  Future<void> syncSchedule(AutoSyncConfig config,
+      {bool replace = false}) async {
+    lastConfig = config;
+    lastReplace = replace;
+  }
+
+  @override
+  Future<void> cancelSource(String source) async {
+    cancelledSources.add(source);
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    cancelAllCalls++;
+  }
+
+  @override
+  Future<DateTime?> nextApproximateRun(String source) async => null;
+}
 
 class _FakeScheduler implements AutoSyncScheduler {
   Duration? scheduledInterval;
@@ -110,6 +138,7 @@ Future<
       TransactionProvider tx,
       AutoSyncController auto,
       _FakeScheduler scheduler,
+      _FakeScheduler gmailScheduler,
       _SyntheticGmailSource gmail,
     })> _harness({
   Map<String, Object> prefs = const {},
@@ -151,6 +180,7 @@ Future<
       TransactionProvider tx,
       AutoSyncController auto,
       _FakeScheduler scheduler,
+      _FakeScheduler gmailScheduler,
       _SyntheticGmailSource gmail,
     })> _harnessKeepPrefs({
   bool smsGranted = true,
@@ -173,6 +203,7 @@ Future<
     gate: gmailGate,
   );
   final scheduler = _FakeScheduler();
+  final gmailScheduler = _FakeScheduler();
   final tx = TransactionProvider(
     smsService: SmsService(
       checkSmsPermission: () async =>
@@ -192,7 +223,9 @@ Future<
   await tx.ready;
   final auto = AutoSyncController(
     transactions: tx,
-    scheduler: scheduler,
+    smsScheduler: scheduler,
+    gmailScheduler: gmailScheduler,
+    backgroundScheduler: _FakeBackgroundWorkScheduler(),
     gmailSourceFactory: () {
       gmail.alerts = gmailInbox?.call() ?? gmail.alerts;
       return gmail;
@@ -201,7 +234,13 @@ Future<
     clock: () => current,
   );
   await auto.ready;
-  return (tx: tx, auto: auto, scheduler: scheduler, gmail: gmail);
+  return (
+    tx: tx,
+    auto: auto,
+    scheduler: scheduler,
+    gmailScheduler: gmailScheduler,
+    gmail: gmail,
+  );
 }
 
 void main() {
@@ -306,7 +345,7 @@ void main() {
       );
       await hGmail.auto.setGmailEnabled(true);
       await hGmail.auto.setEnabled(true);
-      await hGmail.scheduler.tick();
+      await hGmail.gmailScheduler.tick();
       expect(smsCalls, 0);
       expect(hGmail.gmail.fetchCalls, 1);
       expect(hGmail.tx.transactions.map((t) => t.id), ['gmail:g1']);
@@ -571,12 +610,22 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // All interval choices are present.
+      // All interval choices are present independently for SMS and Gmail.
       for (final option in AutoSyncInterval.values) {
-        expect(
-            find.byKey(ValueKey('interval-${option.minutes}')), findsOneWidget);
+        expect(find.byKey(ValueKey('sms-interval-${option.minutes}')),
+            findsOneWidget);
       }
       expect(find.text('Sync now'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('gmail-interval-1440')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      for (final option in AutoSyncInterval.values) {
+        expect(find.byKey(ValueKey('gmail-interval-${option.minutes}')),
+            findsOneWidget);
+      }
 
       await tester.scrollUntilVisible(
         find.textContaining('Exact timing and immediate delivery are not'),
@@ -588,15 +637,15 @@ void main() {
         findsOneWidget,
       );
 
-      // Scroll back to Sources, tap SMS import -> READ_SMS dialog -> Cancel.
+      // Scroll back to SMS switch -> READ_SMS dialog -> Cancel.
       await tester.scrollUntilVisible(
-        find.text('SMS import'),
+        find.text('SMS automatic sync'),
         -200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(find.text('SMS import'));
+      await tester.ensureVisible(find.text('SMS automatic sync'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('SMS import'));
+      await tester.tap(find.text('SMS automatic sync'));
       await tester.pumpAndSettle();
       expect(find.text('Enable automatic SMS sync?'), findsOneWidget);
       expect(find.textContaining('READ_SMS'), findsWidgets);
@@ -604,10 +653,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.auto.config.smsEnabled, isFalse);
 
-      // Tap Gmail import -> gmail.readonly consent dialog -> Cancel.
-      await tester.ensureVisible(find.text('Gmail import'));
+      // Scroll to Gmail switch -> gmail.readonly consent dialog -> Cancel.
+      await tester.scrollUntilVisible(
+        find.text('Gmail automatic sync'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Gmail automatic sync'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Gmail import'));
+      await tester.tap(find.text('Gmail automatic sync'));
       await tester.pumpAndSettle();
       expect(find.text('Enable automatic Gmail sync?'), findsOneWidget);
       expect(find.textContaining('gmail.readonly'), findsOneWidget);

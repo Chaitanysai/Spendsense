@@ -25,6 +25,7 @@ import java.security.MessageDigest
 class MainActivity : FlutterActivity() {
     private val channelName = "spendsense/update"
     private lateinit var upiChannel: UpiChannel
+    private lateinit var autoSyncChannel: AutoSyncChannel
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -32,6 +33,8 @@ class MainActivity : FlutterActivity() {
         ContactsChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         // Voice-payment launch; holds this Activity because it needs a result.
         upiChannel = UpiChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Background sync scheduler (WorkManager) and cross-engine ledger lock.
+        autoSyncChannel = AutoSyncChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -80,8 +83,19 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::autoSyncChannel.isInitialized) autoSyncChannel.onResume()
+    }
+
+    override fun onPause() {
+        if (::autoSyncChannel.isInitialized) autoSyncChannel.onPause()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         if (::upiChannel.isInitialized) upiChannel.onDestroy()
+        if (::autoSyncChannel.isInitialized) autoSyncChannel.onDestroy()
         super.onDestroy()
     }
 

@@ -3,7 +3,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
+import 'services/auto_sync_settings.dart';
+import 'services/email/gmail_email_source.dart';
+import 'services/ledger_lock.dart';
+import 'services/work_manager_bridge.dart';
 
 import 'firebase_options.dart';
 import 'providers/transaction_provider.dart';
@@ -121,6 +127,70 @@ Future<void> _initializeFirebase() async {
   }
 }
 
+/// Headless background entrypoint invoked by Android WorkManager when the app
+/// process is backgrounded, locked, killed, or restarted.
+///
+/// Safety guarantees:
+///  * Acquires the cross-engine / cross-process [PlatformLedgerLock] inside
+///    [TransactionProvider] before any ledger read-modify-write.
+///  * Re-checks persisted config, owner binding, permissions, consent, and
+///    network availability — never launches interactive UI or prompts.
+///  * Reports an explicit outcome string back to `AutoSyncWorker` so Android
+///    applies backoff retries only for transient conditions.
+@pragma('vm:entry-point')
+Future<void> autoSyncBackgroundMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const workerChannel = MethodChannel('spendsense/auto_sync_worker');
+  String outcome = 'failed';
+  TransactionProvider? tx;
+  AutoSyncController? autoSync;
+  try {
+    final args = await workerChannel.invokeMapMethod<String, dynamic>(
+      'getWorkerArgs',
+    );
+    final source = args?['source'] as String?;
+    if (source != 'sms' && source != 'gmail') {
+      outcome = 'disabled';
+    } else {
+      final store = AutoSyncStore();
+      final config = await store.loadConfig();
+      final enabled = source == 'sms'
+          ? config.effectiveSmsInterval.isEnabled
+          : config.effectiveGmailInterval.isEnabled;
+      if (!enabled) {
+        await AndroidWorkManagerBridge.shared.cancelSource(source!);
+        outcome = 'disabled';
+      } else {
+        tx = TransactionProvider(
+          ledgerLock: PlatformLedgerLock(),
+        );
+        await tx.ready;
+        autoSync = AutoSyncController(
+          transactions: tx,
+          store: store,
+          backgroundScheduler: const NoopBackgroundWorkScheduler(),
+          gmailSourceFactory: GmailEmailSource.new,
+        );
+        await autoSync.ready;
+        outcome = await autoSync.runWorkerSource(source!);
+      }
+    }
+  } catch (_) {
+    outcome = 'retry';
+  } finally {
+    autoSync?.dispose();
+    tx?.dispose();
+    try {
+      await workerChannel.invokeMethod<void>(
+        'reportResult',
+        {'outcome': outcome},
+      );
+    } catch (_) {
+      // Worker timeout handles unreachable channel cleanly.
+    }
+  }
+}
+
 /// Swaps between the sign-in screen and the app depending on account state.
 ///
 /// Deliberately a plain [StatelessWidget]: the transaction ledger is local, so
@@ -132,6 +202,16 @@ class AuthGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final autoSync = context.read<AutoSyncController?>();
+    if (autoSync != null && auth.isResolved) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        autoSync.handleAuthChanged(
+          signedIn: auth.isSignedIn,
+          uid: auth.uid,
+          firebaseAvailable: auth.isFirebaseAvailable,
+        );
+      });
+    }
     // No Firebase in this build: the offline-first app is the whole product.
     if (!auth.isFirebaseAvailable) return const MainNavigationShell();
     if (!auth.isSignedIn) return const AuthScreen();

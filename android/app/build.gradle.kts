@@ -117,6 +117,10 @@ dependencies {
     // transitively from a Flutter plugin.
     implementation("androidx.core:core-ktx:1.13.1")
 
+    // WorkManager for reliable, battery-aware periodic background sync without
+    // exact alarms, a persistent foreground service, or battery exemptions.
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
+
     // Test-only: JVM unit tests for the C4 UPI intent builder and launcher.
     testImplementation("junit:junit:4.13.2")
 }

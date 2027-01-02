@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../providers/auto_sync_controller.dart';
 import '../providers/transaction_provider.dart';
 import '../services/email/gmail_email_source.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
-import '../widgets/app_background.dart';import '../widgets/app_svg_icon.dart';
-
+import '../widgets/app_background.dart';
+import '../widgets/app_svg_icon.dart';
 
 /// Gmail import settings.
 ///
@@ -141,7 +142,9 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
   Future<void> _disconnect() async {
     setState(() => _busy = true);
     try {
+      final autoSync = context.read<AutoSyncController?>();
       await _source.disconnect();
+      await autoSync?.onGmailDisconnected();
       if (!mounted) return;
       setState(() {
         _consent = false;
@@ -316,7 +319,8 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
                       if (!_consent)
                         FilledButton.icon(
                           onPressed: _busy ? null : _connect,
-                          icon: const AppGlyphIcon(Icons.login_rounded, size: 18),
+                          icon:
+                              const AppGlyphIcon(Icons.login_rounded, size: 18),
                           label: const Text('Connect Gmail'),
                         )
                       else
@@ -325,7 +329,8 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
                             Expanded(
                               child: FilledButton.icon(
                                 onPressed: _busy ? null : _syncNow,
-                                icon: const AppGlyphIcon(Icons.sync_rounded, size: 18),
+                                icon: const AppGlyphIcon(Icons.sync_rounded,
+                                    size: 18),
                                 label: const Text('Sync now'),
                               ),
                             ),

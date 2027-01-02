@@ -138,6 +138,7 @@ class TransactionCacheService {
   static const _syncMetaMigrationKey = 'tx_sync_metadata_v1';
   static const _rejectedIdsKey = 'tx_rejected_ids';
   static const _metaKey = 'tx_cache_meta';
+  static const _ledgerRevisionKey = 'auto_sync_ledger_revision_v1';
   static const _prefix = 'tx_';
   static const _encryptedPrefix = 'txe_';
 
@@ -238,6 +239,32 @@ class TransactionCacheService {
     _initialised = true;
     debugPrint(
         '📦 Local DB init — ${_cachedIds.length} txs, ${_rejected.length} rejected');
+  }
+
+  /// Current cross-engine ledger revision counter stored outside `tx_`/`txe_`.
+  int get ledgerRevision => _prefs.getInt(_ledgerRevisionKey) ?? 0;
+
+  /// Reloads SharedPreferences from disk, finishes any interrupted journal, and
+  /// refreshes the in-memory index and rejected-id map. Must be called inside
+  /// the cross-engine ledger lock before a read-modify-write when another
+  /// engine (e.g. WorkManager worker) may have committed since the last read.
+  Future<void> reloadFromDisk() async {
+    _assertInit();
+    await _prefs.reload();
+    _cachedIds.clear();
+    _rejected.clear();
+    final encryptedRaw = _prefs.getString(_encryptedIdsKey);
+    if (encryptedRaw != null) {
+      await _loadIndex(encryptedRaw);
+    }
+    await _readRejected();
+    await _recoverJournal();
+    await _reconcileIndex();
+  }
+
+  Future<void> _bumpLedgerRevision() async {
+    final next = (_prefs.getInt(_ledgerRevisionKey) ?? 0) + 1;
+    await _prefs.setInt(_ledgerRevisionKey, next);
   }
 
   /// Loads the skipped-message list, tolerating damaged contents.
@@ -1177,6 +1204,7 @@ class TransactionCacheService {
     await _prefs.remove(_metaKey);
     await _prefs.remove(_rejectedIdsKey);
     _rejected.clear();
+    await _bumpLedgerRevision();
     debugPrint('🗑️ Local DB cleared');
   }
 
@@ -1590,6 +1618,7 @@ class TransactionCacheService {
     _cachedIds
       ..clear()
       ..addAll(next);
+    await _bumpLedgerRevision();
   }
 
   Future<void> _commitExactIndex(List<String> ids) async {
@@ -1597,6 +1626,7 @@ class TransactionCacheService {
     _cachedIds
       ..clear()
       ..addAll(ids);
+    await _bumpLedgerRevision();
   }
 
   /// Restores the pre-import state exactly. Returns false if storage would not

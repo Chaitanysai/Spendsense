@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/auth/auth_service.dart';
 import '../services/auth/user_profile_repository.dart';
+import '../services/work_manager_bridge.dart';
 
 /// Account state for SpendSense.
 ///
@@ -169,6 +170,7 @@ class AuthProvider with ChangeNotifier {
       _email = '';
       _errorMessage = null;
       _setBusy(false);
+      await AndroidWorkManagerBridge.shared.cancelAll();
       await _cacheProfile(name: '', email: '');
     }
   }
@@ -197,6 +199,9 @@ class AuthProvider with ChangeNotifier {
             .timeout(_requestTimeout);
       }
       await _auth.deleteAccount().timeout(_requestTimeout);
+
+      // Cancel scheduled background sync before wiping local state.
+      await AndroidWorkManagerBridge.shared.cancelAll();
 
       // Account is gone; remove every local trace.
       await clearLocalLedger();
